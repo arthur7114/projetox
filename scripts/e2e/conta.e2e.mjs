@@ -510,7 +510,6 @@ async function relatorios(a) {
   await a.getByRole("button", { name: "Fechar" }).first().click()
   await gw("/teste/passar-um-minuto", {})
   // Resumo da IA: a instrução vai ao Copiloto do servidor com o período; 1 crédito por execução com dado.
-  const resumosAntes = (await gw("/teste/uso")).resumos ?? { n: 0, creditos: 0 }
   await a.getByRole("button", { name: "Novo resumo da IA" }).click()
   const dRes = a.getByRole("dialog")
   await dRes.getByLabel("Nome").fill("Campanhas da semana")
@@ -521,9 +520,11 @@ async function relatorios(a) {
   const resumos = a.getByRole("list", { name: "Resumos da IA" })
   await resumos.getByRole("button", { name: "Gerar agora: Campanhas da semana" }).click()
   const dResumo = a.getByRole("dialog")
-  ok(await visivel(dResumo.getByText("Instrução: Compare o CPA de cada campanha com a semana anterior"), 30000) && await visivel(dResumo.getByText(/CPA R\$ [\d.,]+ em .+/).first()), "Gerar agora: a resposta da IA com o dado da Meta Ads")
+  // O resumo é um modelo de relatório (PD-211): o texto da IA escrito no envio, pela instrução, com o dado do período.
+  ok(await visivel(dResumo.getByText("Texto de teste da IA para o bloco resumo."), 30000) && await visivel(dResumo.getByText("Escrito pela IA")), "Gerar agora: o texto da IA do resumo, escrito no envio")
+  const doResumo = (await openrouter()).chamadas.filter((r) => r.ferramentas.includes("escrever_textos_do_relatorio")).at(-1)
+  ok(!!doResumo, "a IA escreve o resumo com o dado do período")
   ok(!(await dResumo.getByText(/^Gastou \d+ créditos? de IA\.$/).count()), "a execução não gasta crédito (PD-131)")
-  ok(await ate(async () => (await gw("/teste/uso")).resumos?.n === (resumosAntes.n ?? 0) + 1) && (await gw("/teste/uso")).resumos?.creditos === resumosAntes.creditos, "o resumo é medido, sem crédito (PD-131)")
   await a.screenshot({ path: `${FOTOS}/08-resumo-gerado.png`, fullPage: true })
   await fotosDoDialogo(a, "08c-resumo")
   await dResumo.getByRole("button", { name: "Fechar" }).last().click()

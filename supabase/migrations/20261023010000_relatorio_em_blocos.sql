@@ -5,7 +5,8 @@
 --
 --   relatorio_blocos                    os blocos de um relatório (1 a 20), validados na API (`server/relatorios/blocos.ts`)
 --   blocos_do_relatorio(relatorio)      os blocos, ou nulo (quem é da empresa; e o job da agenda)
---   blocos_dos_relatorios(empresa)      quantos blocos tem cada relatório em blocos ({id: n}, para a linha da lista)
+--   blocos_dos_relatorios(empresa)      por relatório: quantos blocos e, no modelo Resumo da IA (um texto da IA só), a
+--                                       instrução ({id: {blocos, resumo}}, para a lista)
 --   salvar_blocos_do_relatorio(…)       grava ou tira (nulo); quem pode mudar o relatório (o criador ou o Administrador)
 --   ia_midia_do_dashboard_com_acoes(…)  a leitura das peças em nome de quem criou o relatório, para a agenda (como as
 --                                       outras `ia_*` de *_relatorios.sql)
@@ -50,7 +51,13 @@ begin
   if not interno.e_membro(p_empresa) then
     raise exception 'sem_permissao' using errcode = '42501';
   end if;
-  return coalesce((select jsonb_object_agg(b.relatorio_id, jsonb_array_length(b.blocos)) from public.relatorio_blocos b where b.empresa_id = p_empresa), '{}'::jsonb);
+  -- Por relatório: quantos blocos e, quando o documento é um texto da IA só (o modelo Resumo da IA), a instrução dele.
+  return coalesce((
+    select jsonb_object_agg(b.relatorio_id, jsonb_build_object(
+             'blocos', jsonb_array_length(b.blocos),
+             'resumo', case when jsonb_array_length(b.blocos) = 1 and b.blocos -> 0 ->> 'tipo' = 'texto' and b.blocos -> 0 ->> 'modo' = 'ia'
+                            then b.blocos -> 0 ->> 'instrucao' end))
+    from public.relatorio_blocos b where b.empresa_id = p_empresa), '{}'::jsonb);
 end;
 $$;
 

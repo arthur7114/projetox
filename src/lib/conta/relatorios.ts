@@ -191,7 +191,8 @@ export type Execucao = {
 // ─── Leitura e escrita ───────────────────────────────────────────────────────────────────────────────────────
 
 /** `email`: o deploy envia e-mail (Resend). `leitores`: para quem é cada relatório, pelo id (PD-147). */
-export type ListaDeRelatorios = { relatorios: Relatorio[]; email: boolean; leitores?: Record<string, Leitor>; blocos?: Record<string, number> }
+/** `blocos`: por relatório em blocos, quantos e, no modelo Resumo da IA (um texto da IA só), a instrução (PD-211). */
+export type ListaDeRelatorios = { relatorios: Relatorio[]; email: boolean; leitores?: Record<string, Leitor>; blocos?: Record<string, { blocos: number; resumo: string | null }> }
 
 export const useRelatorios = (empresa: string | null) => useApi<ListaDeRelatorios>(empresa ? `/api/empresas/${empresa}/relatorios` : null)
 export const useExecucoes = (empresa: string | null) => useApi<{ execucoes: Execucao[] }>(empresa ? `/api/empresas/${empresa}/relatorios/execucoes?limite=100` : null)

@@ -25,7 +25,8 @@ begin
   v := public.salvar_blocos_do_relatorio(v_rel, '[{"id": "t1", "tipo": "titulo", "texto": "A semana"}, {"id": "x1", "tipo": "texto", "modo": "ia", "instrucao": "explique o que puxou o resultado"}, {"id": "s1", "tipo": "secao", "secao": "resumo_executivo"}]');
   perform teste.igual(jsonb_array_length(v), 3, 'os blocos gravados');
   perform teste.igual(public.blocos_do_relatorio(v_rel) -> 1 ->> 'modo', 'ia', 'na ordem');
-  perform teste.igual(public.blocos_dos_relatorios(v_empresa) ->> v_rel::text, '3', 'a lista conta os blocos de cada relatório');
+  perform teste.igual(public.blocos_dos_relatorios(v_empresa) -> v_rel::text ->> 'blocos', '3', 'a lista conta os blocos de cada relatório');
+  perform teste.igual(public.blocos_dos_relatorios(v_empresa) -> v_rel::text -> 'resumo', 'null'::jsonb, 'com mais de um bloco, não é o modelo Resumo da IA');
 
   perform public.salvar_blocos_do_relatorio(v_rel, null);
   perform teste.igual(public.blocos_do_relatorio(v_rel), null::jsonb, 'tirar volta às seções');

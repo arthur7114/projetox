@@ -5568,7 +5568,7 @@ PD-070 · PD-091 · PD-145 · contratos 16, 16.1 e 16.2 · `server/ia/dashboards
 
 ## PD-211 — Relatório é um documento de blocos, montado conversando e publicado
 
-Status: Implementado em parte (23/10, F4 primeira fatia): o relatório tem blocos (`relatorio_blocos`, validados em
+Status: Implementado (23/10, F4, quatro fatias; fica de fora acrescentar uma peça à mão no editor): o relatório tem blocos (`relatorio_blocos`, validados em
 `server/relatorios/blocos.ts`): título, texto fixo, texto da IA (a instrução à vista; a IA escreve todos numa chamada a
 cada envio, sobre o retrato montado), uma das seções de sempre e uma peça de dado dos dashboards (calculada pela mesma
 conta, no período do retrato, também na agenda, em nome de quem criou · `ia_midia_do_dashboard_com_acoes`). O retrato e
@@ -5589,7 +5589,15 @@ Claude: o link mostra sempre a **última versão gerada** (o retrato mais recent
 recalcula, para quem abre não rodar IA nem ler a Meta Ads e para o link seguir a agenda sozinho; quem é da empresa
 compartilha (como o dashboard); o banco guarda só o hash, o endereço aparece uma vez e "Parar de compartilhar" desliga
 todos na hora. O PDF é a impressão do navegador numa página limpa, que abre sozinha, sem gerar arquivo no servidor: o
-PDF sai igual ao que a pessoa vê, com os gráficos. Faltam: o Resumo da IA como modelo e a peça nova acrescentada à mão.
+PDF sai igual ao que a pessoa vê, com os gráficos. Quarta fatia (23/10): o **Resumo da IA vira um modelo de
+relatório**: "Novo resumo da IA" cria um relatório em blocos com um texto da IA só (a instrução da pessoa, em destaque),
+que fica na aba Resumos da IA e roda, se edita, se compartilha e vira PDF como os outros; os resumos que já existiam
+viram relatórios desse modelo (`20261023030000_resumo_vira_relatorio.sql`: a mesma agenda, os mesmos e-mails; o
+histórico fica). Decidido por Claude: para o texto não perder para o Copiloto de antes, o texto da IA de qualquer
+documento passa a ler o dado do período (os totais contra o anterior, as campanhas e os achados abertos · `dadoParaIa`
+no corpo, que a tela não mostra); a aba Resumos da IA fica, agora com os relatórios desse modelo (quem acrescenta
+blocos no editor transforma o resumo num relatório comum); o resumo de antes que sobrar como `resumo_ia` segue
+editando e rodando como era. Fica de fora: acrescentar uma peça à mão no editor.
 Date: 2026-10-22
 Revê a PD-092, a PD-147, a PD-148 e a PD-149.
 

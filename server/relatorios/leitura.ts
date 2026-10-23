@@ -133,7 +133,14 @@ export async function escreverTextos(
     model: criarModelo(ia),
     tools: { escrever_textos_do_relatorio: escrever },
   })
-  const pedido = ["Blocos para escrever:", ...pedidos.map((p) => `- ${p.id}: ${p.instrucao}`), "", "O relatório:", corpoEmTexto(corpo)].join("\n")
+  const pedido = [
+    "Blocos para escrever:",
+    ...pedidos.map((p) => `- ${p.id}: ${p.instrucao}`),
+    "",
+    ...(corpo.dadoParaIa ? ["O dado do período:", corpo.dadoParaIa, ""] : []),
+    "O relatório:",
+    corpoEmTexto(corpo),
+  ].join("\n")
   await agente.generate([{ role: "user" as const, content: pedido }] as never, {
     maxSteps: 2,
     providerOptions: OPCOES,

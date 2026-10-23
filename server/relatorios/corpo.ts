@@ -108,9 +108,11 @@ export async function montarCorpo(
   const mesDe = inicioDoMes(ate)
 
   const precisaMes = tem("indicadores_vs_meta") || tem("resumo_do_dia") || tem("resumo_executivo")
-  const precisaFilhos = tem("campanhas") || tem("o_que_mudou")
+  // O texto da IA do documento (PD-211) lê o dado do período: os totais, as campanhas e os achados abertos.
+  const comTextoDaIa = !!documento?.some((b) => b.tipo === "texto" && b.modo === "ia")
+  const precisaFilhos = tem("campanhas") || tem("o_que_mudou") || comTextoDaIa
   const precisaMetas = tem("indicadores_vs_meta") || tem("resumo_executivo") || tem("resumo_do_dia")
-  const precisaAchados = tem("precisa_de_acao") || tem("recomendacoes") || tem("proximas_acoes") || tem("resumo_executivo")
+  const precisaAchados = tem("precisa_de_acao") || tem("recomendacoes") || tem("proximas_acoes") || tem("resumo_executivo") || comTextoDaIa
   const comCriativos = paraQuem?.foco === "criativos"
   // O mês passado, para dizer algo onde não há meta ("sem meta · mês passado R$ 900").
   const mesPassadoDe = inicioDoMes(somarDias(mesDe, -1))
@@ -470,6 +472,24 @@ export async function montarCorpo(
   }
 
   const nota = `${quem}${faixa(de, ate)}: ${fm("spend", total)} investidos, ${fm("leads", total)} ${resultado}${total.resultado > 0 ? `, ${defs.cpl.rotulo} ${fm("cpl", total)}` : ""}`
+  // O dado que o texto da IA lê (não aparece na tela): o resumo do período escreve sobre ele mesmo sem bloco de dado.
+  const linhaDe = (s: Somas) => [`investimento ${fm("spend", s)}`, `${resultado} ${fm("leads", s)}`, `${defs.cpl.rotulo} ${fm("cpl", s)}`, `CTR ${fm("ctr", s)}`, ...(v === "venda" ? [`ROAS ${fm("roas", s)}`] : [])].join(", ")
+  const dadoParaIa = comTextoDaIa
+    ? [
+        `No período (${faixa(de, ate)}): ${linhaDe(total)}.`,
+        temComparacao ? `No período anterior (${faixa(comp.de, comp.ate)}): ${linhaDe(antes)}.` : "Sem dado no período anterior.",
+        filhos.length
+          ? `Por ${nivelDosFilhos}, do maior investimento ao menor: ${[...filhos]
+              .sort((a, b) => somas(b).investimento - somas(a).investimento)
+              .slice(0, 8)
+              .map((f) => `${f.nome || f.id} (${linhaDe(somas(f))})`)
+              .join("; ")}.`
+          : "",
+        acao.length ? `Achados que pedem ação: ${acao.slice(0, 5).map((a) => a.titulo).join("; ")}.` : "Nenhum achado pede ação.",
+      ]
+        .filter(Boolean)
+        .join("\n")
+    : null
   const corpo: CorpoDoRelatorio = {
     versao: 1,
     tipo: "relatorio",
@@ -486,6 +506,7 @@ export async function montarCorpo(
       ? [...(await blocosDoDocumento(documento, blocos, leitor, ctx, temComparacao ? comp : null)), ...(blocoDeCriativos ? [blocoDeCriativos] : [])]
       : [...SECOES.map((s) => blocos[s]).filter((b): b is Bloco => !!b), ...(blocoDeCriativos ? [blocoDeCriativos] : [])],
     ...(paraQuem ? { leitor: paraQuem } : {}),
+    ...(dadoParaIa ? { dadoParaIa } : {}),
     ...(precisaMetas && !campanha ? { metas: { mes: mesDe, quantas: metas.size } } : {}),
   }
   return { corpo, nota: nota.slice(0, 300), dadoAte }

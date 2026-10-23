@@ -108,7 +108,7 @@ Personas: **G** gestor(a) de growth · **D** dono(a) ou diretoria · **A** agên
 
 | UC | Caso de uso | Telas | Estado | Cobertura | Lacunas |
 |---|---|---|---|---|---|
-| UC-46 | Criar um resumo da IA com instrução e frequência e rodar Gerar agora (1 crédito) | 08 › Novo resumo da IA | ✓ | e2e | |
+| UC-46 | Criar um resumo da IA com instrução e frequência e rodar Gerar agora (sem crédito · PD-131; um relatório com um texto da IA só · PD-211) | 08 › Novo resumo da IA | ✓ | e2e | |
 | UC-47 | Receber o resumo agendado no aplicativo e por e-mail, cobrado de quem criou | 08 · 15 (`relatorio_iniciar` · `interno.reserva_da_agenda`) | ✓ | nunca | L-018 |
 | UC-48 | Resumo agendado sem saldo fica "Sem créditos" no Histórico e nada é cobrado | 08 | ✓ | nunca | L-017 |
 

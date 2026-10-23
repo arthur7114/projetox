@@ -175,9 +175,14 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   const nVersoes = (id: string) => versoesDe(id).filter((x) => x.estado === "ok").length
   const [nota, setNota] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
-  const agendados = primeiroFavoritos(relatorios.filter((r) => r.tipo === "relatorio" && r.agenda))
-  const salvos = primeiroFavoritos(relatorios.filter((r) => r.tipo === "relatorio" && !r.agenda))
-  const resumos = primeiroFavoritos(relatorios.filter((r) => r.tipo === "resumo_ia"))
+  // O Resumo da IA é um modelo de relatório (PD-211): um texto da IA só, com a instrução; os de antes da mudança seguem
+  // como `resumo_ia`. Os dois ficam na aba Resumos da IA.
+  const documentos = lista.dados?.blocos ?? {}
+  const ehResumo = (r: Relatorio) => r.tipo === "resumo_ia" || !!documentos[r.id]?.resumo
+  const comInstrucao = (r: Relatorio): Relatorio => (r.instrucao ? r : { ...r, instrucao: documentos[r.id]?.resumo ?? null })
+  const agendados = primeiroFavoritos(relatorios.filter((r) => r.tipo === "relatorio" && !ehResumo(r) && r.agenda))
+  const salvos = primeiroFavoritos(relatorios.filter((r) => r.tipo === "relatorio" && !ehResumo(r) && !r.agenda))
+  const resumos = primeiroFavoritos(relatorios.filter(ehResumo).map(comInstrucao))
   const execucoes = historico.dados?.execucoes ?? []
 
   // ─── Aba (na URL, para o voltar do navegador) ──────────────────────────────────────────────────────────────
@@ -445,7 +450,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   }
 
   const salvo = (r: Relatorio, criado: boolean) => {
-    const resumo = r.tipo === "resumo_ia"
+    const resumo = r.tipo === "resumo_ia" || resumoAberto !== null
     setRelatorioAberto(null)
     setResumoAberto(null)
     setNota(`${resumo ? "Resumo da IA" : "Relatório"} ${criado ? "criado" : "salvo"}: ${r.nome}`)
@@ -455,7 +460,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   }
 
   const menu = (r: Relatorio) => {
-    const resumo = r.tipo === "resumo_ia"
+    const resumo = ehResumo(r)
     const n = r.emails.length
     return (
       <AcoesDaLinha
@@ -465,7 +470,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
         onGerar={r.ultima ? () => void gerar(r) : undefined}
         textoDoGerar={gerando === r.id ? "Gerando…" : "Gerar agora"}
         onEditar={(de) => (resumo ? abrirResumo({ tipo: "editar", relatorio: r }, de) : abrirRelatorio({ tipo: "editar", relatorio: r }, de))}
-        onDocumento={resumo ? undefined : () => navigate(`/reports/${r.id}/editar`)}
+        onDocumento={r.tipo === "resumo_ia" ? undefined : () => navigate(`/reports/${r.id}/editar`)}
         onDuplicar={(de) => (resumo ? abrirResumo({ tipo: "duplicar", relatorio: r }, de) : abrirRelatorio({ tipo: "duplicar", relatorio: r }, de))}
         // Enviar para a lista e o teste só com o e-mail ligado no ambiente; o teste vai só para quem pede (Reportei · DashThis).
         // Mandar para a lista do cliente é de quem muda o relatório (quem criou ou um Administrador), como no banco.
@@ -611,7 +616,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
                     subject={r.nome}
                     title={titulo(r)}
                     badge={saiu(r)}
-                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id), lista.dados?.blocos?.[r.id])}
+                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id), documentos[r.id]?.blocos)}
                     schedule={
                       <>
                         {/* Dois segmentos no máximo (PD-046): a agenda, depois para quem vai. */}
@@ -641,7 +646,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
                     key={r.id}
                     subject={r.nome}
                     title={titulo(r)}
-                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id), lista.dados?.blocos?.[r.id])}
+                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id), documentos[r.id]?.blocos)}
                     generated={r.ultima ? `gerado ${quando(r.ultima.iniciadaEm, false).replace(/^(\d)/, "em $1")}` : "ainda não gerado"}
                     action={acao(r)}
                     menu={menu(r)}

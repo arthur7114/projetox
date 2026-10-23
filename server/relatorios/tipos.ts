@@ -113,6 +113,8 @@ export type CorpoDoRelatorio = {
   leitor?: Leitor
   /** As metas que o retrato usou: o mês e quantas havia (a tela avisa quando foram criadas depois do retrato). */
   metas?: { mes: string; quantas: number }
+  /** O dado do período em texto, que o texto da IA do documento lê (PD-211); a tela não mostra. */
+  dadoParaIa?: string
 }
 
 /** A resposta no padrão de evidência, no mesmo formato da parte `data-answer` do Perguntar à IA (src/lib/ia/resposta.ts). */
