@@ -17,6 +17,7 @@ import { FraseDoTopo } from "@/features/dashboards/components/topo"
 import { diaDoInstante, resumoDoTopo, ROTULO_DA_COMPARACAO, textoDoDadoAte } from "@/features/dashboards/textos"
 import { perguntarNoLink, useDashboardCompartilhado } from "@/lib/conta/dashboards"
 import { faixa } from "@/lib/conta/periodo"
+import { usePersistentState } from "@/lib/persist"
 import { cn } from "@/lib/utils"
 import { TIPO } from "@/styles/tipo"
 
@@ -176,6 +177,8 @@ const ERRO_DA_PERGUNTA: Record<string, string> = {
 /**
  * O chat de quem recebe (PD-146), pela bolinha do canto (PD-208), como na plataforma: o painel flutua por cima do
  * dashboard (no celular, a tela inteira), com quantas perguntas restam no link. Fechar não perde a conversa.
+ * Quem recebe o link não sabe que a bolinha conversa: o balão da IA convida (contrato 16.3, 23/10) até a pessoa abrir a
+ * conversa ou fechar o balão, e não volta neste navegador.
  */
 function PerguntarNoLink({ token, restantes: inicial }: { token: string; restantes: number }) {
   const [trocas, setTrocas] = useState<Troca[]>([])
@@ -184,6 +187,7 @@ function PerguntarNoLink({ token, restantes: inicial }: { token: string; restant
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [aberto, setAberto] = useState(false)
+  const [convidar, setConvidar] = usePersistentState("convite-da-ia-no-link", true, "pessoa")
   const acabou = restantes <= 0
 
   const perguntar = async (pergunta: string) => {
@@ -205,7 +209,26 @@ function PerguntarNoLink({ token, restantes: inicial }: { token: string; restant
     setErro(ERRO_DA_PERGUNTA[r.erro] ?? "Não deu para responder agora. Tente de novo.")
   }
 
-  if (!aberto) return <BolinhaDaIa rotulo="Perguntar à IA sobre este dashboard" trabalhando={enviando} onClick={() => setAberto(true)} />
+  if (!aberto)
+    return (
+      <BolinhaDaIa
+        rotulo="Perguntar à IA sobre este dashboard"
+        trabalhando={enviando}
+        convite={
+          convidar && !acabou ? (
+            <>
+              <span className="font-medium">Ficou com alguma dúvida?</span>
+              <span className="text-ink-2">Pergunte qualquer coisa sobre estes números que eu te respondo.</span>
+            </>
+          ) : undefined
+        }
+        onDispensarConvite={() => setConvidar(false)}
+        onClick={() => {
+          setConvidar(false)
+          setAberto(true)
+        }}
+      />
+    )
 
   return (
     <aside aria-labelledby="pergunte-sobre-o-dashboard" data-slot="perguntar-no-link" className={PAINEL_FLUTUANTE}>
