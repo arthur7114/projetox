@@ -1808,7 +1808,10 @@ proposta  pendente     [Registrar decisão] [Recusar]
 Métricas), as métricas suas no grupo "Suas métricas" e, para a métrica padrão, **Campanhas**: "A conta toda" (a meta de
 sempre, que vira achado) ou "Só {tipo}" (pela taxonomia; fica nos cartões e não vira achado). A seção **Por tipo de
 campanha e suas métricas** mostra essas metas no mesmo cartão das outras (valor até ontem, régua, ritmo, Editar e
-Excluir), e as do próximo mês numa lista; o rodapé diz que contam só as campanhas do recorte.
+Excluir), e as do próximo mês numa lista; o rodapé diz que contam só as campanhas do recorte. A meta **Principal**: a
+estrela com "Principal" no cartão; o ⋯ tem Editar, Tornar principal, Ver no Desempenho (`/performance?metrica=`) e
+Excluir. A Principal abre o visual: a cascata, quando ela acumula no mês, e o gráfico dela antes dos outros. Sem
+escolha, o resultado, depois o orçamento, depois a primeira; o rodapé dos cartões diz o que a estrela faz.
 
 **Vigente desde 2026-10-20 (PD-150)** · prevalece sobre o que vem abaixo onde divergir.
 Purpose: definir as metas do mês conversando ou aceitando as recomendações, e ver onde o mês vai fechar.

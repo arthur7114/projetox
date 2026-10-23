@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react"
-import { Link, useSearchParams } from "react-router"
+import { Link, useNavigate, useSearchParams } from "react-router"
 
 import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { EstadoVazio } from "@/components/domain/estado-vazio"
@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Skeleton } from "@/components/ui/skeleton"
 import { GradeDeWidgets } from "@/components/widgets/widget"
 import { CartaoDaMeta, EsqueletoDasMetas, GRADE_DAS_METAS } from "@/features/goals/cartao-da-meta"
-import { widgetsDasMetas } from "@/features/goals/visual-das-metas"
+import { metaPrincipal, widgetsDasMetas } from "@/features/goals/visual-das-metas"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { ControleSegmentado } from "@/features/performance/components/controle-segmentado"
 import { chamarApi, type RespostaDaApi } from "@/lib/conta/api"
@@ -144,6 +144,7 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
   const { dados: porRecorteProximo, recarregar: lerPorRecorteProximo } = useMetasPorRecorte(empresa.id, proximo)
   const [avisoDaIa, setAvisoDaIa] = useState<string | null>(null)
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const defs = metricas(empresa.vocabulario)
   const disponiveis = metricasComMeta(empresa.vocabulario)
   const [dialogo, setDialogo] = useState<Dialogo | null>(null)
@@ -156,6 +157,8 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
   const lista = (metas?.metas ?? []).filter((m) => disponiveis.includes(m.metrica))
   const listaProxima = (planejadas?.metas ?? []).filter((m) => disponiveis.includes(m.metrica))
   const semMeta = disponiveis.filter((id) => !lista.some((m) => m.metrica === id))
+  // A Principal (PD-213): a marcada; sem marca, o resultado, depois o orçamento. Só ela puxa a cascata.
+  const principal = metaPrincipal(lista)
   const mesDe = (q: QualMes) => (q === "corrente" ? mes.mes : proximo)
   const alvoDe = (q: QualMes, id: IdDaMeta | "") => (q === "corrente" ? lista : listaProxima).find((m) => m.metrica === id)?.alvo
   /** O alvo de uma meta por recorte que já existe (a mesma métrica, recorte e mês é a mesma meta). */
@@ -311,7 +314,22 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
     setNota({ texto: `Meta de ${nomeDoRecorte(m)} excluída.` })
   }
 
+  /** Marca a meta como a Principal do mês corrente (PD-213). */
+  const tornarPrincipal = async (metrica: IdDaMeta) => {
+    const r = await ocupado(`principal:${metrica}`, async () => {
+      const r = await chamarApi(`/api/empresas/${empresa.id}/metas/${metrica}/principal`, { method: "PUT" })
+      await recarregar()
+      return r
+    })
+    if (!r) return
+    if (!r.ok) return setFalha({ onde: "topo", texto: textoDoErro(r.erro, "trocar a meta principal") })
+    setFalha(null)
+    setNota({ texto: `${maiuscula(nomeNaFrase(defs[metrica]))} é a meta principal de ${nomeDoMes(mes.mes)}: ela puxa a cascata.` })
+  }
+
   const excluir = async (metrica: IdDaMeta, alvo: number, q: QualMes = "corrente") => {
+    // A marca de Principal vai junto com a meta; o desfazer a devolve.
+    const eraPrincipal = q === "corrente" && !!lista.find((m) => m.metrica === metrica)?.principal
     const r = await ocupado(`excluir:${q}:${metrica}`, async () => {
       const r = await chamarApi(`/api/empresas/${empresa.id}/metas/${metrica}${q === "proximo" ? `?mes=${proximo}` : ""}`, { method: "DELETE" })
       await ler(q)
@@ -326,6 +344,7 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
       desfazer: () =>
         void ocupado("desfazer", async () => {
           const d = await gravar(metrica, alvo, q)
+          if (d.ok && eraPrincipal) await chamarApi(`/api/empresas/${empresa.id}/metas/${metrica}/principal`, { method: "PUT" })
           await ler(q)
           return d
         }).then((d) => {
@@ -377,7 +396,7 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
 
   const sugestoesPorMetrica = new Map(semMeta.map((id) => [id, comDado ? sugestao(defs[id], valorDe(id, doPassado), projecaoDe(id)) : null]))
   const sugestoes = [...sugestoesPorMetrica].flatMap(([metrica, s]) => (s ? [{ metrica, alvo: s.alvo }] : []))
-  const visuais = comDado && metas ? widgetsDasMetas(lista.map((m) => ({ metrica: m.metrica, alvo: m.alvo })), defs, doMes, midia?.dias ?? [], mes, moeda) : []
+  const visuais = comDado && metas ? widgetsDasMetas(lista.map((m) => ({ metrica: m.metrica, alvo: m.alvo })), principal?.metrica, defs, doMes, midia?.dias ?? [], mes, moeda) : []
 
   const resumo = !metas ? null : lista.length === 0 ? `Nenhuma meta em ${nomeDoMes(mes.mes)}` : `${noAlvo} de ${lista.length} no alvo`
   const avisoDeFalha = (onde: Falha["onde"]) =>
@@ -493,13 +512,18 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
                     moeda={moeda}
                     onEditar={() => abrir({ metrica: m.metrica })}
                     onExcluir={() => void excluir(m.metrica, m.alvo)}
+                    principal={m.metrica === principal?.metrica}
+                    onTornarPrincipal={() => void tornarPrincipal(m.metrica)}
+                    onVerNoDesempenho={() => navigate(`/performance?metrica=${m.metrica}`)}
                   />
                 ))}
               </ul>
-              {lista.some((m) => defs[m.metrica].cumulativa) && (
-                <p className="text-xs text-muted-foreground">
-                  O traço é a meta; a barra pontilhada vai até a projeção, o que acumulou até agora esticado para o mês. É estimativa, não garantia.
-                </p>
+              {(lista.length > 1 || lista.some((m) => defs[m.metrica].cumulativa)) && (
+              <p className="text-xs text-muted-foreground">
+                {lista.length > 1 && "A estrela marca a meta principal: ela abre os gráficos abaixo. Troque no ⋯ do cartão. "}
+                {lista.some((m) => defs[m.metrica].cumulativa) &&
+                  "O traço é a meta; a barra pontilhada vai até a projeção, o que acumulou até agora esticado para o mês. É estimativa, não garantia."}
+              </p>
               )}
             </section>
           )}

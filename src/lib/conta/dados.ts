@@ -27,7 +27,8 @@ export type Midia = {
 }
 
 export type IdDaMeta = "spend" | "leads" | "cpl" | "roas" | "ctr" | "cpm"
-export type MetasDaEmpresa = { mes: string; metas: { metrica: IdDaMeta; alvo: number; atualizadaEm: string }[]; regrasDesligadas: string[] }
+/** `principal`: a meta escolhida para puxar o visual de Metas (PD-213); sem nenhuma marcada, vale a regra da tela. */
+export type MetasDaEmpresa = { mes: string; metas: { metrica: IdDaMeta; alvo: number; atualizadaEm: string; principal?: boolean }[]; regrasDesligadas: string[] }
 
 export type Achado = {
   id: string

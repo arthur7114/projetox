@@ -1,5 +1,5 @@
 import { m } from "motion/react"
-import { MoreHorizontal } from "lucide-react"
+import { MoreHorizontal, Star } from "lucide-react"
 
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
@@ -61,6 +61,9 @@ export function CartaoDaMeta({
   moeda,
   onEditar,
   onExcluir,
+  principal = false,
+  onTornarPrincipal,
+  onVerNoDesempenho,
 }: {
   /** A posição na grade (a cascata da entrada). */
   i: number
@@ -71,6 +74,11 @@ export function CartaoDaMeta({
   moeda: string
   onEditar: () => void
   onExcluir: () => void
+  /** A meta Principal do mês (PD-213): a estrela ao lado do nome; é ela que puxa a cascata. */
+  principal?: boolean
+  /** Sem a função, o cartão não oferece (a meta por recorte não puxa visual). */
+  onTornarPrincipal?: () => void
+  onVerNoDesempenho?: () => void
 }) {
   const nome = def.meta ?? def.rotulo
   const valor = formatar(def.unidade, atual, moeda)
@@ -80,13 +88,23 @@ export function CartaoDaMeta({
       <Card size="sm" className="h-full">
         <CardContent className="flex h-full flex-col gap-3">
           <div className="flex items-start justify-between gap-2">
-            <span className="truncate text-[13px]/[18px] font-medium text-muted-foreground">{nome}</span>
+            <span className="flex min-w-0 items-center gap-1.5 text-[13px]/[18px] font-medium text-muted-foreground">
+              <span className="truncate">{nome}</span>
+              {principal && (
+                <span className="flex shrink-0 items-center gap-1 text-foreground">
+                  <Star aria-hidden className="size-3 fill-current" />
+                  <span className="text-xs">Principal</span>
+                </span>
+              )}
+            </span>
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" className="-mt-1 -mr-1.5 text-muted-foreground" aria-label={`Ações da meta de ${nome}`} />}>
                 <MoreHorizontal />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={onEditar}>Editar</DropdownMenuItem>
+                {onTornarPrincipal && !principal && <DropdownMenuItem onClick={onTornarPrincipal}>Tornar principal</DropdownMenuItem>}
+                {onVerNoDesempenho && <DropdownMenuItem onClick={onVerNoDesempenho}>Ver no Desempenho</DropdownMenuItem>}
                 <DropdownMenuItem onClick={onExcluir}>Excluir</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -25,6 +25,7 @@ import { somas, type LinhaDoBanco } from "./midia.js"
 //   GET    /api/empresas/:id/metas?mes=           metas do mês e regras desligadas
 //   POST   /api/empresas/:id/metas                { metrica, alvo, mes? } (sem mês, o corrente, horário de Brasília)
 //   DELETE /api/empresas/:id/metas/:metrica?mes=
+//   PUT    /api/empresas/:id/metas/:metrica/principal?mes=   a meta Principal do mês (PD-213): só ela puxa a cascata
 // O mês é o corrente ou o próximo (PD-205): a meta de novembro se planeja em outubro; o passado nunca muda.
 //   POST   /api/empresas/:id/metas/conversar      metas por conversa: stream com a pergunta da IA ou as metas propostas
 //                                                 (data-propostas), que a pessoa aceita uma a uma ou todas (PD-150)
@@ -89,6 +90,14 @@ export function rotasDasMetas(app: AppDaApi, mastra: Mastra, ambiente: Ambiente)
     const mes = mesPedido(c.req.query("mes"))
     if (!empresa.success || !metrica.success || !mes) return c.json({ erro: "dados_invalidos" }, 400)
     return chamar(c, "excluir_meta", { p_empresa: empresa.data, p_metrica: metrica.data, p_mes: mes })
+  })
+
+  app.put("/api/empresas/:empresa/metas/:metrica/principal", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const metrica = Metrica.safeParse(c.req.param("metrica"))
+    const mes = mesPedido(c.req.query("mes"))
+    if (!empresa.success || !metrica.success || !mes) return c.json({ erro: "dados_invalidos" }, 400)
+    return chamar(c, "marcar_meta_principal", { p_empresa: empresa.data, p_metrica: metrica.data, p_mes: mes })
   })
 
   const job = ambiente.fontes ? bancoDoJob(ambiente, ambiente.fontes.chaveSecreta) : null

@@ -13,20 +13,29 @@ export type Mes = { mes: string; dia: number; diasNoMes: number; fracao: number 
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 
-/** Os widgets das metas do mês; sem meta, nenhum (a tela convida a definir). */
-export function widgetsDasMetas(metas: Meta[], defs: Record<IdDaMeta, DefinicaoDaMetrica>, doMes: Somas, dias: Dia[], mes: Mes, moeda: string): Widget[] {
+/**
+ * A meta Principal do mês (PD-213): a que a pessoa marcou; sem marca, a regra de antes (o resultado; sem meta dele, o
+ * orçamento; sem os dois, a primeira).
+ */
+export function metaPrincipal<T extends Meta & { principal?: boolean }>(metas: T[]): T | undefined {
+  return metas.find((m) => m.principal) ?? metas.find((m) => m.metrica === "leads") ?? metas.find((m) => m.metrica === "spend") ?? metas[0]
+}
+
+/** Os widgets das metas do mês; sem meta, nenhum (a tela convida a definir). A Principal vem primeiro. */
+export function widgetsDasMetas(metas: Meta[], principalId: IdDaMeta | undefined, defs: Record<IdDaMeta, DefinicaoDaMetrica>, doMes: Somas, dias: Dia[], mes: Mes, moeda: string): Widget[] {
   if (!metas.length) return []
   const rotuloDoMes = `${MESES[Number(mes.mes.slice(5, 7)) - 1]}, até o dia ${mes.dia}`
   const casca = { moeda, fonte: "Meta Ads", periodo: { rotulo: rotuloDoMes } }
   const out: Widget[] = []
-  // A principal da cascata: o resultado; sem meta dele, o orçamento.
-  const principal = metas.find((m) => m.metrica === "leads") ?? metas.find((m) => m.metrica === "spend")
-  if (principal) {
+  // A cascata (Atual → Meta → Tendência → Previsão) só faz sentido no que acumula no mês: numa taxa ou num custo
+  // médio, a Principal só abre os gráficos.
+  const principal = metas.find((m) => m.metrica === principalId)
+  if (principal && defs[principal.metrica].cumulativa) {
     const d = defs[principal.metrica]
     out.push({
       ...casca,
       tipo: "cascata_meta",
-      titulo: `${d.meta ?? d.rotulo}: cascata da meta`,
+      titulo: `${d.meta ?? d.rotulo}: cascata da meta principal`,
       unidade: unidadeDoWidget(d.unidade),
       largura: 6,
       dados: { atual: valorDe(principal.metrica, doMes) ?? 0, meta: principal.alvo, diaDoMes: Math.max(1, mes.dia), diasNoMes: mes.diasNoMes, melhor: principal.metrica === "spend" ? "neutro" : "maior" },
@@ -35,7 +44,8 @@ export function widgetsDasMetas(metas: Meta[], defs: Record<IdDaMeta, DefinicaoD
   // O progresso de cada meta saiu daqui para o cartão da meta (PD-171): a régua com o ritmo, em cima dos visuais.
   const doMesDias = dias.filter((x) => x.dia >= mes.mes).sort((a, b) => a.dia.localeCompare(b.dia))
   if (doMesDias.length >= 2) {
-    for (const m of metas) {
+    const emOrdem = principal ? [principal, ...metas.filter((m) => m !== principal)] : metas
+    for (const m of emOrdem) {
       const d = defs[m.metrica]
       if (d.cumulativa) {
         // O acumulado do mês contra a linha reta até a meta, com a projeção (investimento contra o orçamento, resultado

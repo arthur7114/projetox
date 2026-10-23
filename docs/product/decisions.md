@@ -5628,8 +5628,13 @@ resultado, impressões, cliques, cliques no link e receita, com o filtro por tip
 pelo Administrador e arquivável; a meta por recorte (a métrica padrão num tipo de campanha, ou uma métrica sua), em
 `public.metas_por_recorte`, com o valor calculado no servidor pelo cálculo dos dashboards. Decidido por Claude na
 implementação: a meta por recorte fica fora de `interno.detectar` (não vira achado) para não mexer na detecção que já
-funciona; ela aparece nos cartões de Metas com a régua e o ritmo. Faltam: a meta Principal (a cascata ainda escolhe
-sozinha), o resultado por tipo de campanha, a meta por recorte virar achado e a métrica sua no Desempenho e nos
+funciona; ela aparece nos cartões de Metas com a régua e o ritmo. Terceira fatia (22/10): a meta **Principal**
+(`metas.principal`, uma por empresa e mês, `marcar_meta_principal`), com a estrela no cartão e "Tornar principal" e
+"Ver no Desempenho" no ⋯. Decidido por Claude: sem marca, vale a regra de antes (o resultado, depois o orçamento, depois
+a primeira), para a tela não mudar para quem nunca escolheu; a cascata só aparece quando a Principal acumula no mês
+(orçamento, resultado), porque numa taxa ou num custo médio a projeção não diz nada, e aí a Principal só abre os
+gráficos; a meta por recorte não vira Principal (não tem a série por dia na tela); o relatório segue com a sua regra.
+Faltam: o resultado por tipo de campanha, a meta por recorte virar achado e a métrica sua no Desempenho e nos
 Dashboards.
 Date: 2026-10-22
 Revê a PD-054 (o indicador personalizado recusado volta, limitado) e as PD-205 e PD-206.
