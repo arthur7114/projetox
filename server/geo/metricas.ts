@@ -224,7 +224,8 @@ export function montarPainel(rodadas: RodadaGuardada[], marcas: MarcaDoMonitor[]
       respostas: c.respostas,
     }))
     .sort((a, b) => (a.tipo === "propria" ? -1 : b.tipo === "propria" ? 1 : b.respostas - a.respostas))
-    .slice(0, 10)
+    // As acompanhadas ficam sempre (mesmo com 0): a participação e "quem aparece" dependem delas; das outras, as 8 mais citadas.
+    .filter((m, _i, todas) => m.tipo !== "outra" || todas.filter((x) => x.tipo === "outra").indexOf(m) < 8)
 
   // O histórico de cada pergunta nas coletas até a escolhida (a chave é o id, ou o texto da pergunta excluída).
   const historicoDe = (chave: string) =>

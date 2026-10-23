@@ -117,6 +117,11 @@ function cenario(o: { parada: boolean; codigo: number | null; parouNova?: boolea
   confere(acoes.some((a) => a.chave === "pergunta:q2" && a.oportunidade === "alta") && acoes.some((a) => a.chave === "fonte:rival.com.br"), "ações: responder q2 (alta) e estar em rival.com.br")
   confere(JSON.stringify(acoesDaRegra(p, marcas[0]).map((a) => a.chave)) === JSON.stringify(acoes.map((a) => a.chave)), "ações: a chave é estável")
   confere(chaveDoTitulo("Página comparativa: Você × Rival!") === "ia:pagina comparativa voce rival", "chave da IA sem acento nem pontuação")
+
+  // Muitas marcas de fora citadas e os concorrentes acompanhados com 0: eles continuam na lista (a participação depende deles).
+  const muitas = rodada("r3", "2026-10-26", Array.from({ length: 12 }, (_, i) => ({ ...resp("r3", 1, "chatgpt", []), id: `r3-${i}`, mencoes: Array.from({ length: 12 }, (_, k) => ({ marca: null, nome: `Marca ${k}`, recomendada: false, tom: "neutro" as const })) })))
+  const pm = montarPainel([muitas], marcas, perguntas)!
+  confere(pm.marcas.some((x) => x.id === "rival") && pm.marcas.filter((x) => x.tipo === "outra").length === 8, "o concorrente com 0 continua; das outras, as 8 mais citadas")
 }
 
 if (falhas) {
