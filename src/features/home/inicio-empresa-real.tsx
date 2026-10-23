@@ -27,6 +27,7 @@ import type { ModoDoInicio } from "@/features/home/modo"
 import { NumeroGrande } from "@/features/home/numero-grande"
 import { emOrdem } from "@/features/intelligence/achado-texto"
 import { desempenhoDaMetrica } from "@/features/performance/visoes"
+import { campanhasParaClassificar, useTaxonomia } from "@/lib/conta/dashboards"
 import { vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useAchadosReais, useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
 import { useInsights } from "@/lib/conta/ia"
@@ -235,6 +236,9 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
   const achados = lidos.dados
   const lidosInsights = useInsights(empresa.id)
   const insights = lidosInsights.dados
+  // As campanhas ativas sem tipo, ou fora do padrão de nomes (PD-212): o aviso leva a Dados da empresa.
+  const { dados: taxonomia } = useTaxonomia(empresa.id, true)
+  const paraClassificar = taxonomia ? campanhasParaClassificar(taxonomia.campanhas, !!taxonomia.comPadrao).length : 0
   const defs = metricas(empresa.vocabulario)
   const voc = vocabDe(empresa.vocabulario)
   const moeda = conexao.moeda ?? "BRL"
@@ -281,6 +285,14 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
   const projecao = doMes && fechados.fracao > 0 ? resultadoFechado / fechados.fracao : null
   const alvo = alvos.leads
   const doResultado = (n: number) => (Math.round(n) === 1 ? voc.resultadoSingular : voc.resultados)
+  // A cascata segue a meta Principal que a pessoa marcou em Metas (PD-213), quando ela acumula no mês (o orçamento);
+  // sem marca, o resultado, como sempre. A frase do mês (o h1) segue no resultado.
+  const marcada = (metas?.metas ?? []).find((m) => m.principal)
+  const daCascata: IdDaMeta = marcada && defs[marcada.metrica].cumulativa ? marcada.metrica : "leads"
+  const defDaCascata = defs[daCascata]
+  const atualDaCascata = valorDe(daCascata, atual) ?? 0
+  const fechadoDaCascata = valorDe(daCascata, somar((dados?.dias ?? []).filter((d) => d.dia < fechados.hoje))) ?? 0
+  const projecaoDaCascata = doMes && fechados.fracao > 0 ? fechadoDaCascata / fechados.fracao : null
 
   // A frase do mês (o h1): o resultado até hoje e onde o mês fecha no ritmo; fora do mês, o resultado do período.
   const fimDoMes = `no fim de ${nomeDoMes(mes.mes)}`
@@ -384,6 +396,16 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
                   Nenhum achado pede ação
                 </span>
               ))}
+            {paraClassificar > 0 && (
+              <Link
+                to={taxonomia?.comPadrao ? "/data?aba=padrao" : "/data?aba=taxonomia"}
+                className="rounded-sm text-[13px]/[18px] text-ink-2 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                data-slot="para-classificar"
+              >
+                {paraClassificar === 1 ? "1 campanha" : `${paraClassificar} campanhas`} {taxonomia?.comPadrao ? "fora do padrão de nomes" : "sem tipo"}.{" "}
+                <span className="font-medium text-link">Classificar</span>
+              </Link>
+            )}
             <span className="text-xs/4 text-muted-foreground">
               Meta Ads · {conexao.contaNome}, {frescorDaFonte(conexao)}
             </span>
@@ -454,10 +476,12 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
               <div className="grid items-start gap-4 lg:grid-cols-12">
                 <CascataDaMeta
                   className={acompanhando.length > 0 ? "lg:col-span-7" : "lg:col-span-12"}
-                  rotulo={res.rotulo}
-                  atual={resultado}
-                  alvo={alvo}
-                  projecao={projecao}
+                  rotulo={daCascata === "leads" ? res.rotulo : (defDaCascata.meta ?? defDaCascata.rotulo)}
+                  unidade={defDaCascata.unidade === "brl" ? "brl" : "int"}
+                  moeda={moeda}
+                  atual={atualDaCascata}
+                  alvo={alvos[daCascata]}
+                  projecao={projecaoDaCascata}
                   mes={mes}
                   doMes={doMes}
                   metasLidas={!!metas}
@@ -561,6 +585,8 @@ function ContornoDaCascata() {
  */
 function CascataDaMeta({
   rotulo,
+  unidade = "int",
+  moeda,
   atual,
   alvo,
   projecao,
@@ -570,6 +596,9 @@ function CascataDaMeta({
   className,
 }: {
   rotulo: string
+  /** A Principal em reais (o orçamento) ou em quantidade (o resultado · PD-213). */
+  unidade?: "int" | "brl"
+  moeda?: string
   atual: number
   alvo?: number
   projecao: number | null
@@ -620,10 +649,11 @@ function CascataDaMeta({
   const w: WidgetDo<"cascata_meta"> = {
     tipo: "cascata_meta",
     titulo,
-    unidade: "int",
+    unidade,
+    ...(moeda ? { moeda } : {}),
     fonte: "Meta Ads",
     periodo: { rotulo: `dia ${mes.dia} de ${mes.diasNoMes}` },
-    dados: { atual, meta: alvo, diaDoMes: mes.dia, diasNoMes: mes.diasNoMes, melhor: "maior", ...(projecao !== null ? { tendencia: projecao } : {}) },
+    dados: { atual, meta: alvo, diaDoMes: mes.dia, diasNoMes: mes.diasNoMes, melhor: unidade === "brl" ? "neutro" : "maior", ...(projecao !== null ? { tendencia: projecao } : {}) },
   }
   return <WidgetCartao w={w} className={className} />
 }

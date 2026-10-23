@@ -54,6 +54,11 @@ sem variáveis do banco        sem sessão                 sessão, sem empresa 
 ## SCREEN 01 Home · PD-001 · PD-011 · PD-014 · PD-135 a PD-138 · PD-164 · PD-165 · PD-185 · PD-186 · PD-193 · PD-194
 
 Purpose: em < 30 s: perguntar sobre a conta, ver como a mídia está contra o plano do mês, para onde vai no ritmo atual e o que precisa de ação; sem dado da Meta Ads, o que falta para começar.
+
+**Vigente desde 2026-10-22 (PD-212 · PD-213)** · acrescenta: na linha de baixo da frase do mês, ao lado de "N achados
+pedem ação", "N campanhas fora do padrão de nomes. Classificar" (com padrão de nomes) ou "N campanhas sem tipo.
+Classificar" (sem ele), só as ativas e sem tag, que leva a Dados da empresa; e a cascata da meta segue a meta Principal
+de Metas quando ela acumula no mês (o orçamento), senão o resultado.
 Entry: login (abre a empresa aberta) · logo · menu Início · trilha dos Achados.
 Context: empresa aberta · período · comparação. A pergunta da caixa do Início (e o Perguntar à IA) leva a frase do ritmo, os números grandes e até 3 achados de Precisa de ação; sem dado, os passos de Comece por aqui e o estado de cada um.
 User sees: 1 **cabine** (PD-185): a saudação pela hora com o primeiro nome, a **frase do mês como h1** ("100 conversões até hoje. No ritmo, 152 no fim de outubro.", os números rolando; fora do mês, o resultado do período), "N achados pedem ação" (→ Achados) e "Meta Ads · {conta}, {frescor}", tudo centrado · 2 **conversa** (PD-135 · PD-186): a caixa única com sugestões e microfone, centrada na coluna de 720 px, com o modelo que responde embaixo; perguntar leva a página à **conversa cinema** (a frase e os números saem, a caixa desliza e fica presa no fim, a conversa assentada junto dela e crescendo para cima, os cinco números recolhidos numa faixa no topo · PD-194, vários turnos na ordem da PD-165, "Voltar ao painel" e Esc, "Abrir no Perguntar à IA") · 3 **cinco números grandes** (PD-136 · PD-164 · PD-185; quem vende: Conversões · CPA · ROAS · Investimento · CTR; quem capta ou conversa: resultado · custo · CTR · Investimento · CPM): o resultado em destaque no oceano (número que rola, a meta com o dia, a área do acumulado que atualiza o número no hover, no toque e nas setas, e a projeção com o previsto na ponta) e os outros quatro em 2 × 2, cada um com a variação numa tag do tom, a minilinha da média de 7 dias com o dado do dia leve por baixo, o ponto real do último dia e a legenda (PD-193) e a meta numa linha própria, levando ao Desempenho na métrica · 4 **cascata da meta** do resultado (PD-137; sem meta, uma faixa de uma linha com o contorno apagado da cascata · PD-194) e, ao lado, Em acompanhamento · 5 **Insights** em colunas com o cabeçalho tingido do tom (Precisa de ação vermelho · Pode melhorar amarelo · Indo bem verde), até três linhas-link por coluna; com duas linhas ou mais em Precisa de ação, ela fica larga (7/12) e as outras empilham ao lado (PD-194). Sem dado da Meta Ads: **Comece por aqui** no lugar de tudo isso.
@@ -1811,7 +1816,8 @@ campanha e suas métricas** mostra essas metas no mesmo cartão das outras (valo
 Excluir), e as do próximo mês numa lista; o rodapé diz que contam só as campanhas do recorte. A meta **Principal**: a
 estrela com "Principal" no cartão; o ⋯ tem Editar, Tornar principal, Ver no Desempenho (`/performance?metrica=`) e
 Excluir. A Principal abre o visual: a cascata, quando ela acumula no mês, e o gráfico dela antes dos outros. Sem
-escolha, o resultado, depois o orçamento, depois a primeira; o rodapé dos cartões diz o que a estrela faz.
+escolha, o resultado, depois o orçamento, depois a primeira; o rodapé dos cartões diz o que a estrela faz. A cascata
+do Início segue a Principal marcada (contrato 01).
 
 **Vigente desde 2026-10-20 (PD-150)** · prevalece sobre o que vem abaixo onde divergir.
 Purpose: definir as metas do mês conversando ou aceitando as recomendações, e ver onde o mês vai fechar.
@@ -4368,6 +4374,9 @@ Decision log
 - 2026-10-22 — **Padrão de nomes (PD-213).** Status: Implementado. A quarta aba (`?aba=padrao`). Trocar o separador
   ou o pedaço limpa os termos; sem padrão, o separador começa no que mais corta os nomes da conta. Vale na leitura: a
   taxonomia, o filtro "Tipo de campanha" dos dashboards e as metas por recorte. A tag da Taxonomia vale acima dele.
+- 2026-10-22 — **Copiar de outra empresa (PD-212).** Status: Implementado. No Padrão de nomes, para o Administrador,
+  quando outra empresa do espaço tem padrão: o menu com o nome delas leva o padrão para o rascunho (separador, pedaço e
+  termos, também os que esta conta ainda não tem, com a contagem no rodapé); vale depois de Salvar.
 
 ## Inventário de telas
 

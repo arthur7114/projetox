@@ -9,7 +9,7 @@ skill `mapear-casos-de-uso`; fontes e formato em `.claude/skills/mapear-casos-de
 `scripts/e2e/README.md` com `conta.e2e.mjs`.
 
 ```
-131 casos      ✓ 92 · ◐ 9 · ✗ 9 · ⊘ 21
+131 casos      ✓ 93 · ◐ 8 · ✗ 9 · ⊘ 21
 cobertura      e2e 52 · prod 1 · banco 1 · nunca 77 (21 deles são ⊘, sem o que testar; 56 existem ou existem em parte e nunca foram testados)
 ```
 
@@ -203,7 +203,7 @@ Personas: **G** gestor(a) de growth · **D** dono(a) ou diretoria · **A** agên
 | UC-100 | (T12) Passar do limite de 3 empresas: pedir empresa adicional | 12 | ✗ no limite o botão some; não há "Solicitar" (PRD § 9 · § 37 item 16) | nunca | L-014 |
 | UC-101 | (T7) Relatório e dashboard com a marca do cliente | 08 · 16.3 | ⊘ C28 (marca branca é "Futuro" no PRD § 34) | nunca | |
 | UC-102 | (T13) Ver quanto cada cliente gastou de crédito | 12 › Créditos (por empresa) | ✓ | nunca | |
-| UC-131 | Classificar as campanhas pelo padrão de nomes que a agência já usa, também as novas | 22 › Padrão de nomes (`padroes_de_nomes`) | ◐ copiar o padrão de outra empresa do espaço segue fora (PD-212) | e2e | |
+| UC-131 | Classificar as campanhas pelo padrão de nomes que a agência já usa, também as novas, copiando o de outra empresa do espaço | 22 › Padrão de nomes (`padroes_de_nomes` · `padroes_do_espaco`) · 01 (Classificar) | ✓ | e2e (a cópia, no banco) | |
 
 ## T · Todas as personas: conta e operação
 

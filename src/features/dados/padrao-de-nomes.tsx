@@ -2,6 +2,7 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -14,6 +15,7 @@ import {
   tirarPadraoDeNomes,
   TIPOS_DE_CAMPANHA,
   usePadraoDeNomes,
+  usePadroesDoEspaco,
   useTaxonomia,
   type PadraoDeNomes,
   type TipoDeCampanha,
@@ -25,7 +27,8 @@ import { TIPO } from "@/styles/tipo"
 // ("VD_TENIS_REMARKETING") e a The Growth lê o tipo pelo nome, inclusive nas campanhas novas da sincronização. A pessoa
 // escolhe o separador e o pedaço que tem o tipo; a tela lista os pedaços que as campanhas da conta têm ali, e cada um
 // ganha um tipo (ou fica sem). A tag da Taxonomia vale acima do padrão; sem tag nem termo, vale o objetivo da Meta Ads.
-// Só o Administrador muda; quem é Membro vê.
+// Só o Administrador muda; quem é Membro vê. "Copiar de outra empresa" traz o padrão de outra empresa do espaço para o
+// rascunho (a agência que nomeia igual em todos os clientes); vale depois de salvar.
 
 const SEPARADORES = [
   { id: "_", rotulo: "Sublinhado ( _ )" },
@@ -55,6 +58,7 @@ export function PadraoDeNomesDaEmpresa({ empresa, avisar }: { empresa: EmpresaRe
   const admin = empresa.perfil === "administrador"
   const { dados: salvo, erro: erroDoPadrao, recarregar: lerPadrao } = usePadraoDeNomes(empresa.id)
   const { dados: tax, erro: erroDasCampanhas, recarregar: lerCampanhas } = useTaxonomia(empresa.id, true)
+  const { dados: doEspaco } = usePadroesDoEspaco(empresa.id, admin)
   const [rascunho, setRascunho] = useState<Rascunho | null>(null)
   const [ocupado, setOcupado] = useState<"salvar" | "tirar" | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -81,10 +85,12 @@ export function PadraoDeNomesDaEmpresa({ empresa, avisar }: { empresa: EmpresaRe
   const lista = [...pedacos.entries()].sort((a, b) => b[1].campanhas - a[1].campanhas || a[0].localeCompare(b[0])).slice(0, MAXIMO_DE_TERMOS)
   const comTipo = campanhas.filter((c) => atual.termos[pedacoDoNome(c.nomeDaMeta, atual.separador, atual.posicao)]).length
   const maximoDePedacos = Math.min(8, Math.max(1, ...campanhas.map((c) => c.nomeDaMeta.split(atual.separador).length)))
+  const termosQueFaltam = Object.keys(atual.termos).filter((t) => !pedacos.has(t)).length
   const exemplo = campanhas.find((c) => c.nomeDaMeta.split(atual.separador).length > 1)?.nomeDaMeta
 
   const salvar = async () => {
-    const termos = Object.fromEntries(Object.entries(atual.termos).filter(([t]) => pedacos.has(t) || padrao?.termos[t]))
+    // Todos os termos do rascunho, também os que ainda não aparecem aqui (o padrão copiado vale para a campanha nova).
+    const termos = atual.termos
     if (!Object.keys(termos).length) return setAviso("Ligue ao menos um pedaço a um tipo.")
     setOcupado("salvar")
     const r = await salvarPadraoDeNomes(empresa.id, { separador: atual.separador, posicao: atual.posicao, termos })
@@ -119,6 +125,24 @@ export function PadraoDeNomesDaEmpresa({ empresa, avisar }: { empresa: EmpresaRe
           </div>
           {admin && (
             <div className="flex flex-wrap items-center gap-2">
+              {!!doEspaco?.padroes.length && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger render={<Button size="sm" variant="outline" disabled={ocupado !== null} />}>Copiar de outra empresa</DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {doEspaco.padroes.map((p) => (
+                      <DropdownMenuItem
+                        key={p.empresa}
+                        onClick={() => {
+                          mudar({ separador: p.separador, posicao: p.posicao, termos: p.termos })
+                          setAviso(`O padrão da ${p.nome} está no rascunho. Confira e salve.`)
+                        }}
+                      >
+                        {p.nome}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
               {padrao && (
                 <Button size="sm" variant="ghost" onClick={() => void tirar()} disabled={ocupado !== null} aria-busy={ocupado === "tirar" || undefined}>
                   {ocupado === "tirar" ? "Tirando…" : "Tirar o padrão"}
@@ -243,7 +267,9 @@ export function PadraoDeNomesDaEmpresa({ empresa, avisar }: { empresa: EmpresaRe
             )}
             <p className="text-xs text-muted-foreground tabular-nums">
               {comTipo} de {campanhas.length} {campanhas.length === 1 ? "campanha" : "campanhas"} {comTipo === 1 ? "ganha" : "ganham"} o tipo pelo nome
-              {mudou ? " depois de salvar" : ""}.{!admin ? " Só o Administrador muda o padrão." : ""}
+              {mudou ? " depois de salvar" : ""}.
+              {termosQueFaltam > 0 ? ` Mais ${termosQueFaltam} ${termosQueFaltam === 1 ? "termo do padrão ainda não aparece" : "termos do padrão ainda não aparecem"} nas campanhas desta conta.` : ""}
+              {!admin ? " Só o Administrador muda o padrão." : ""}
             </p>
           </>
         )}

@@ -5601,8 +5601,10 @@ daquele pedaço, que a tela lista a partir das campanhas da conta; vale na leitu
 sincronização já entra classificada. Decidido por Claude: a ordem do tipo é a tag da Taxonomia, depois o nome, depois o
 objetivo da Meta Ads; a campanha que não casa com o padrão fica com o tipo do objetivo (é o que a Meta diz, não um tipo
 inventado) e só fica "Sem tipo" quando nem o objetivo diz, no lugar de "fica Sem tipo" do texto abaixo; só o
-Administrador muda o padrão, como o resultado. Faltam: o resultado por tipo de campanha, copiar o padrão de outra
-empresa do espaço, o nome editável das métricas padrão, produto e etapa na taxonomia e o atalho do Início.
+Administrador muda o padrão, como o resultado. Quinta fatia (22/10): "Copiar de outra empresa" (`padroes_do_espaco`:
+os padrões das outras empresas do espaço que a pessoa vê, copiados para o rascunho) e o atalho do Início ("N campanhas
+fora do padrão de nomes" com padrão, "N campanhas sem tipo" sem ele, só as ativas e sem tag, com Classificar).
+Faltam: o resultado por tipo de campanha, o nome editável das métricas padrão e produto e etapa na taxonomia.
 Date: 2026-10-22
 Muda o menu (PD-103): Administração ganha "Dados da empresa".
 
@@ -5642,6 +5644,8 @@ funciona; ela aparece nos cartões de Metas com a régua e o ritmo. Terceira fat
 a primeira), para a tela não mudar para quem nunca escolheu; a cascata só aparece quando a Principal acumula no mês
 (orçamento, resultado), porque numa taxa ou num custo médio a projeção não diz nada, e aí a Principal só abre os
 gráficos; a meta por recorte não vira Principal (não tem a série por dia na tela); o relatório segue com a sua regra.
+No Início (quinta fatia), a cascata segue a Principal marcada quando ela acumula no mês (o orçamento); sem marca, o
+resultado, como sempre, e a frase do mês segue no resultado.
 Faltam: o resultado por tipo de campanha, a meta por recorte virar achado e a métrica sua no Desempenho e nos
 Dashboards.
 Date: 2026-10-22

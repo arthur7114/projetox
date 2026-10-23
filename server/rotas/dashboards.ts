@@ -41,12 +41,14 @@ import { diasEntre, periodoDeComparacao } from "./midia.js"
 //
 // E sem login, para quem tem o link (16.3):
 //
-//   GET    /api/empresas/:id/campanhas/taxonomia             as campanhas com o objetivo, o tipo e o nome normalizado
+//   GET    /api/empresas/:id/campanhas/taxonomia             as campanhas com o objetivo, o tipo e o nome normalizado, e se
+//                                                            há padrão de nomes (o aviso do Início · PD-213)
 //   POST   /api/empresas/:id/campanhas/taxonomia/sugerir     a IA propõe o nome e o tipo de cada uma (não grava · PD-151)
 //   PUT    /api/empresas/:id/campanhas/taxonomia             { itens: [{ id, nome, tipo }] }: grava o que a pessoa aceitou
 //   GET    /api/empresas/:id/campanhas/padrao                o padrão de nomes (PD-213), ou nulo
 //   PUT    /api/empresas/:id/campanhas/padrao                { separador, posicao, termos } (só o Administrador)
 //   DELETE /api/empresas/:id/campanhas/padrao                tirar o padrão: o tipo volta à tag e ao objetivo
+//   GET    /api/empresas/:id/campanhas/padroes-do-espaco     os padrões das outras empresas do espaço, para copiar
 //
 //   GET    /api/compartilhado/:token                         o dashboard vivo, no período móvel do link, com a leitura
 //                                                            curta do período e se o link tem IA (PD-146)
@@ -632,9 +634,10 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
   app.get("/api/empresas/:empresa/campanhas/taxonomia", autenticado, async (c) => {
     const empresa = Id.safeParse(c.req.param("empresa"))
     if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
-    const { data, error } = await banco(c).rpc("taxonomia_das_campanhas", { p_empresa: empresa.data })
-    if (error) return erro(c, error)
-    return c.json({ campanhas: data ?? [] })
+    const db = banco(c)
+    const [{ data, error }, { data: padrao, error: e2 }] = await Promise.all([db.rpc("taxonomia_das_campanhas", { p_empresa: empresa.data }), db.rpc("padrao_de_nomes", { p_empresa: empresa.data })])
+    if (error || e2) return erro(c, (error ?? e2)!)
+    return c.json({ campanhas: data ?? [], comPadrao: padrao !== null })
   })
 
   app.put("/api/empresas/:empresa/campanhas/taxonomia", autenticado, async (c) => {
@@ -663,6 +666,14 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const { data, error } = await banco(c).rpc("salvar_padrao_de_nomes", { p_empresa: empresa.data, p_dados: p.data })
     if (error) return erro(c, error)
     return c.json({ padrao: data })
+  })
+
+  app.get("/api/empresas/:empresa/campanhas/padroes-do-espaco", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("padroes_do_espaco", { p_empresa: empresa.data })
+    if (error) return erro(c, error)
+    return c.json({ padroes: data ?? [] })
   })
 
   app.delete("/api/empresas/:empresa/campanhas/padrao", autenticado, async (c) => {

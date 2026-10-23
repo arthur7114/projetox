@@ -340,7 +340,7 @@ export type CampanhaDaTaxonomia = {
 }
 export type ItemDaTaxonomia = { id: string; nome: string | null; tipo: TipoDeCampanha | null }
 
-export const useTaxonomia = (empresa: string, ligado: boolean) => useApi<{ campanhas: CampanhaDaTaxonomia[] }>(ligado ? `/api/empresas/${empresa}/campanhas/taxonomia` : null)
+export const useTaxonomia = (empresa: string, ligado: boolean) => useApi<{ campanhas: CampanhaDaTaxonomia[]; comPadrao?: boolean }>(ligado ? `/api/empresas/${empresa}/campanhas/taxonomia` : null)
 /** A IA propõe o nome normalizado e o tipo de cada campanha; nada é gravado. */
 export const sugerirTaxonomia = (empresa: string) => chamarApi<{ itens: { id: string; nome: string; tipo: TipoDeCampanha }[] }>(`/api/empresas/${empresa}/campanhas/taxonomia/sugerir`, { method: "POST" })
 /** Grava o que a pessoa aceitou (nome nulo volta ao da Meta; tipo nulo, ao do objetivo). */
@@ -354,7 +354,18 @@ export type PadraoDeNomes = { separador: string; posicao: number; termos: Record
 export const usePadraoDeNomes = (empresa: string) => useApi<{ padrao: PadraoDeNomes | null }>(`/api/empresas/${empresa}/campanhas/padrao`)
 export const salvarPadraoDeNomes = (empresa: string, padrao: Omit<PadraoDeNomes, "atualizadoEm">) =>
   chamarApi<{ padrao: PadraoDeNomes }>(`/api/empresas/${empresa}/campanhas/padrao`, { method: "PUT", corpo: padrao })
+/** Os padrões das outras empresas do espaço que a pessoa vê (copiar · PD-212). */
+export const usePadroesDoEspaco = (empresa: string, ligado: boolean) =>
+  useApi<{ padroes: (PadraoDeNomes & { empresa: string; nome: string })[] }>(ligado ? `/api/empresas/${empresa}/campanhas/padroes-do-espaco` : null)
 export const tirarPadraoDeNomes = (empresa: string) => chamarApi<{ padrao: null }>(`/api/empresas/${empresa}/campanhas/padrao`, { method: "DELETE" })
+
+/**
+ * As campanhas ativas que o aviso do Início conta (PD-212): com padrão, as sem tag cujo pedaço o padrão não conhece (a
+ * campanha nova com um termo novo); sem padrão, as que ficam sem tipo nenhum.
+ */
+export function campanhasParaClassificar(campanhas: CampanhaDaTaxonomia[], comPadrao: boolean) {
+  return campanhas.filter((c) => c.status === "ACTIVE" && !c.tag && (comPadrao ? !c.tipoDoNome : !c.tipo))
+}
 
 /** O pedaço do nome que o padrão lê, como o banco (`split_part`, sem espaço nas pontas, em minúscula); vazio se não há. */
 export const pedacoDoNome = (nome: string, separador: string, posicao: number) => (nome.split(separador)[posicao - 1] ?? "").trim().toLowerCase()

@@ -67,11 +67,29 @@ begin
 end $$;
 reset role;
 
+-- Copiar de outra empresa do espaço: a segunda empresa vê o padrão da primeira; a própria não entra na lista.
+set role authenticated;
+select teste.como('pad.dona');
+do $$
+declare
+  v_empresa uuid := teste.valor('pad_empresa')::uuid;
+  v_outra uuid;
+begin
+  perform public.salvar_padrao_de_nomes(v_empresa, '{"separador": "|", "posicao": 2, "termos": {"vd": "vendas"}}');
+  v_outra := public.criar_empresa((select espaco_id from public.empresas where id = v_empresa), 'Segunda do Padrão', null, 'venda');
+  perform teste.guarda('pad_outra', v_outra::text);
+  perform teste.igual((select x ->> 'nome' || ' ' || (x ->> 'separador') || (x ->> 'posicao') from jsonb_array_elements(public.padroes_do_espaco(v_outra)) x),
+    'Agência do Padrão |2', 'a outra empresa vê o padrão para copiar');
+  perform teste.igual(jsonb_array_length(public.padroes_do_espaco(v_empresa)), 0, 'a própria empresa não entra na lista');
+end $$;
+reset role;
+
 -- Quem não é da empresa não lê nem grava.
 set role authenticated;
 select teste.como('pad.fora');
 do $$
 begin
+  perform teste.espera_erro(format($q$ select public.padroes_do_espaco(%L) $q$, teste.valor('pad_outra')), 'sem_permissao');
   perform teste.espera_erro(format($q$ select public.padrao_de_nomes(%L) $q$, teste.valor('pad_empresa')), 'sem_permissao');
   perform teste.espera_erro(format($q$ select public.salvar_padrao_de_nomes(%L, '{"separador": "_", "posicao": 1, "termos": {}}') $q$, teste.valor('pad_empresa')), 'sem_permissao');
 end $$;
