@@ -5583,8 +5583,13 @@ selecionados, só eles mudam, a mesma mescla do editor de dashboard); à mão, s
 remover e acrescentar título, texto, texto da IA e seção; Desfazer e Salvar. Decidido por Claude: o relatório sem
 blocos abre no editor com as seções que já tinha (cada seção vira um bloco), e só ao salvar passa a ter documento, o que
 resolve "os de hoje viram blocos" sem migrar nada; o editor abre pelo ⋯ do relatório ("Editar documento"), e criar
-continua pelo diálogo ou pela conversa; a edição à mão não depende da IA. Faltam: o link público e o PDF, o Resumo
-da IA como modelo e a peça nova acrescentada à mão (hoje pela IA ou pelo dashboard).
+continua pelo diálogo ou pela conversa; a edição à mão não depende da IA. Terceira fatia (23/10): **publicar**. O link
+público (`links_de_relatorio`, `/relatorio/:token`, contrato 08.6) e o PDF (`/reports/imprimir/:execucao`). Decidido por
+Claude: o link mostra sempre a **última versão gerada** (o retrato mais recente, sem o envio de teste) e não
+recalcula, para quem abre não rodar IA nem ler a Meta Ads e para o link seguir a agenda sozinho; quem é da empresa
+compartilha (como o dashboard); o banco guarda só o hash, o endereço aparece uma vez e "Parar de compartilhar" desliga
+todos na hora. O PDF é a impressão do navegador numa página limpa, que abre sozinha, sem gerar arquivo no servidor: o
+PDF sai igual ao que a pessoa vê, com os gráficos. Faltam: o Resumo da IA como modelo e a peça nova acrescentada à mão.
 Date: 2026-10-22
 Revê a PD-092, a PD-147, a PD-148 e a PD-149.
 

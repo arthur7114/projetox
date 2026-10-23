@@ -364,3 +364,21 @@ export const TITULO_DA_SECAO: Record<Secao, string> = {
   recomendacoes: "Recomendações",
   proximas_acoes: "Próximas ações",
 }
+
+// ─── O link público do relatório (PD-211) ───────────────────────────────────────────────────────────────────────
+
+export type LinkDoRelatorio = { id: string; criadoEm: string; criadoPor: string | null; aberturas: number }
+export const useLinksDoRelatorio = (empresa: string, relatorio: string | null) =>
+  useApi<{ links: LinkDoRelatorio[] }>(relatorio ? `/api/empresas/${empresa}/relatorios/${relatorio}/links` : null)
+/** Cria o link: o endereço só aparece nesta resposta (o banco guarda o hash). */
+export const criarLinkDoRelatorio = (empresa: string, relatorio: string) => chamarApi<{ url: string }>(`/api/empresas/${empresa}/relatorios/${relatorio}/link`, { method: "POST" })
+export const pararLinksDoRelatorio = (empresa: string, relatorio: string) => chamarApi<{ revogados: number }>(`/api/empresas/${empresa}/relatorios/${relatorio}/link`, { method: "DELETE" })
+
+/** O que quem tem o link vê: o relatório e a última versão gerada (nula se ainda não houve). */
+export type RelatorioCompartilhado = {
+  nome: string
+  empresa: string
+  compartilhadoPor: string | null
+  execucao: { id: string; concluidaEm: string; periodo: { de: string; ate: string }; dadoAte: string | null; corpo: Corpo } | null
+}
+export const useRelatorioCompartilhado = (token: string | null) => useApi<RelatorioCompartilhado>(token ? `/api/relatorio-compartilhado/${encodeURIComponent(token)}` : null)

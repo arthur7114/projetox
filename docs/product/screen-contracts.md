@@ -1979,6 +1979,7 @@ Desde a PD-211 (F4, primeira fatia), o relatório pode ter **blocos** no lugar d
 que a IA não escreveu no envio aparece como "A IA não escreveu este texto neste envio. Pedido: “…”.". Vindo de um
 dashboard, o passo 2 vira **Blocos** ("O relatório leva, nesta ordem:" o texto da IA que lê o período e as peças) e o
 resumo do passo 3 diz "Blocos: texto da IA e N peças do dashboard.".
+No rodapé da versão aberta (08.2), desde a PD-211: **Compartilhar link** e **Baixar PDF** (contrato 08.6).
 Execução aberta (08.2): o seletor "Versões · N" (a mais nova marcada) · "Gerado {quando} por {pessoa}" (sem nome no cadastro: "por alguém da equipe") · com leitor, "Para {quem}: {objetivo}" e o bloco **Para {quem}** (a leitura da IA) no topo · os blocos com os widgets (números com variação e minilinha, cascata e progresso da meta, antes e depois e o resultado por dia contra o anterior, ranking das campanhas; com foco em criativos, a grade dos anúncios) · o retrato de antes das metas do mês avisa "Este retrato é de antes das metas do mês: por isso diz “sem meta”." com Gerar de novo · sem "Gastou N créditos".
 Novo relatório (08.1): os modelos (Resumo do dia, Executivo semanal, Para a diretoria, Resultados do mês para o cliente, Mídia paga do mês, Criativos da semana, Metas do mês, Reunião de resultados, Do zero); no passo 1, **Para quem**, **O que transmitir** e **Olhar para** (o panorama, o resultado do negócio, a operação da mídia, os criativos); entrega no aplicativo e por e-mail, sem WhatsApp. Do zero começa sem seção e sai só com as escolhidas.
 States (acréscimos): IA desligada (Criar conversando diz e leva a Integrações; o diálogo segue) · o aviso de erro some em 10 s e ao trocar de aba · gerar de novo no mesmo minuto abre a última versão com a nota "foi gerado há menos de um minuto: abrindo a última versão.".
@@ -2295,6 +2296,37 @@ Relatórios › Executivo semanal   Documento          Desfazer  Descartar  Salv
 Decision log
 - 2026-10-23 — Criada com a PD-211 (F4, segunda fatia). O relatório sem blocos abre com as seções dele como blocos; só
   ao salvar ele passa a ter documento. A prévia não gasta IA (o texto da IA mostra o pedido; ela escreve no envio).
+
+## SCREEN 08.6 Relatório compartilhado e PDF · PD-211 · PD-096
+
+Purpose: entregar o relatório para quem não tem login (o cliente, a diretoria) e em PDF.
+Entry: a versão aberta (08.2) › Compartilhar link (cria o link e mostra o endereço uma vez) e Baixar PDF (abre a página
+de impressão numa aba) · o link `/relatorio/:token`, sem login · `/reports/imprimir/:execucao`, com login.
+User sees (link): fora da shell, a marca e "Baixar PDF"; o nome do relatório (h1), a empresa e o período, "Gerado em …
+· dados até …" e o retrato (os mesmos blocos de 08.2); no rodapé, "Compartilhado por …. Só leitura; mostra sempre a
+última versão.". Sem versão ainda: "Este relatório ainda não foi gerado. Volte depois do próximo envio.".
+User sees (PDF): a página branca com a marca, o nome, o período e o retrato; "Voltar aos relatórios" e "Imprimir ou
+salvar em PDF" somem na impressão; a impressão do navegador abre sozinha quando o retrato chega.
+Compartilhar (diálogo): o que o link mostra, o endereço com Copiar ("Guarde o link agora: por segurança, ele só aparece
+aqui."), os links ativos, Criar link ou Criar outro link e Parar de compartilhar.
+States: link parado, inválido ou de empresa arquivada ("Este link não está mais disponível.") · muitas aberturas
+seguidas · limite de links da empresa · PDF de versão sem retrato · sem login no PDF.
+
+```
+[The Growth]                                        [Baixar PDF]
+CPA por campanha
+Loja Teste · 16–22 out
+Gerado em 23 out · dados até 22 out
+┌ retrato ─────────────────────────────────────────────┐
+│ Escrito pela IA: o período em duas frases…            │
+│ [Resumo do período]  [CPA por campanha]  …            │
+└───────────────────────────────────────────────────────┘
+Feito com The Growth      Compartilhado por Arthur. Só leitura; mostra sempre a última versão.
+```
+
+Decision log
+- 2026-10-23 — Criada com a PD-211 (F4, terceira fatia): o link segue a última versão gerada (sem recalcular) e o PDF
+  é a impressão do navegador.
 
 ## SCREEN 09/10 Learn · PRD · PD-007 · PD-035 · PD-044 (menu: Formações · Processos › Playbooks)
 

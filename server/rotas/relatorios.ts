@@ -18,6 +18,7 @@ import type { Vocabulario } from "../ia/textos.js"
 import { rodarAgenda } from "../relatorios/agenda.js"
 import { lerBlocos, MAXIMO_DE_BLOCOS, type BlocoDoDocumento } from "../relatorios/blocos.js"
 import { montarPrevia } from "../relatorios/previa.js"
+import { FORMATO_DO_TOKEN, hashDoToken, limitador, novoToken } from "../dashboards/links.js"
 import { comporDocumento, mensagemDoDocumento } from "../ia/documento.js"
 import { somarDias } from "../fontes/meta.js"
 import { faixa, hojeEmBrasilia } from "../ia/textos.js"
@@ -39,6 +40,10 @@ import { historicoEmTexto, PedidoDeConversa, respostaEmStream, TAMANHO_DO_PEDIDO
 //   POST   /api/empresas/:id/relatorios/:relatorio/previa  { blocos }: o corpo com o dado do período, sem gravar (08.5)
 //   POST   /api/empresas/:id/relatorios/:relatorio/compor  o editor conversando: stream com o documento (data-documento)
 //                                                          ou a pergunta; { atual, selecionados } vão com as mensagens
+//   GET    /api/empresas/:id/relatorios/:relatorio/links   os links públicos ativos (PD-211)
+//   POST   /api/empresas/:id/relatorios/:relatorio/link    compartilhar: → { url } (o token só aparece aqui)
+//   DELETE /api/empresas/:id/relatorios/:relatorio/link    parar de compartilhar (todos os links do relatório)
+//   GET    /api/relatorio-compartilhado/:token             sem login: o nome, a empresa e a última versão gerada
 //   POST   /api/empresas/:id/relatorios/conversar          criar conversando: stream de UIMessage com a pergunta da IA
 //                                                          ou o rascunho (data-rascunho), que a pessoa cria (PD-147)
 //   GET    /api/empresas/:id/relatorios/execucoes          o histórico, sem o corpo
@@ -344,6 +349,50 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
       },
       () => waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "relatorios", modelo: ia.modelo, uso, origem: ia.origem })),
     )
+  })
+
+  // ─── O link público (PD-211): a última versão gerada, sem login e sem recalcular ─────────────────────────────
+
+  const publico = createAuthMiddleware({ mastra, requiresAuth: false })
+  const porIp = limitador(60, 60_000)
+  const ipDe = (c: Context) => c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || c.req.header("x-real-ip") || "local"
+
+  app.get("/api/empresas/:empresa/relatorios/:relatorio/links", autenticado, async (c) => {
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("links_do_relatorio", { p_relatorio: relatorio.data })
+    if (error) return erro(c, error)
+    return c.json({ links: data ?? [] })
+  })
+
+  app.post("/api/empresas/:empresa/relatorios/:relatorio/link", autenticado, async (c) => {
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const token = novoToken()
+    const { error } = await banco(c).rpc("criar_link_do_relatorio", { p_relatorio: relatorio.data, p_token_hash: hashDoToken(token) })
+    if (error) return erro(c, error)
+    const caminho = `/relatorio/${token}`
+    return c.json({ url: ambiente.appUrl ? `${ambiente.appUrl}${caminho}` : caminho }, 201)
+  })
+
+  app.delete("/api/empresas/:empresa/relatorios/:relatorio/link", autenticado, async (c) => {
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("parar_links_do_relatorio", { p_relatorio: relatorio.data })
+    if (error) return erro(c, error)
+    return c.json({ revogados: Number(data ?? 0) })
+  })
+
+  app.get("/api/relatorio-compartilhado/:token", publico, async (c) => {
+    c.header("X-Robots-Tag", "noindex, nofollow")
+    c.header("Referrer-Policy", "no-referrer")
+    c.header("Cache-Control", "no-store")
+    if (!porIp(ipDe(c))) return c.json({ erro: "muitos_pedidos" }, 429)
+    const token = c.req.param("token")
+    if (!FORMATO_DO_TOKEN.test(token)) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await bancoDaPessoa(ambiente).rpc("relatorio_publico", { p_token_hash: hashDoToken(token) })
+    if (error) return erro(c, error)
+    return c.json(data)
   })
 
   // Criar relatório conversando (PD-147): a IA do espaço pergunta para quem é, a frequência, as informações-chave e o
