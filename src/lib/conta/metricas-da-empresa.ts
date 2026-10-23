@@ -3,6 +3,7 @@ import { useApi } from "@/lib/conta/dados"
 import { rotuloDoTipo, type TipoDeCampanha } from "@/lib/conta/dashboards"
 import { vocabDe } from "@/lib/conta/empresa-aberta"
 import type { Unidade } from "@/lib/conta/metricas"
+import type { Comparar } from "@/lib/conta/periodo"
 import type { Vocabulario } from "@/lib/conta/tipos"
 
 // Métrica personalizada e meta por recorte (PD-213 · server/rotas/metricas.ts): a fórmula sobre as somas da Meta Ads,
@@ -74,6 +75,11 @@ export function unidadeSugerida(a: Base, operacao: MetricaPersonalizada["operaca
 }
 
 export const useMetricasDaEmpresa = (empresa: string) => useApi<{ metricas: MetricaPersonalizada[] }>(`/api/empresas/${empresa}/metricas`)
+
+/** O valor de uma métrica sua num período, com o da comparação (o Desempenho · PD-213). */
+export type ValorDaMetricaSua = { id: string; nome: string; unidade: UnidadeDaPersonalizada; maiorMelhor: boolean; atual: number | null; anterior: number | null }
+export const useValoresDasMetricas = (empresa: string, de: string, ate: string, comparar: Comparar, ligado: boolean) =>
+  useApi<{ metricas: ValorDaMetricaSua[] }>(ligado ? `/api/empresas/${empresa}/metricas/valores?de=${de}&ate=${ate}&comparar=${comparar}` : null)
 export const salvarMetrica = (empresa: string, m: NovaMetrica, id?: string) =>
   chamarApi<MetricaPersonalizada>(`/api/empresas/${empresa}/metricas${id ? `/${id}` : ""}`, { method: id ? "PUT" : "POST", corpo: m })
 export const arquivarMetrica = (empresa: string, id: string) => chamarApi<{ ok: true }>(`/api/empresas/${empresa}/metricas/${id}`, { method: "DELETE" })

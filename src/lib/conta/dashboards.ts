@@ -66,6 +66,8 @@ export type Peca = {
   limite: number | null
   filtro?: { nomeContem?: string; status?: "ativas" | "todas"; tipo?: TipoDeCampanha }
   visual?: Visual
+  /** A métrica sua (PD-213): a peça mostra só ela, numa coluna `formula`; `metricas` são as bases da fórmula. */
+  formula?: { id: string; nome: string; a: string; operacao: "dividir" | "subtrair" | null; b: string | null; unidade: "int" | "brl" | "pct" | "x"; maiorMelhor: boolean }
 }
 
 export const ROTULO_DA_DIMENSAO: Record<Dimensao, string> = {

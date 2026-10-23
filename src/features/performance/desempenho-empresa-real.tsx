@@ -26,6 +26,7 @@ import { ControleSegmentado } from "@/features/performance/components/controle-s
 import { FaixaDeMetricas, TabelaDeMidia } from "@/features/performance/components/midia-real"
 import { MelhoresCriativos } from "@/features/performance/criativos/melhores-criativos"
 import { pedemAcao, resumoDoPeriodo, statusDaMeta } from "@/features/performance/midia-real-textos"
+import { SuasMetricasNoPeriodo } from "@/features/performance/suas-metricas-no-periodo"
 import { colunasDisponiveis, metricasDaVisao, VISOES, visaoDoEndereco, type IdDaVisao } from "@/features/performance/visoes"
 import { useAchadosReais, useFilhosDaMidia, useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
@@ -221,6 +222,8 @@ function Desempenho({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conex
       ) : (
         <>
           <FaixaDeMetricas ids={daVisao.faixa} defs={defs} atual={atual} anterior={anterior} moeda={moeda} comparacao={comparando ? rotuloComparacao : null} metas={alvos} fracaoDoMes={comMeta ? decorridoDoMes().fracao : undefined} />
+          {/* As métricas suas (PD-213): a conta toda no período, com o filtro de cada uma; não seguem o filtro de status. */}
+          <SuasMetricasNoPeriodo empresa={empresa.id} de={periodo.de} ate={periodo.ate} comparar={comparar} rotuloComparacao={comparando ? rotuloComparacao : null} moeda={moeda} />
           {campanhas.length === 0 ? (
             <EstadoVazio
               forma="tabela"

@@ -5650,7 +5650,12 @@ Sexta fatia (22/10): a meta por recorte vira achado pelas regras novas G4 (fora 
 ritmo), em `interno.detectar_recortes`, com o mesmo cálculo da leitura dos dashboards; decidido por Claude: regras
 próprias no lugar de reusar G1 a G3, para o achado dizer o nome da meta ("Orçamento · só vendas") e não somar com o da
 conta toda, e o custo (o que é melhor menor e não soma) lido no mês até ontem, não nos 7 dias da G2, para bater com o
-cartão. Faltam: o resultado por tipo de campanha e a métrica sua no Desempenho e nos Dashboards.
+cartão. Sétima fatia (22/10): a métrica sua no Desempenho ("Suas métricas", o valor no período com a comparação, pela
+`GET /metricas/valores`) e nos Dashboards (a peça com `formula`: a IA do editor recebe as métricas da empresa e põe uma
+numa peça pelo id; a fórmula e o filtro dela vão copiados no spec). Decidido por Claude: copiar a fórmula no spec, no
+lugar de guardar só o id, para o link público abrir sem ler a tabela das métricas (o anônimo não lê) e para o dashboard
+salvo não mudar sozinho quando a métrica muda; a métrica sua no Desempenho não segue o filtro de status da tabela (é a
+conta toda, com o filtro da própria métrica). Falta: o resultado por tipo de campanha.
 Date: 2026-10-22
 Revê a PD-054 (o indicador personalizado recusado volta, limitado) e as PD-205 e PD-206.
 

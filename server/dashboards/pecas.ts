@@ -234,6 +234,35 @@ export const Filtro = z.object({
 })
 export type Filtro = z.infer<typeof Filtro>
 
+/**
+ * A métrica sua numa peça (PD-213): a fórmula da métrica da empresa (Dados da empresa › Métricas), copiada para o spec
+ * na hora de montar, com o filtro dela no filtro da peça. A cópia deixa o link público ler sem a tabela das métricas;
+ * mudar a métrica depois não muda o dashboard já salvo (ele mostra a fórmula de quando foi montado).
+ */
+export const BASES_DA_FORMULA = ["investimento", "resultados", "impressoes", "cliques", "cliques_no_link", "receita"] as const
+export const Formula = z.object({
+  id: z.uuid(),
+  nome: z.string().trim().min(1).max(60),
+  a: z.enum(BASES_DA_FORMULA),
+  operacao: z.enum(["dividir", "subtrair"]).nullable(),
+  b: z.enum(BASES_DA_FORMULA).nullable(),
+  unidade: z.enum(["int", "brl", "pct", "x"]),
+  maiorMelhor: z.boolean(),
+})
+export type Formula = z.infer<typeof Formula>
+
+/** A conta da fórmula nas somas; `null` quando ela não fecha (divide por zero). */
+export function valorDaFormula(f: Formula, s: Somas): number | null {
+  const a = valorDe(f.a, s)
+  if (a === null) return null
+  if (!f.operacao || !f.b) return a
+  const b = valorDe(f.b, s)
+  if (b === null) return null
+  if (f.operacao === "subtrair") return a - b
+  if (b === 0) return null
+  return f.unidade === "pct" ? (a / b) * 100 : a / b
+}
+
 export const Peca = z.object({
   id: z.string().regex(/^[a-z0-9-]{1,40}$/),
   tipo: z.enum(TIPOS),
@@ -247,6 +276,8 @@ export const Peca = z.object({
   filtro: Filtro.optional(),
   /** O desenho além do padrão do tipo (opcional: o spec gravado antes segue valendo). */
   visual: z.enum(VISUAIS).optional(),
+  /** A métrica sua (PD-213): a peça mostra só ela; `metricas` guarda as bases da fórmula. */
+  formula: Formula.optional(),
 })
 export type Peca = z.infer<typeof Peca>
 
@@ -281,6 +312,11 @@ export function higienizar(pecas: Peca[], v: Vocabulario): Peca[] {
   for (const p of pecas) {
     if (ehPecaDeFonte(p)) {
       const h = higienizarDeFonte(p, ids)
+      if (h) out.push(h)
+      continue
+    }
+    if (p.formula) {
+      const h = higienizarFormula(p, p.formula, ids)
       if (h) out.push(h)
       continue
     }
@@ -321,6 +357,27 @@ export function higienizar(pecas: Peca[], v: Vocabulario): Peca[] {
  * (`interno.midia_do_dashboard`) e o link só abre as leituras das peças do dashboard (`dashboard_publico_midia`).
  */
 export type Leitura = { nivel: Dimensao; nome: string | null; ativas: boolean; tipo?: TipoDeCampanha | null }
+
+/**
+ * Peça da métrica sua: as bases da fórmula como métricas, o filtro da peça (o da métrica) e o desenho padrão do tipo
+ * (os visuais leem as métricas da peça, que aqui são só as bases).
+ */
+function higienizarFormula(p: Peca, f: Formula, ids: Set<string>): Peca | null {
+  let id = p.id
+  for (let n = 2; ids.has(id); n++) id = `${p.id.slice(0, 36)}-${n}`
+  ids.add(id)
+  const metricas: Metrica[] = f.b && f.operacao ? [f.a, f.b] : [f.a]
+  const filtro: Filtro = {}
+  if (p.filtro?.nomeContem) filtro.nomeContem = p.filtro.nomeContem
+  if (p.filtro?.status === "ativas") filtro.status = "ativas"
+  if (p.filtro?.tipo) filtro.tipo = p.filtro.tipo
+  const base = { id, titulo: p.titulo, largura: p.largura, metricas, formula: f, ...(Object.keys(filtro).length ? { filtro } : {}) }
+  if (p.tipo === "numeros") return { ...base, tipo: "numeros", dimensao: null, ordem: null, limite: null }
+  if (p.tipo === "serie") return { ...base, tipo: "serie", dimensao: "dia", ordem: null, limite: null }
+  const dimensao = p.dimensao && !ehDimensaoDeFonte(p.dimensao) ? p.dimensao : "campanha"
+  if (dimensao === "dia") return { ...base, tipo: p.tipo, dimensao, ordem: null, limite: null }
+  return { ...base, tipo: p.tipo, dimensao, ordem: p.ordem ?? (f.maiorMelhor ? "desc" : "asc"), limite: p.limite ?? (p.tipo === "barras" ? 8 : 10) }
+}
 
 /** Peça de fonte: as métricas da mesma família, a dimensão da família (ou por dia), sem filtro de nome nem de status. */
 function higienizarDeFonte(p: Peca, ids: Set<string>): Peca | null {

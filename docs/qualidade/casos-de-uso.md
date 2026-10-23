@@ -117,7 +117,7 @@ Personas: **G** gestor(a) de growth · **D** dono(a) ou diretoria · **A** agên
 | UC-49 | Criar a meta do mês (com a sugestão pelo histórico) e ver virar achado na hora | 07 `/goals` (`salvar_meta` → `interno.detectar`) | ✓ | e2e | |
 | UC-50 | Editar e excluir uma meta | 07 (`salvar_meta` · `excluir_meta`) | ✓ | nunca | |
 | UC-51 | Ver a projeção do mês nas metas cumulativas | 07 | ✓ | nunca | |
-| UC-52 | Meta com indicador personalizado (fórmula sobre a Meta Ads) ou por tipo de campanha; nome, período livre, fonte escolhida e histórico | 07 · 22 · 04 | ◐ métrica por fórmula, meta por recorte (com achado, G4 e G5) e meta Principal (PD-213); período livre, fonte e histórico seguem fora (PD-054 · C27) | e2e (criar a métrica e as duas metas, ver os achados; trocar a Principal) | |
+| UC-52 | Meta com indicador personalizado (fórmula sobre a Meta Ads) ou por tipo de campanha; nome, período livre, fonte escolhida e histórico | 07 · 22 · 04 · 02 · 16.2 | ◐ métrica por fórmula (também no Desempenho e nos Dashboards), meta por recorte (com achado, G4 e G5) e meta Principal (PD-213); período livre, fonte e histórico seguem fora (PD-054 · C27) | e2e (criar a métrica e as duas metas, ver os achados, a faixa do Desempenho e a peça do dashboard; trocar a Principal) | |
 | UC-53 | Probabilidade de atingir a meta, intervalo de confiança, horizonte, campanhas com potencial | 07 · 16 | ⊘ PD-054 · C24 (UNCERTAIN em `v1-scope.md`) | nunca | |
 
 ### T10 Confiar nos dados

@@ -366,6 +366,10 @@ Conversões 100 até hoje…  [widgets]
 ## SCREEN 02 Performance / Explorer · PD-003 · PD-013
 
 Purpose: responder "quanto, onde, comparado a quê" sobre a Meta Ads da empresa: três visões da mesma conta, o gráfico por dia e a tabela campanha → conjunto → anúncio.
+
+**Vigente desde 2026-10-22 (PD-213)** · acrescenta: com métrica sua na empresa, embaixo da faixa, o cartão **Suas
+métricas** (cada uma com o valor no período do topo e a variação contra a comparação, e "Gerenciar métricas", que leva a
+Dados da empresa › Métricas). Lê a conta toda com o filtro de cada métrica, não o filtro de status da tabela.
 Entry: cartões do Início (`?visao=&metrica=`) · Investigar de achado da conta · trilha do detalhe da campanha · E-commerce sem loja (Ver Desempenho) · paleta (Dashboards › Desempenho) · Perguntar à IA. Fora do menu: acende Dashboards, e a trilha "Dashboards › Desempenho" leva de volta (PD-044).
 Context: empresa · período · comparação · visão · filtro de status. Perguntar à IA abre com a conta, o período, a visão, o filtro e os números da faixa.
 User sees: 1 trilha, título, a frase de dado do período ("Investimento de R$ 2.435 e 20 conversões a R$ 122 cada (CPA +22% vs período anterior). 1 campanha pede ação.") e "Meta Ads · {conta} · {frescor}" · 2 visões **Visão geral · Mídia · Aquisição** (abas com o traço que desliza) + Status ▾ + Colunas ▾ · 3 faixa com as métricas da visão (Δ pela comparação do topo; meta só no mês corrente e com Todas) · 4 gráfico por dia (alterna entre as métricas da faixa; segue o filtro de status) · 5 tabela de campanhas com status, ⚠ do achado aberto e as colunas escolhidas; abrir a linha lê os conjuntos e, deles, os anúncios (o anúncio abre o detalhe do criativo); rodapé com o total · 6 **Melhores criativos da conta** (o histórico dos acima da média da própria campanha · PD-154).
@@ -3889,7 +3893,9 @@ Decision log
 ## SCREEN 16.2 Criar dashboard · PD-070 · PD-057 · ADR-001
 
 **Vigente desde 2026-10-22 (PD-210)** · prevalece sobre o que vem abaixo onde divergir: Criar e Editar são o mesmo
-editor (`/dashboards/novo` e `/dashboards/:id/editar`; o antigo `?de=` ainda abre).
+editor (`/dashboards/novo` e `/dashboards/:id/editar`; o antigo `?de=` ainda abre). Desde a PD-213, a IA conhece as
+métricas suas da empresa e pode pôr uma numa peça (números, barras, tabela ou série), com o nome dela e o filtro dela; a
+peça grava a fórmula, e o link público mostra o mesmo número.
 
 ```
 Dashboards › [Nome do dashboard      ] Editando              [Desfazer] [Cancelar|Descartar] [Salvar]

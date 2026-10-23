@@ -5,7 +5,7 @@ import { miniaturasDe, miniaturasDoLink, type Miniatura } from "../fontes/miniat
 import { somar, type Somas, type Vocabulario } from "../ia/textos.js"
 import { diasEntre, somas, type LinhaDoBanco } from "../rotas/midia.js"
 import { calcularPecaDeFonte, type DadosDeFonte, type LeitorDeFontes } from "./fontes.js"
-import { chaveDaLeitura, definicaoDaMidia, ehPecaDeFonte, leituraDa, leituraNova, valorDaMidia, type Acoes, type Leitura, type MetricaDaMidia, type Peca, type Unidade } from "./pecas.js"
+import { chaveDaLeitura, definicaoDaMidia, ehPecaDeFonte, leituraDa, leituraNova, valorDaFormula, valorDaMidia, type Acoes, type Leitura, type MetricaDaMidia, type Peca, type Unidade } from "./pecas.js"
 
 // O dado de cada peça (PD-091), calculado no servidor das mesmas somas das telas. Cada peça faz uma leitura (o nível e
 // o filtro · `leituraDa`), e o banco aplica o filtro: a pessoa logada lê por `midia_do_dashboard` (o banco confere se
@@ -83,8 +83,9 @@ function comMemoria(l: Leitor): Leitor {
 
 // ─── Cálculo ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type Coluna = { metrica: MetricaDaMidia; rotulo: string; unidade: Unidade; maiorMelhor: boolean }
-export type Valores = Partial<Record<MetricaDaMidia, number | null>>
+/** `formula`: a coluna da métrica sua (PD-213), a única da peça que tem fórmula. */
+export type Coluna = { metrica: MetricaDaMidia | "formula"; rotulo: string; unidade: Unidade; maiorMelhor: boolean }
+export type Valores = Partial<Record<MetricaDaMidia | "formula", number | null>>
 
 export type DadosDaPeca =
   | { id: string; tipo: "numeros"; colunas: Coluna[]; atual: Valores; anterior: Valores | null }
@@ -109,7 +110,7 @@ const VAZIO: Somas = { investimento: 0, impressoes: 0, cliques: 0, cliquesNoLink
 
 const r4 = (n: number | null) => (n === null || !Number.isFinite(n) ? null : Math.round(n * 10_000) / 10_000)
 type Lido = { somas: Somas; acoes?: Acoes }
-const valores = (ms: MetricaDaMidia[], x: Lido): Valores => Object.fromEntries(ms.map((m) => [m, r4(valorDaMidia(m, x.somas, x.acoes))]))
+const valoresDe = (ms: MetricaDaMidia[], x: Lido): Valores => Object.fromEntries(ms.map((m) => [m, r4(valorDaMidia(m, x.somas, x.acoes))]))
 
 /** Soma as ações de várias linhas (chave a chave). */
 function somarAcoes(ls: (Acoes | undefined)[]): Acoes {
@@ -145,6 +146,9 @@ async function calcular(p: Peca, leitor: Leitor, colunas: Coluna[], atual: Janel
   // Só as peças da mídia chegam aqui (as de fonte vão para `calcularPecaDeFonte`).
   const ms = p.metricas as MetricaDaMidia[]
   const l = leituraDa(p)
+  // A métrica sua (PD-213): a peça tem uma coluna só, a da fórmula sobre as somas.
+  const f = p.formula
+  const valores = (_: MetricaDaMidia[], x: Lido): Valores => (f ? { formula: r4(valorDaFormula(f, x.somas)) } : valoresDe(ms, x))
   if (p.tipo === "numeros") {
     const [a, b] = await Promise.all([totalComAcoes(leitor, atual, l), anterior ? totalComAcoes(leitor, anterior, l) : Promise.resolve(null)])
     return { id: p.id, tipo: "numeros", colunas, atual: valores(ms, a), anterior: b ? valores(ms, b) : null }
@@ -161,7 +165,7 @@ async function calcular(p: Peca, leitor: Leitor, colunas: Coluna[], atual: Janel
   const [a, b] = await Promise.all([leitor.ler(l, atual.de, atual.ate), anterior ? leitor.ler(l, anterior.de, anterior.ate) : Promise.resolve(null)])
   const antes = new Map((b ?? []).map((x) => [x.id, x]))
   const ordem = p.ordem ?? "desc"
-  const chave = ms[0]
+  const chave = f ? "formula" : ms[0]
   const linhas = a
     .filter((x) => temAlgo(x.somas))
     .map((x) => ({ id: x.id, nome: x.nome, status: x.status, ...(x.tipo !== undefined ? { tipo: x.tipo } : {}), atual: valores(ms, x), anterior: b ? valores(ms, antes.get(x.id) ?? { somas: VAZIO }) : null }))
@@ -197,10 +201,12 @@ export async function calcularPecas(pecas: Peca[], leitor: Leitor, v: Vocabulari
           if (!fontes) return { id: p.id, tipo: p.tipo, erro: "sem_dado" as const }
           return await calcularPecaDeFonte(p, fontes, atual, anterior)
         }
-        const colunas = (p.metricas as MetricaDaMidia[]).map((m) => {
-          const d = definicaoDaMidia(m, v)
-          return { metrica: m, rotulo: d.rotulo, unidade: d.unidade, maiorMelhor: d.maiorMelhor }
-        })
+        const colunas: Coluna[] = p.formula
+          ? [{ metrica: "formula", rotulo: p.formula.nome, unidade: p.formula.unidade, maiorMelhor: p.formula.maiorMelhor }]
+          : (p.metricas as MetricaDaMidia[]).map((m) => {
+              const d = definicaoDaMidia(m, v)
+              return { metrica: m, rotulo: d.rotulo, unidade: d.unidade, maiorMelhor: d.maiorMelhor }
+            })
         return await calcular(p, leitor, colunas, atual, anterior)
       } catch (e) {
         console.error("dashboards: peça", p.id, e)

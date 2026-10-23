@@ -1895,6 +1895,16 @@ try {
   ok(await visivel(a.getByText(/^Orçamento · só vendas projetado \+\d+% acima da meta$/).first(), 15000), "Achados: a meta por recorte fora da meta vira achado (G4)")
   ok(await visivel(a.getByText("Meta de Conversões de vendas atingida").first()), "e a métrica sua atingida (G5)")
   if (!(await visivel(a.getByText("Meta de Conversões de vendas atingida").first(), 1000))) passos.push(`  · a tela dizia: ${(await a.locator("main").textContent().catch(() => ""))?.slice(0, 600)}`)
+  // A métrica sua no Desempenho e nos Dashboards (PD-213): o número do servidor, e a fórmula vai junto na peça.
+  await a.goto(`${APP}/performance`)
+  const faixaSua = a.locator('[data-slot="widget"]').filter({ has: a.getByText("Suas métricas", { exact: true }) })
+  ok(await visivel(faixaSua.getByText("Conversões de vendas"), 15000), "Desempenho: Suas métricas, com a métrica sua no período")
+  await a.goto(`${APP}/dashboards/novo`)
+  const pedidoDaSua = a.getByRole("textbox", { name: "Descreva o dashboard" })
+  await pedidoDaSua.fill("a minha métrica sua por campanha")
+  await pedidoDaSua.press("Enter")
+  ok(await visivel(a.getByRole("list", { name: "Conversões de vendas por campanha" }).getByText("Prospecção"), 20000), "Criar dashboard: a métrica sua numa peça por campanha")
+  await a.screenshot({ path: `${FOTOS}/16.2-metrica-sua.png`, fullPage: true })
   await a.goto(`${APP}/goals`)
   // A meta Principal (PD-213): sem marca, a primeira; a pessoa troca no ⋯ e o gráfico dela abre os visuais.
   const metasDoMes = a.getByRole("list", { name: /^Metas de / })

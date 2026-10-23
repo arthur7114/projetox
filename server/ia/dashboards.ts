@@ -2,7 +2,7 @@ import { Agent } from "@mastra/core/agent"
 import { createTool } from "@mastra/core/tools"
 import { z } from "zod"
 
-import { DEF_DE_ACAO, DIMENSOES, higienizar, metricas, metricasDaEmpresa, METRICAS_DE_ACAO, Peca, ROTULO_DA_DIMENSAO, ROTULO_DO_TIPO, TIPOS, TIPOS_DE_CAMPANHA, VISUAIS, type MetricaDaMidia } from "../dashboards/pecas.js"
+import { DEF_DE_ACAO, DIMENSOES, higienizar, metricas, metricasDaEmpresa, METRICAS_DE_ACAO, Peca, ROTULO_DA_DIMENSAO, ROTULO_DO_TIPO, TIPOS, TIPOS_DE_CAMPANHA, VISUAIS, type Formula, type MetricaDaMidia, type TipoDeCampanha } from "../dashboards/pecas.js"
 import type { ConteudoDoUsuario } from "./anexos.js"
 import { comCache, criarModelo, OPCOES, somarUso, type IaPronta, type PassoDoModelo, type Uso } from "./modelo.js"
 import { hojeEmBrasilia, horaEDia, nomes, VOZ, type Vocabulario } from "./textos.js"
@@ -30,6 +30,8 @@ export type ContextoDoCompositor = {
   conta: { nome: string | null; moeda: string | null; atualizadaEm: string | null }
   /** As campanhas com dado nos últimos 30 dias (para o filtro por nome). */
   campanhas: { nome: string; status: string | null }[]
+  /** As métricas suas da empresa (PD-213): a fórmula e o filtro de cada uma, para a peça `metrica_sua`. */
+  metricasSuas?: (Formula & { filtroTipo: TipoDeCampanha | null; filtroNome: string | null; texto: string })[]
 }
 
 export type Turno = { role: "user" | "assistant"; content: string }
@@ -70,6 +72,16 @@ export function mesclarPecas(atual: Peca[] | null, selecionadas: string[], vinda
   return saida.slice(0, MAXIMO_DE_PECAS)
 }
 
+/** O que a peça da métrica sua leva: a fórmula e o filtro da métrica (o tipo e o "nome contém"). */
+function comMetricaSua(m: NonNullable<ContextoDoCompositor["metricasSuas"]>[number], ativas: boolean) {
+  const formula: Formula = { id: m.id, nome: m.nome, a: m.a, operacao: m.operacao, b: m.b, unidade: m.unidade, maiorMelhor: m.maiorMelhor }
+  return {
+    formula,
+    metricas: formula.b && formula.operacao ? [formula.a, formula.b] : [formula.a],
+    filtro: { ...(m.filtroNome ? { nomeContem: m.filtroNome } : {}), ...(ativas ? { status: "ativas" as const } : {}), ...(m.filtroTipo ? { tipo: m.filtroTipo } : {}) },
+  }
+}
+
 function instrucoes(c: ContextoDoCompositor): string {
   const n = nomes(c.vocabulario)
   const defs = metricas(c.vocabulario)
@@ -84,6 +96,12 @@ function instrucoes(c: ContextoDoCompositor): string {
     ...metricasDaEmpresa(c.vocabulario).map((m) => `- ${m}: ${defs[m].rotulo}, ${defs[m].descricao}`),
     "Etapas do funil (das ações da Meta; a etapa que a conta não usa fica vazia):",
     ...METRICAS_DE_ACAO.map((m) => `- ${m}: ${DEF_DE_ACAO[m].rotulo}, ${DEF_DE_ACAO[m].descricao}`),
+    ...(c.metricasSuas?.length
+      ? [
+          "Métricas suas (criadas pela empresa em Dados da empresa; use metrica_sua com o id, uma por peça, e metricas com a primeira métrica da fórmula; o filtro da métrica já vem com ela):",
+          ...c.metricasSuas.map((m) => `- ${m.id}: ${m.nome}, ${m.texto}`),
+        ]
+      : []),
     "",
     "Peças:",
     "- numeros: até 4 métricas; os totais do período com a variação. Sem dimensão.",
@@ -176,7 +194,9 @@ export async function comporDashboard(
     filtro_status: z.enum(["ativas", "todas"]).nullable(),
     filtro_tipo: z.enum(TIPOS_DE_CAMPANHA).nullable().describe("null em todas as campanhas"),
     visual: z.enum(VISUAIS).nullable().describe("null no desenho padrão do tipo"),
+    metrica_sua: z.string().max(40).nullable().describe("o id de uma métrica sua; null nas métricas do catálogo"),
   })
+  const suas = new Map((c.metricasSuas ?? []).map((m) => [m.id, m]))
 
   const montar = createTool({
     id: "montar_dashboard",
@@ -205,6 +225,8 @@ export async function comporDashboard(
           ...(p.filtro_tipo ? { tipo: p.filtro_tipo } : {}),
         },
         ...(p.visual ? { visual: p.visual } : {}),
+        // A métrica sua: a fórmula vai no spec, e o filtro dela vale acima do que a IA pôs (PD-213).
+        ...(p.metrica_sua && suas.has(p.metrica_sua) ? comMetricaSua(suas.get(p.metrica_sua)!, p.filtro_status === "ativas") : {}),
       }))
       const validas = brutas.map((p) => Peca.safeParse(p)).filter((r) => r.success).map((r) => r.data)
       const higienizadas = higienizar(validas, c.vocabulario)
@@ -325,7 +347,7 @@ export function historicoDaConversa(mensagens: MensagemDaTela[], v: Vocabulario)
           const s = specDe(p)
           const pecas = pecasDaPrevia(s, v)
           if (pecas.length)
-            partes.push(`Prévia entregue: "${typeof s?.titulo === "string" ? s.titulo.slice(0, 80) : ""}" com ${pecas.map((x) => `${x.tipo} de ${x.metricas.join(", ")}${x.dimensao ? ` por ${x.dimensao}` : ""}`).join("; ")}.`)
+            partes.push(`Prévia entregue: "${typeof s?.titulo === "string" ? s.titulo.slice(0, 80) : ""}" com ${pecas.map((x) => `${x.tipo} de ${x.formula ? x.formula.nome : x.metricas.join(", ")}${x.dimensao ? ` por ${x.dimensao}` : ""}`).join("; ")}.`)
         }
         if (p.type === "data-notice") {
           const t = (p.data as { texto?: unknown } | undefined)?.texto

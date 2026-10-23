@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { calcularPecas, leitorDaPessoa, type Valores } from "../dashboards/dados.js"
-import type { Metrica, Peca, TIPOS_DE_CAMPANHA } from "../dashboards/pecas.js"
+import { ROTULO_DO_TIPO, type Metrica, type Peca, type TIPOS_DE_CAMPANHA } from "../dashboards/pecas.js"
 import { somarDias } from "../fontes/meta.js"
-import type { Vocabulario } from "../ia/textos.js"
+import { nomes, type Vocabulario } from "../ia/textos.js"
 
 // O valor das metas por recorte e das métricas personalizadas (PD-213), pelo mesmo cálculo dos dashboards: cada meta
 // vira uma peça de números com o filtro do recorte (o tipo de campanha da taxonomia ou do objetivo, e o "nome contém"),
@@ -54,6 +54,15 @@ export function valorDaFormula(m: Pick<MetricaPersonalizada, "a" | "operacao" | 
   return m.unidade === "pct" ? (a / b) * 100 : a / b
 }
 
+/** A fórmula por escrito para a IA ("Investimento ÷ Leads, das campanhas de Captação de leads"), como a da tela. */
+export function formulaPorExtenso(m: Pick<MetricaPersonalizada, "a" | "operacao" | "b" | "unidade" | "filtroTipo" | "filtroNome" | "maiorMelhor">, v: Vocabulario): string {
+  const { Resultado } = nomes(v)
+  const rotulo = (b: Base) => ({ investimento: "Investimento", resultados: Resultado, impressoes: "Impressões", cliques: "Cliques", cliques_no_link: "Cliques no link", receita: "Receita atribuída" })[b]
+  const conta = m.operacao && m.b ? `${rotulo(m.a)} ${m.operacao === "dividir" ? "÷" : "−"} ${rotulo(m.b)}${m.operacao === "dividir" && m.unidade === "pct" ? " × 100" : ""}` : rotulo(m.a)
+  const de = [m.filtroTipo ? `das campanhas de ${ROTULO_DO_TIPO[m.filtroTipo]}` : null, m.filtroNome ? `com "${m.filtroNome}" no nome` : null].filter(Boolean).join(" ")
+  return `${conta}${de ? `, ${de}` : ""}; em ${{ int: "número", brl: "reais", pct: "%", x: "vezes" }[m.unidade]}, ${m.maiorMelhor ? "maior" : "menor"} é melhor`
+}
+
 /** Se a métrica soma ao longo do mês (lida pelo ritmo), como investimento e resultado; razões não somam. */
 export const cumulativa = (m: { operacao: MetricaPersonalizada["operacao"]; unidade: Unidade }) => m.operacao !== "dividir" && (m.unidade === "int" || m.unidade === "brl")
 
@@ -100,5 +109,35 @@ export async function valoresDasMetas(db: SupabaseClient, empresa: string, vocab
       fracao: mes ? fechados / diasDoMes(mes) : 0,
       ate,
     }
+  })
+}
+
+/** O valor de cada métrica sua num período, com o da comparação (o Desempenho · PD-213), pela peça da fórmula. */
+export async function valoresDasMetricas(
+  db: SupabaseClient,
+  empresa: string,
+  vocabulario: Vocabulario,
+  lista: MetricaPersonalizada[],
+  janela: { de: string; ate: string },
+  anterior: { de: string; ate: string } | null,
+): Promise<{ id: string; nome: string; unidade: Unidade; maiorMelhor: boolean; atual: number | null; anterior: number | null }[]> {
+  const pecas: Peca[] = lista.map((m) => ({
+    id: m.id,
+    tipo: "numeros",
+    titulo: m.nome,
+    largura: 12,
+    metricas: m.b && m.operacao ? [m.a, m.b] : [m.a],
+    dimensao: null,
+    ordem: null,
+    limite: null,
+    filtro: { ...(m.filtroTipo ? { tipo: m.filtroTipo } : {}), ...(m.filtroNome ? { nomeContem: m.filtroNome } : {}) },
+    formula: { id: m.id, nome: m.nome, a: m.a, operacao: m.operacao, b: m.b, unidade: m.unidade, maiorMelhor: m.maiorMelhor },
+  }))
+  const dados = pecas.length ? await calcularPecas(pecas, leitorDaPessoa(db, empresa), vocabulario, janela, anterior) : []
+  const porId = new Map(dados.map((d) => [d.id, d]))
+  return lista.map((m) => {
+    const d = porId.get(m.id)
+    const n = d && d.tipo === "numeros" && "atual" in d ? d : null
+    return { id: m.id, nome: m.nome, unidade: m.unidade, maiorMelhor: m.maiorMelhor, atual: (n?.atual as Valores | undefined)?.formula ?? null, anterior: (n?.anterior as Valores | null | undefined)?.formula ?? null }
   })
 }

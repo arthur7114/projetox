@@ -167,7 +167,21 @@ function decidirDashboard(mensagens) {
   if (/\b(GA4|loja|shopify)\b/i.test(pedido)) return { chamadas: [["falta_fonte", { fonte: /GA4/i.test(pedido) ? "ga4" : "loja", texto: "Esse pedido depende de dado que a Meta Ads não tem." }]] }
   if (pedido.length < 12) return { chamadas: [["perguntar", { texto: "O que você quer acompanhar?", sugestoes: ["cpa por campanha", "investimento por dia"] }]] }
   const mudar = /Dashboard atual \(para mudar\)/.test(texto)
-  const peca = (p) => ({ id: null, largura: 12, dimensao: null, ordem: null, limite: null, filtro_nome: null, filtro_status: null, filtro_tipo: null, visual: null, ...p })
+  const peca = (p) => ({ id: null, largura: 12, dimensao: null, ordem: null, limite: null, filtro_nome: null, filtro_status: null, filtro_tipo: null, visual: null, metrica_sua: null, ...p })
+  // A métrica sua (PD-213): o id da primeira da lista "Métricas suas" das instruções, numa peça por campanha.
+  const sistema = mensagens.filter((m) => m.role === "system").map(textoDo).join("\n")
+  const sua = /Métricas suas[^\n]*\n- ([0-9a-f-]{36}): ([^,]+),/.exec(sistema)
+  if (/m[eé]trica sua/i.test(pedido) && sua)
+    return { chamadas: [["montar_dashboard", {
+      titulo: sua[2],
+      descricao: "A métrica sua por campanha.",
+      resumo: `Montei ${sua[2]} no período e por campanha.`,
+      pecas: [
+        peca({ tipo: "numeros", titulo: sua[2], metricas: ["resultados"], metrica_sua: sua[1] }),
+        peca({ tipo: "barras", titulo: `${sua[2]} por campanha`, metricas: ["resultados"], dimensao: "campanha", ordem: "desc", limite: 8, metrica_sua: sua[1] }),
+      ],
+      sugestoes: [],
+    }]] }
   // O editor (PD-210): com uma peça selecionada, devolve o dashboard inteiro com o id de cada peça e muda só o título da
   // selecionada ("… (só esta)"), como a instrução pede.
   const selecionada = /A pessoa selecionou a peça ([a-z0-9-]+)/.exec(texto)?.[1]
@@ -191,6 +205,7 @@ function decidirDashboard(mensagens) {
         filtro_status: x.filtro?.status ?? null,
         filtro_tipo: x.filtro?.tipo ?? null,
         visual: x.visual ?? null,
+        metrica_sua: x.formula?.id ?? null,
       })),
       sugestoes: [],
     }]] }

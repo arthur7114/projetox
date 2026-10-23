@@ -24,6 +24,7 @@ import { motivoDoOpenRouter, ONDE_RESOLVER_A_IA, registrarUso, TEXTO_DO_OPENROUT
 import { hojeEmBrasilia, type Vocabulario } from "../ia/textos.js"
 import type { AppDaApi } from "../tipos.js"
 import { somarDias } from "../fontes/meta.js"
+import { formulaPorExtenso, type MetricaPersonalizada } from "../metas/recorte.js"
 import { diasEntre, periodoDeComparacao } from "./midia.js"
 
 // Dashboards reais (PD-091 · PD-070 · contratos 16, 16.1, 16.2 e 16.3), com a sessão da pessoa:
@@ -763,7 +764,21 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const { data: camps } = await db.rpc("midia_por_entidade", { p_empresa: empresa.data, p_de: somarDias(ontem, -29), p_ate: ontem, p_nivel: "campanha", p_pai: null, p_id: null })
     const campanhas = ((camps ?? []) as { nome: string | null; id: string; status: string | null }[]).map((x) => ({ nome: x.nome ?? x.id, status: x.status }))
 
-    const contexto = { nome: ctx.empresa.nome, segmento: ctx.empresa.segmento, vocabulario: ctx.empresa.vocabulario, conta: ctx.conta, campanhas }
+    // As métricas suas (PD-213): a IA põe uma numa peça pelo id, e a fórmula vai junto no spec.
+    const { data: suas } = await db.rpc("metricas_da_empresa", { p_empresa: empresa.data })
+    const metricasSuas = ((suas ?? []) as MetricaPersonalizada[]).map((m) => ({
+      id: m.id,
+      nome: m.nome,
+      a: m.a,
+      operacao: m.operacao,
+      b: m.b,
+      unidade: m.unidade,
+      maiorMelhor: m.maiorMelhor,
+      filtroTipo: m.filtroTipo,
+      filtroNome: m.filtroNome,
+      texto: formulaPorExtenso(m, ctx.empresa.vocabulario),
+    }))
+    const contexto = { nome: ctx.empresa.nome, segmento: ctx.empresa.segmento, vocabulario: ctx.empresa.vocabulario, conta: ctx.conta, campanhas, metricasSuas }
     const conteudo = await comAnexos(db, mensagemDoPedido(contexto, atual, texto, selecionadas), ultima.parts)
     const historico = historicoDaConversa(messages.slice(0, -1), ctx.empresa.vocabulario)
 

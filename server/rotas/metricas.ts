@@ -8,7 +8,8 @@ import { bancoDaPessoa, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { TIPOS_DE_CAMPANHA } from "../dashboards/pecas.js"
 import { hojeNoFuso } from "../fontes/sincronizar.js"
 import type { Vocabulario } from "../ia/textos.js"
-import { valoresDasMetas, type MetaPorRecorte } from "../metas/recorte.js"
+import { valoresDasMetas, valoresDasMetricas, type MetaPorRecorte, type MetricaPersonalizada } from "../metas/recorte.js"
+import { diasEntre, periodoDeComparacao } from "./midia.js"
 import type { AppDaApi } from "../tipos.js"
 import { mesPedido } from "./metas.js"
 
@@ -18,12 +19,14 @@ import { mesPedido } from "./metas.js"
 //   POST   /api/empresas/:id/metricas                 cria (só o Administrador)
 //   PUT    /api/empresas/:id/metricas/:metrica        muda
 //   DELETE /api/empresas/:id/metricas/:metrica        arquiva (as metas que a usam continuam)
+//   GET    /api/empresas/:id/metricas/valores?de&ate&comparar   o valor de cada uma no período, com o da comparação
 //   GET    /api/empresas/:id/metas/recorte?mes=       as metas por recorte do mês, com o valor até ontem
 //   POST   /api/empresas/:id/metas/recorte            { mes?, metrica | personalizada, recorte?, alvo }
 //   DELETE /api/empresas/:id/metas/recorte/:meta
 // O mês é o corrente ou o próximo (PD-205), como nas metas da conta toda.
 
 const Id = z.uuid()
+const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const Base = z.enum(["investimento", "resultados", "impressoes", "cliques", "cliques_no_link", "receita"])
 const Metrica = z
   .object({
@@ -91,6 +94,29 @@ export function rotasDasMetricas(app: AppDaApi, mastra: Mastra, ambiente: Ambien
     const id = Id.safeParse(c.req.param("metrica"))
     if (!empresa.success || !id.success) return c.json({ erro: "nao_encontrado" }, 404)
     return chamar(c, "arquivar_metrica_da_empresa", { p_empresa: empresa.data, p_metrica: id.data })
+  })
+
+  app.get("/api/empresas/:empresa/metricas/valores", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const de = Dia.safeParse(c.req.query("de"))
+    const ate = Dia.safeParse(c.req.query("ate"))
+    const comparar = z.enum(["anterior", "ano", "nenhum"]).catch("anterior").parse(c.req.query("comparar") ?? "anterior")
+    if (!empresa.success || !de.success || !ate.success || de.data > ate.data || diasEntre(de.data, ate.data) > 400) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const [lista, cx] = await Promise.all([db.rpc("metricas_da_empresa", { p_empresa: empresa.data }), db.rpc("contexto_da_pergunta", { p_empresa: empresa.data })])
+    const falha = lista.error ?? cx.error
+    if (falha) {
+      const e = erroDoBanco(falha)
+      return c.json({ erro: e.erro }, e.status)
+    }
+    const vocabulario = (cx.data as { empresa: { vocabulario: Vocabulario } }).empresa.vocabulario
+    const comp = periodoDeComparacao(de.data, ate.data, comparar)
+    try {
+      return c.json({ metricas: await valoresDasMetricas(db, empresa.data, vocabulario, (lista.data ?? []) as MetricaPersonalizada[], { de: de.data, ate: ate.data }, comp) })
+    } catch (e) {
+      console.error("métricas suas: valor", e instanceof Error ? e.message : e)
+      return c.json({ erro: "sem_dado" }, 502)
+    }
   })
 
   app.get("/api/empresas/:empresa/metas/recorte", autenticado, async (c) => {
