@@ -9,7 +9,7 @@
 -- O valor vem da mesma leitura dos dashboards (`interno.midia_do_dashboard_com_acoes`, com o tipo e o "nome contém"),
 -- então o achado e o cartão de Metas dizem o mesmo número. O achado é da conta (`entidade_nivel` conta); a métrica do
 -- achado é `recorte:<id da meta>` (um achado vivo por meta) e a evidência leva o nome da meta (`rotulo`), que a tela
--- mostra. Salvar e excluir a meta rodam a detecção (`20261022140000_metricas_e_metas_por_recorte.sql`), e a meta que
+-- mostra. Salvar e excluir a meta rodam a detecção (`20261023000000_metricas_e_metas_por_recorte.sql`), e a meta que
 -- sai leva o achado dela para resolvido, como as outras.
 
 /** Os números do mês de um recorte: a soma da leitura por dia, com o tipo de campanha e o "nome contém". */

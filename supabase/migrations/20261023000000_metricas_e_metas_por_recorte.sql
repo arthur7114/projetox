@@ -4,7 +4,7 @@
 --                              campanha e por "nome contém"; arquivada, some das escolhas e segue nas metas que a usam
 --   metas_por_recorte          a meta de uma métrica padrão num tipo de campanha, ou de uma métrica personalizada; à
 --                              parte de `public.metas` de propósito (a conta toda segue com as regras G1 a G3); a
---                              detecção lê estas com a G4 e a G5 (`20261022200000_metas_por_recorte_nos_achados.sql`)
+--                              detecção lê estas com a G4 e a G5 (`20261023000400_metas_por_recorte_nos_achados.sql`)
 --
 -- Quem: as métricas, o Administrador da empresa (como o resultado · PD-212); as metas, quem é da empresa (como as de
 -- sempre · Q81 A). A API confere o mês (o corrente ou o próximo · PD-205) e calcula o valor no servidor.
