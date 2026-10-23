@@ -8,15 +8,26 @@ import { VOZ } from "../ia/textos.js"
 //   1. no código, as marcas que a empresa acompanha (a dela e os concorrentes), pelo nome, pelos apelidos e pelo
 //      domínio escrito no texto: o que é certo não depende da IA;
 //   2. uma chamada estruturada à IA do espaço (ou à da plataforma · server/ia/configuracao.ts): as outras marcas que a
-//      resposta cita, se cada uma é recomendada e o tom.
+//      resposta cita, se cada uma é recomendada, o tom e se é concorrente ou canal (PD-228).
+// Canal é o meio, não quem disputa o cliente: rede social, app de mensagem, buscador, assistente de IA de uso geral,
+// ferramenta citada como meio (WhatsApp, Instagram, YouTube, Google, ChatGPT, Excel). Os conhecidos ficam numa lista no
+// código, que vale mais que a IA; marca acompanhada nunca é canal.
 // Sem IA, fica só a camada 1, com a versão "-apelidos": quando a IA voltar, `geo_reprocessar` lê de novo do texto
 // guardado, sem pagar a coleta. Mudou a regra ou a instrução, muda a versão.
 
-export const EXTRATOR = "geo-2026-10-20"
+export const EXTRATOR = "geo-2026-10-23"
 export const EXTRATOR_SEM_IA = `${EXTRATOR}-apelidos`
 
 export type MarcaAcompanhada = { id: string; tipo: "propria" | "concorrente"; nome: string; apelidos: string[]; dominios: string[] }
-export type Mencao = { marca: string | null; nome: string; recomendada: boolean; tom: "positivo" | "neutro" | "negativo"; trecho: string | null }
+export type Mencao = {
+  marca: string | null
+  nome: string
+  recomendada: boolean
+  tom: "positivo" | "neutro" | "negativo"
+  trecho: string | null
+  tipo: "marca" | "canal"
+}
+export type Negocio = { nome: string; segmento: string | null; descricao?: string | null }
 
 /** Minúsculo e sem acento, para comparar nomes. */
 export const normalizar = (s: string) =>
@@ -60,9 +71,25 @@ export function acharPorApelido(texto: string, marcas: MarcaAcompanhada[]): Menc
     }
     if (!melhor) continue
     const fonte = mesmoTamanho ? texto.replace(/\s+/g, " ").trim() : base
-    achadas.push({ marca: m.id, nome: m.nome, recomendada: false, tom: "neutro", trecho: trechoEm(fonte, melhor.i, melhor.n) })
+    achadas.push({ marca: m.id, nome: m.nome, recomendada: false, tom: "neutro", trecho: trechoEm(fonte, melhor.i, melhor.n), tipo: "marca" })
   }
   return achadas
+}
+
+// Canais conhecidos, já normalizados: a citação com esse nome (ou que começa por ele, "Google Meu Negócio", "Instagram
+// Direct") é canal, diga a IA o que disser.
+const CANAIS = [
+  "whatsapp", "whatsapp business", "instagram", "facebook", "messenger", "youtube", "tiktok", "linkedin", "twitter", "x (twitter)",
+  "threads", "pinterest", "reddit", "telegram", "kwai", "snapchat", "discord", "quora", "wikipedia", "medium", "spotify",
+  "google", "gmail", "bing", "yahoo", "duckduckgo", "chatgpt", "openai", "gemini", "google gemini", "copilot", "microsoft copilot",
+  "claude", "perplexity", "meta ai", "excel", "microsoft excel", "google sheets", "planilhas google", "google planilhas",
+  "e-mail", "email", "sms", "outlook", "zoom", "google meet", "microsoft teams",
+]
+
+/** O nome é de um canal conhecido (a lista acima, inteiro ou como começo do nome). */
+export function eCanal(nome: string): boolean {
+  const n = normalizar(nome)
+  return CANAIS.some((c) => n === c || n.startsWith(`${c} `))
 }
 
 const Extracao = z.object({
@@ -73,6 +100,11 @@ const Extracao = z.object({
         recomendada: z.boolean().describe("true quando a resposta indica, sugere ou põe a marca entre as melhores opções."),
         tom: z.enum(["positivo", "neutro", "negativo"]).describe("Como a resposta fala da marca."),
         trecho: z.string().describe("A frase da resposta que cita a marca, copiada. Até 200 caracteres."),
+        tipo: z
+          .enum(["concorrente", "canal"])
+          .describe(
+            "concorrente: disputa o cliente com a empresa (oferece o mesmo tipo de produto ou serviço). canal: o meio citado, não um rival (rede social, app de mensagem, buscador, assistente de IA de uso geral, marketplace genérico, ferramenta de uso geral).",
+          ),
       }),
     )
     .describe("Todas as marcas citadas, sem repetir. Até 25."),
@@ -84,6 +116,7 @@ function sistema(): string {
     "Liste cada marca citada na resposta: empresas, lojas, marcas de produto, aplicativos, plataformas e sites. Não liste categorias genéricas ('lojas de departamento'), pessoas sem marca nem lugares.",
     "Use para as marcas acompanhadas exatamente o nome que vem na lista; para as outras, o nome como a resposta escreve.",
     "Para cada uma diga se a resposta a recomenda (indica, sugere, põe entre as melhores opções) e o tom com que fala dela.",
+    "Diga também o tipo, olhando o negócio da empresa: concorrente é quem disputa o mesmo cliente com o mesmo tipo de oferta; canal é o meio que a resposta cita (WhatsApp, Instagram, YouTube, Google, ChatGPT, Excel, um marketplace genérico). Uma ferramenta só é concorrente quando é o que a empresa vende.",
     "Entregue chamando a ferramenta extrair_marcas uma vez. Resposta sem marca nenhuma: entregue a lista vazia.",
     VOZ,
   ].join("\n")
@@ -102,13 +135,17 @@ export type Extraida = { mencoes: Mencao[]; extrator: string; custoUsd: number; 
  */
 export async function extrair(
   ia: IaPronta | null,
-  r: { pergunta: string; texto: string; marcas: MarcaAcompanhada[]; marcasDoApp?: string[] },
+  r: { pergunta: string; texto: string; marcas: MarcaAcompanhada[]; marcasDoApp?: string[]; negocio?: Negocio | null },
 ): Promise<Extraida> {
   const certas = acharPorApelido(r.texto, r.marcas)
   if (!ia) return { mencoes: certas, extrator: EXTRATOR_SEM_IA, custoUsd: 0, uso: usoVazio() }
 
   const acompanhadas = r.marcas.map((m) => ({ nome: m.nome, apelidos: m.apelidos, tipo: m.tipo === "propria" ? "a empresa" : "concorrente" }))
+  const negocio = r.negocio
+    ? [`Empresa: ${r.negocio.nome}`, r.negocio.segmento ? `segmento ${r.negocio.segmento}` : "", cortar(r.negocio.descricao, 400)].filter(Boolean).join(" · ")
+    : ""
   const pedido = [
+    negocio,
     `Pergunta feita à IA: ${r.pergunta}`,
     `Marcas acompanhadas: ${JSON.stringify(acompanhadas)}`,
     r.marcasDoApp?.length ? `Marcas que o app destacou: ${r.marcasDoApp.slice(0, 30).join(", ")}` : "",
@@ -130,7 +167,8 @@ export async function extrair(
     const nome = cortar(i.nome, 80)
     if (!nome) continue
     const m = porNome.get(normalizar(nome))
-    const mencao: Mencao = { marca: m?.id ?? null, nome: m?.nome ?? nome, recomendada: i.recomendada, tom: i.tom, trecho: cortar(i.trecho, 240) || null }
+    const tipo = m ? "marca" : eCanal(nome) || i.tipo === "canal" ? "canal" : "marca"
+    const mencao: Mencao = { marca: m?.id ?? null, nome: m?.nome ?? nome, recomendada: i.recomendada, tom: i.tom, trecho: cortar(i.trecho, 240) || null, tipo }
     if (m) porMarca.set(m.id, { ...mencao, trecho: porMarca.get(m.id)?.trecho ?? mencao.trecho })
     else if (!outras.has(normalizar(nome))) outras.set(normalizar(nome), mencao)
   }

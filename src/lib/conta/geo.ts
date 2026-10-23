@@ -111,7 +111,7 @@ export type RespostaAberta = {
   texto: string | null
   modelo: string | null
   recebidaEm: string | null
-  mencoes: { marca: string | null; nome: string; recomendada: boolean; tom: "positivo" | "neutro" | "negativo"; trecho: string | null }[]
+  mencoes: { marca: string | null; nome: string; recomendada: boolean; tom: "positivo" | "neutro" | "negativo"; trecho: string | null; tipo?: "marca" | "canal" }[]
   citacoes: { url: string; dominio: string; titulo: string | null; marca: string | null }[]
 }
 

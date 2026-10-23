@@ -77,6 +77,9 @@ export function ColunaDaResposta({ motor, estado, resposta, propria }: { motor: 
   const legivel = estado === "aparece" || estado === "nao_aparece"
   const { dados: r, erro, carregando } = useRespostaDoGeo(legivel ? resposta : null)
   const daMarca = r?.mencoes.filter((m) => m.marca === propria).map((m) => m.nome) ?? []
+  // Canal (WhatsApp, Instagram, ChatGPT…) não disputa o cliente: sai das marcas e fica numa linha à parte (PD-228).
+  const marcas = r?.mencoes.filter((m) => m.tipo !== "canal") ?? []
+  const canais = r?.mencoes.filter((m) => m.tipo === "canal") ?? []
   return (
     <section aria-label={NOME_DO_MOTOR[motor]} className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
       <header className="flex items-center justify-between gap-2">
@@ -93,9 +96,9 @@ export function ColunaDaResposta({ motor, estado, resposta, propria }: { motor: 
       {legivel && carregando && !r && <Skeleton className="h-40" />}
       {r && (
         <>
-          {r.mencoes.length > 0 && (
+          {marcas.length > 0 && (
             <ul className="flex flex-wrap gap-1.5" aria-label="Marcas citadas">
-              {r.mencoes.map((m) => (
+              {marcas.map((m) => (
                 <li key={m.nome} className={cn("rounded-[5.2px] px-2 py-0.5 text-xs", m.marca === propria ? "bg-primary-subtle font-medium text-primary-hover" : "bg-muted text-ink-2")}>
                   {m.nome}
                   {m.recomendada && <span className="ml-1 text-good">· recomendada</span>}
@@ -104,6 +107,7 @@ export function ColunaDaResposta({ motor, estado, resposta, propria }: { motor: 
               ))}
             </ul>
           )}
+          {canais.length > 0 && <p className="text-xs text-muted-foreground">Canais citados: {canais.map((m) => m.nome).join(", ")}</p>}
           {r.texto ? <TextoDaResposta texto={r.texto} destaques={daMarca} /> : <p className="text-sm text-muted-foreground">A IA não respondeu a esta pergunta.</p>}
           {r.citacoes.length > 0 && (
             <div className="flex flex-col gap-1.5 border-t border-border pt-3">

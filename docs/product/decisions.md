@@ -5939,6 +5939,34 @@ contrato 17G.1 · `server/geo/sugestoes.ts` · `server/geo/coleta.ts` · migrati
 
 ---
 
+## PD-228 — Canais separados das marcas no GEO
+
+Status: Accepted
+Date: 2026-10-23
+
+Decision:
+```
+marca        quem disputa o cliente com a empresa (o mesmo tipo de oferta); entra em "As IAs também citam",
+             em "No seu lugar", na participação e nas ações
+canal        o meio que a resposta cita: rede social, app de mensagem, buscador, assistente de IA de uso geral,
+             marketplace genérico, ferramenta de uso geral (WhatsApp, Instagram, YouTube, Google, ChatGPT, Excel);
+             fica guardado e aparece só na resposta aberta, numa linha "Canais citados"
+quem decide  a IA da extração, com o nome e o segmento da empresa; uma lista de canais conhecidos no código vale
+             mais que a IA e também filtra a extração antiga; marca acompanhada nunca é canal
+reprocessar  extrator "geo-2026-10-23": as coletas antigas são lidas de novo do texto guardado, sem pagar a DataForSEO
+```
+
+Why:
+Decidida por Claude, com o pedido do Arthur de 23/10. Na Escale Biz (CRM e agentes de IA para vendas) as IAs citam
+WhatsApp, Instagram, YouTube e ChatGPT como meio, e eles tomavam o lugar dos concorrentes de verdade (HubSpot,
+Salesforce) na Visão geral e nas perguntas.
+
+Impacts:
+`server/geo/extrator.ts` · `server/geo/metricas.ts` · `server/geo/coleta.ts` · `src/features/geo/resposta.tsx` ·
+migration `20261023100000_geo_canais.sql` · contrato 17G.2
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
