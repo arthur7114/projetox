@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EsqueletoDeDashboard, GradeDePecas } from "@/features/dashboards/components/pecas"
 import { FraseDoTopo } from "@/features/dashboards/components/topo"
-import { diaDoInstante, resumoDoTopo, ROTULO_DA_COMPARACAO, textoDoDadoAte } from "@/features/dashboards/textos"
+import { diaDoInstante, resumoDoTopo, ROTULO_DA_COMPARACAO, textoDoDadoAte, type ResumoDoTopo } from "@/features/dashboards/textos"
 import { perguntarNoLink, useDashboardCompartilhado } from "@/lib/conta/dashboards"
 import { faixa } from "@/lib/conta/periodo"
 import { usePersistentState } from "@/lib/persist"
@@ -102,7 +102,7 @@ export function SharedDashboardScreen() {
         {dados && !semDado && !dados.pecas.length && <p className={LACUNA}>Este dashboard não tem peças para mostrar agora. Peça um link novo a quem compartilhou.</p>}
         {dados && !semDado && dados.leitura && <LeituraDoPeriodo texto={dados.leitura.texto} destaques={dados.leitura.destaques} />}
         {dados && !semDado && dados.pecas.length > 0 && <GradeDePecas pecas={dados.pecas} dados={dados.dados} moeda={dados.moeda} comparacao={ROTULO_DA_COMPARACAO.anterior} carregando={false} ate={dados.dadoAte?.dia ?? null} somenteLeitura />}
-        {dados && !semDado && dados.ia?.ligada && <PerguntarNoLink token={token} restantes={dados.ia.restantes} />}
+        {dados && !semDado && dados.ia?.ligada && <PerguntarNoLink token={token} restantes={dados.ia.restantes} destaque={resumo?.destaque ?? null} />}
       </main>
 
       <footer className="border-t">
@@ -178,9 +178,10 @@ const ERRO_DA_PERGUNTA: Record<string, string> = {
  * O chat de quem recebe (PD-146), pela bolinha do canto (PD-208), como na plataforma: o painel flutua por cima do
  * dashboard (no celular, a tela inteira), com quantas perguntas restam no link. Fechar não perde a conversa.
  * Quem recebe o link não sabe que a bolinha conversa: o balão da IA convida (contrato 16.3, 23/10) até a pessoa abrir a
- * conversa ou fechar o balão, e não volta neste navegador.
+ * conversa ou fechar o balão, e não volta neste navegador. Ele chega com a métrica que mais mudou (a mesma do h1) e
+ * oferece explicar: tocar é o "sim", a conversa abre já com a pergunta. Sem mudança que conte, o convite geral.
  */
-function PerguntarNoLink({ token, restantes: inicial }: { token: string; restantes: number }) {
+function PerguntarNoLink({ token, restantes: inicial, destaque }: { token: string; restantes: number; destaque: ResumoDoTopo["destaque"] }) {
   const [trocas, setTrocas] = useState<Troca[]>([])
   const [texto, setTexto] = useState("")
   const [restantes, setRestantes] = useState(inicial)
@@ -209,24 +210,36 @@ function PerguntarNoLink({ token, restantes: inicial }: { token: string; restant
     setErro(ERRO_DA_PERGUNTA[r.erro] ?? "Não deu para responder agora. Tente de novo.")
   }
 
+  const mudanca = destaque && destaque.tom !== "neutral" ? { ...destaque, palavra: destaque.texto.startsWith("+") ? "alta" : "queda", numero: destaque.texto.slice(1) } : null
+  const abrir = (pergunta?: string) => {
+    setConvidar(false)
+    setAberto(true)
+    if (pergunta) void perguntar(pergunta)
+  }
+
   if (!aberto)
     return (
       <BolinhaDaIa
         rotulo="Perguntar à IA sobre este dashboard"
         trabalhando={enviando}
         convite={
-          convidar && !acabou ? (
+          !convidar || acabou ? undefined : mudanca ? (
             <>
-              <span className="font-medium">Ficou com alguma dúvida?</span>
-              <span className="text-ink-2">Pergunte qualquer coisa sobre estes números que eu te respondo.</span>
+              <span className="font-medium">
+                {mudanca.rotulo} com {mudanca.palavra} de <span className={mudanca.tom === "bad" ? "text-bad" : "text-good"}>{mudanca.numero}</span> no período
+              </span>
+              <span className="text-ink-2">Quer que eu explique o que aconteceu?</span>
             </>
-          ) : undefined
+          ) : (
+            <>
+              <span className="font-medium">Quer entender estes números?</span>
+              <span className="text-ink-2">Me pergunte o que quiser sobre este dashboard.</span>
+            </>
+          )
         }
+        onAceitarConvite={() => abrir(mudanca ? `O que explica a ${mudanca.palavra} de ${mudanca.numero} em ${mudanca.rotulo}?` : undefined)}
         onDispensarConvite={() => setConvidar(false)}
-        onClick={() => {
-          setConvidar(false)
-          setAberto(true)
-        }}
+        onClick={() => abrir()}
       />
     )
 

@@ -1879,7 +1879,7 @@ try {
   ok(await miniaturaCarregada(quemRecebe.locator('[data-tipo="grade_criativos"]')), "o link público mostra os criativos com a miniatura, sem login (PD-160)")
   ok(!(await quemRecebe.locator('[data-tipo="grade_criativos"] video').count()), "sem tocar o vídeo de quem não está logado")
   // Quem recebe não sabe que a bolinha conversa: o balão da IA convida, logo acima dela (16.3, 23/10).
-  ok(await visivel(quemRecebe.locator('[data-slot="convite-da-ia"]').getByText("Pergunte qualquer coisa sobre estes números que eu te respondo.")), "o balão da IA convida para a conversa")
+  ok(await visivel(quemRecebe.locator('[data-slot="convite-da-ia"]').getByText(/^(Quer que eu explique o que aconteceu\?|Me pergunte o que quiser sobre este dashboard\.)$/)), "o balão da IA convida para a conversa")
   // A conversa do link é pela bolinha do canto (PD-208): o painel flutua por cima do dashboard.
   await quemRecebe.getByRole("button", { name: "Perguntar à IA sobre este dashboard" }).click()
   ok(await visivel(quemRecebe.getByRole("textbox", { name: "Pergunte sobre este dashboard" })) && !(await quemRecebe.getByRole("button", { name: "Ditar por voz" }).count()), "no navegador sem reconhecimento de fala, o microfone some e a caixa segue")

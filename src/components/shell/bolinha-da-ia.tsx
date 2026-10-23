@@ -12,8 +12,9 @@ import { cn } from "@/lib/utils"
 // Serve à shell (com o atalho `/`) e ao link público do dashboard (PD-146), por isso não lê o contexto da shell.
 //
 // O convite (contrato 16.3, 23/10): o balão da IA logo acima da bolinha, com a ponta nela, chamando para a conversa.
-// Entra depois de a página assentar (os números já rolaram); tocar no balão abre a conversa, o ✕ dispensa. Quem chama
-// decide quando mostrar e guarda a dispensa (a bolinha some com o painel aberto e o estado daqui iria junto).
+// Entra depois de a página assentar (os números já rolaram); tocar no balão faz o que ele oferece (`onAceitarConvite`,
+// senão abre a conversa), o ✕ dispensa. Quem chama decide o texto e guarda a dispensa (a bolinha some com o painel
+// aberto e o estado daqui iria junto).
 
 /** A moldura do painel aberto: flutuante no canto; no celular, a tela inteira. */
 export const PAINEL_FLUTUANTE =
@@ -27,6 +28,7 @@ export function BolinhaDaIa({
   atalho,
   trabalhando = false,
   convite,
+  onAceitarConvite,
   onDispensarConvite,
   onClick,
   className,
@@ -37,6 +39,8 @@ export function BolinhaDaIa({
   trabalhando?: boolean
   /** O balão da IA acima da bolinha; sem ele, só a bolinha. */
   convite?: ReactNode
+  /** Tocar no balão; sem ele, abre a conversa como a bolinha. */
+  onAceitarConvite?: () => void
   onDispensarConvite?: () => void
   onClick: () => void
   className?: string
@@ -62,7 +66,7 @@ export function BolinhaDaIa({
             transition={{ duration: DURACAO.base, ease: CURVA.chegada }}
             className="fixed right-4 bottom-21 z-40 flex w-[min(17rem,calc(100vw-2rem))] origin-bottom-right items-start gap-1 rounded-xl border bg-popover py-3 pr-1.5 pl-4 text-popover-foreground shadow-e3"
           >
-            <button type="button" onClick={onClick} className="-my-1 flex flex-1 flex-col gap-0.5 rounded-md py-1 text-left text-sm text-pretty outline-none focus-visible:ring-3 focus-visible:ring-ring">
+            <button type="button" onClick={onAceitarConvite ?? onClick} className="-my-1 flex flex-1 flex-col gap-0.5 rounded-md py-1 text-left text-sm text-pretty outline-none focus-visible:ring-3 focus-visible:ring-ring">
               {convite}
             </button>
             <Button variant="ghost" size="icon-xs" className="-mt-1.5 shrink-0 text-muted-foreground" aria-label="Fechar a mensagem da IA" onClick={onDispensarConvite}>

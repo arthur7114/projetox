@@ -4250,17 +4250,17 @@ Decision log
   - Impacts: `shared-dashboard-screen.tsx`.
 - 2026-10-22 — **A pergunta que falha volta ao saldo (PD-214).** Status: Implementado. O teto de saída da IA do link sobe de 1.200 para 4.000 tokens: o Claude Haiku 5.5 gastava tudo pensando e a resposta voltava vazia ("Não deu para responder agora"), as duas perguntas de 22/10. Quando a IA não responde (vazia, OpenRouter recusou, IA desligada), a API devolve a pergunta ao saldo (`ia_devolver_pergunta_do_link`, só com a chave secreta); quem cancela no meio não recebe de volta. A bolinha da PD-208 substitui a caixa do pé na F1.
 - 2026-10-22 — **A conversa pela bolinha (PD-208).** Status: Implementado. A caixa "Pergunte sobre este dashboard" sai do pé: quem recebe o link toca a bolinha do canto ("Perguntar à IA sobre este dashboard") e o painel flutua por cima, com as trocas, as perguntas que restam e Fechar (fechar não perde a conversa). Sem a IA no link, sem bolinha.
-- 2026-10-23 — **O balão da IA convida para a conversa.** Status: Implementado. Decidida por Claude, a pedido do Arthur ("ela soltar um balaozinho como se fosse a IA falando").
-  - Decision: 1,5 s depois de o link abrir (os números já rolaram), um balão sai da bolinha, com a ponta nela: "Ficou com alguma dúvida? Pergunte qualquer coisa sobre estes números que eu te respondo." Tocar no balão abre a conversa; o ✕ fecha. Abriu a conversa ou fechou o balão, ele não volta neste navegador (preferência de interface, `convite-da-ia-no-link`). Sem perguntas restantes, sem balão. Só no link: na plataforma a bolinha é do dono, que já conhece a IA e tem o atalho `/`.
-  - Why: quem recebe o link não sabe que a bolinha conversa; o balão na voz da IA é o convite de mercado (Intercom, Drift) e some com um toque.
-  - Impacts: `bolinha-da-ia.tsx` (o `convite`, pronto para outra tela) · `shared-dashboard-screen.tsx` · `scripts/e2e/conta.e2e.mjs`.
+- 2026-10-23 — **O balão da IA convida para a conversa.** Status: Implementado. Decidida por Claude, a pedido do Arthur ("ela soltar um balaozinho como se fosse a IA falando"; depois, "a direção da C").
+  - Decision: 1,5 s depois de o link abrir (os números já rolaram), um balão sai da bolinha, com a ponta nela, e fala do dado: a métrica que mais mudou contra o período anterior, a mesma do h1 ("Leads com queda de 74% no período", o número na cor do tom), e "Quer que eu explique o que aconteceu?". Tocar no balão é o sim: a conversa abre já perguntando "O que explica a queda de 74% em Leads?" (conta uma pergunta do link; se a IA não responde, ela volta ao saldo · PD-214). Sem mudança que conte (só investimento, sem peça de números, sem comparação): "Quer entender estes números? Me pergunte o que quiser sobre este dashboard.", e tocar só abre a conversa. O ✕ fecha. Abriu a conversa ou fechou o balão, ele não volta neste navegador (preferência de interface, `convite-da-ia-no-link`). Sem perguntas restantes, sem balão. Só no link: na plataforma a bolinha é do dono, que já conhece a IA e tem o atalho `/`.
+  - Why: quem recebe o link não sabe que a bolinha conversa. Um convite genérico se ignora; a IA que já chega dizendo o que mudou mostra que leu o dashboard e entrega a primeira resposta com um toque (/impeccable delight: o encanto vem do dado, sem fingir trabalho).
+  - Impacts: `bolinha-da-ia.tsx` (`convite`, `onAceitarConvite`, pronto para outra tela) · `shared-dashboard-screen.tsx` · `scripts/e2e/conta.e2e.mjs`.
 
 ```
                          ┌───────────────────────────────┐
-                         │ Ficou com alguma dúvida?    ✕ │
-                         │ Pergunte qualquer coisa sobre │
-                         │ estes números que eu te       │
-                         │ respondo.                     │
+                         │ Leads com queda de 74%      ✕ │
+                         │ no período                    │
+                         │ Quer que eu explique o que    │
+                         │ aconteceu?                    │
                          └──────────────────────╲╱───────┘
                                                 (▮▮▮)
 ```
