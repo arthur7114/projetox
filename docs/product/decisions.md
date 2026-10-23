@@ -5646,8 +5646,11 @@ a primeira), para a tela não mudar para quem nunca escolheu; a cascata só apar
 gráficos; a meta por recorte não vira Principal (não tem a série por dia na tela); o relatório segue com a sua regra.
 No Início (quinta fatia), a cascata segue a Principal marcada quando ela acumula no mês (o orçamento); sem marca, o
 resultado, como sempre, e a frase do mês segue no resultado.
-Faltam: o resultado por tipo de campanha, a meta por recorte virar achado e a métrica sua no Desempenho e nos
-Dashboards.
+Sexta fatia (22/10): a meta por recorte vira achado pelas regras novas G4 (fora da meta) e G5 (atingida ou acima do
+ritmo), em `interno.detectar_recortes`, com o mesmo cálculo da leitura dos dashboards; decidido por Claude: regras
+próprias no lugar de reusar G1 a G3, para o achado dizer o nome da meta ("Orçamento · só vendas") e não somar com o da
+conta toda, e o custo (o que é melhor menor e não soma) lido no mês até ontem, não nos 7 dias da G2, para bater com o
+cartão. Faltam: o resultado por tipo de campanha e a métrica sua no Desempenho e nos Dashboards.
 Date: 2026-10-22
 Revê a PD-054 (o indicador personalizado recusado volta, limitado) e as PD-205 e PD-206.
 

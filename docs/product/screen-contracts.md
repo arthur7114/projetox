@@ -1811,9 +1811,10 @@ proposta  pendente     [Registrar decisão] [Recusar]
 
 **Vigente desde 2026-10-22 (PD-213)** · acrescenta: Nova meta tem "Gerenciar métricas" (leva a Dados da empresa ›
 Métricas), as métricas suas no grupo "Suas métricas" e, para a métrica padrão, **Campanhas**: "A conta toda" (a meta de
-sempre, que vira achado) ou "Só {tipo}" (pela taxonomia; fica nos cartões e não vira achado). A seção **Por tipo de
+sempre, que vira achado) ou "Só {tipo}" (pela taxonomia; vira achado pelas regras G4 e G5). A seção **Por tipo de
 campanha e suas métricas** mostra essas metas no mesmo cartão das outras (valor até ontem, régua, ritmo, Editar e
-Excluir), e as do próximo mês numa lista; o rodapé diz que contam só as campanhas do recorte. A meta **Principal**: a
+Excluir), e as do próximo mês numa lista; o rodapé diz que contam só as campanhas do recorte e que, fora da meta, ela
+vira achado como as outras. A meta **Principal**: a
 estrela com "Principal" no cartão; o ⋯ tem Editar, Tornar principal, Ver no Desempenho (`/performance?metrica=`) e
 Excluir. A Principal abre o visual: a cascata, quando ela acumula no mês, e o gráfico dela antes dos outros. Sem
 escolha, o resultado, depois o orçamento, depois a primeira; o rodapé dos cartões diz o que a estrela faz. A cascata

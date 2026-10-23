@@ -198,6 +198,9 @@ export const REGRAS: { id: string; nome: string; familia: "Meta" | "Variação" 
   { id: "G1", nome: "Métrica de resultado abaixo da meta", familia: "Meta" },
   { id: "G2", nome: "Métrica de custo acima da meta máxima", familia: "Meta" },
   { id: "G3", nome: "Meta atingida ou no ritmo", familia: "Meta" },
+  // As metas por tipo de campanha e as das métricas suas (PD-213): a métrica do achado é `recorte:<id da meta>`.
+  { id: "G4", nome: "Meta por recorte fora do alvo", familia: "Meta" },
+  { id: "G5", nome: "Meta por recorte atingida ou acima do ritmo", familia: "Meta" },
   { id: "D1", nome: "Queda em métrica de resultado", familia: "Variação" },
   { id: "D2", nome: "Alta em métrica de custo", familia: "Variação" },
   { id: "D3", nome: "Variação positiva", familia: "Variação" },

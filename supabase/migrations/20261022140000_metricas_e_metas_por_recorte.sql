@@ -3,8 +3,8 @@
 --   metricas_da_empresa        a métrica por fórmula: A (÷ ou −) B sobre as somas da Meta Ads, com o filtro por tipo de
 --                              campanha e por "nome contém"; arquivada, some das escolhas e segue nas metas que a usam
 --   metas_por_recorte          a meta de uma métrica padrão num tipo de campanha, ou de uma métrica personalizada; à
---                              parte de `public.metas` de propósito: a detecção (`interno.detectar`) continua lendo só as
---                              metas da conta toda, e estas não viram achado nesta fatia
+--                              parte de `public.metas` de propósito (a conta toda segue com as regras G1 a G3); a
+--                              detecção lê estas com a G4 e a G5 (`20261022200000_metas_por_recorte_nos_achados.sql`)
 --
 -- Quem: as métricas, o Administrador da empresa (como o resultado · PD-212); as metas, quem é da empresa (como as de
 -- sempre · Q81 A). A API confere o mês (o corrente ou o próximo · PD-205) e calcula o valor no servidor.
@@ -175,6 +175,7 @@ begin
   end if;
   perform interno.registrar((select espaco_id from public.empresas where id = p_empresa), p_empresa, 'meta.salva',
     jsonb_build_object('meta', v_id, 'metrica', coalesce(p_metrica, p_personalizada::text), 'recorte', p_recorte, 'mes', p_mes, 'alvo', p_alvo));
+  perform interno.detectar(p_empresa);
   return v_id;
 exception
   when check_violation or not_null_violation then raise exception 'dados_invalidos';
@@ -194,6 +195,7 @@ begin
     raise exception 'nao_encontrado';
   end if;
   perform interno.registrar((select espaco_id from public.empresas where id = p_empresa), p_empresa, 'meta.excluida', jsonb_build_object('meta', p_meta));
+  perform interno.detectar(p_empresa);
 end;
 $$;
 

@@ -33,6 +33,8 @@ Evidence          sempre: fonte · conta · período · métrica · valor vs ref
 | G1 | Metric below goal | métrica de resultado (ROAS · Revenue · Conversions · CVR) abaixo da meta com ≥ 30% do período decorrido e gap ≥ 10% | valor vs meta · pacing (% período × % atingido) · tendência 7d | alta gap ≥ 20% ou < 7d p/ fim · média | Precisa de ação · Home · Goals |
 | G2 | Metric above maximum goal | métrica de custo (CPL · CPA · Spend) acima da meta máxima ≥ 15% em 7d | valor vs meta · Δ 7d · entidade que mais contribui | alta ≥ 30% · média | Precisa de ação · Home · rail Campaign |
 | G3 | Goal reached / on track | meta atingida antes do fim ou pacing ≥ 110% | valor vs meta · dias restantes | info | Para saber · Goals |
+| G4 | Goal by slice off target (PD-213) | meta de um tipo de campanha ou de uma métrica sua: abaixo do ritmo, projeção acima do teto, abaixo da meta ou acima do teto | valor vs meta · esperado ou projeção · o nome da meta | alta gap ≥ 20% (≥ 25% na projeção, ≥ 30% no teto) ou < 7d p/ fim · média | Precisa de ação · Goals |
+| G5 | Goal by slice reached / on track (PD-213) | a mesma meta atingida ou ≥ 110% do ritmo, no que soma e é melhor maior | valor vs meta · esperado | info | Para saber · Goals |
 | **DELTA** | | | | | |
 | D1 | Result metric down | ROAS · CVR · Conversions · Revenue caem ≥ 20% 7d vs 7d | Δ · série 14d · métricas correlatas (CPM · CTR · sessões) | alta ≥ 35% · média | Precisa de ação · rail da entidade |
 | D2 | Cost metric up | CPL · CPA · CPM sobem ≥ 20% 7d vs 7d | Δ · série 14d · CTR · frequência · nível abaixo com pior valor (Ad Set / Ad Group) | alta ≥ 35% · média | Precisa de ação · rail Campaign |
@@ -67,9 +69,13 @@ B1 · B2   com meta de Orçamento e ≥ 3 dias fechados no mês: projeção ≥ 
 G1 · G3   resultado, ROAS, CTR: com ≥ 30% do mês, abaixo do esperado em ≥ 10% (alta ≥ 20% ou < 7 dias para o fim)
           · no ritmo ou acima (≥ 110% do esperado) = G3
 G2        CPA, CPL, CPM: os últimos 7 dias ≥ 15% acima do teto, alta ≥ 30%
+G4 · G5   as metas por recorte (`interno.detectar_recortes` · PD-213): o mês até ontem, só as campanhas do tipo (ou o filtro
+          da métrica sua), com ≥ 30% do mês e ≥ 3 dias fechados · o que soma e é melhor maior: abaixo do esperado ≥ 10% =
+          G4, atingida ou ≥ 110% = G5 · o que soma e é melhor menor: projeção ≥ +10% = G4 · razão: ≥ 10% abaixo (melhor
+          maior) ou ≥ 15% acima (melhor menor) = G4 · a métrica do achado é `recorte:<id>`, um por meta
 Q1 · Q2   sem sincronizar há mais de 24 h · última rodada falhou ou a autorização expirou
 Q3        conta com menos de 7 dias de dado · durante a primeira sincronização, só as regras Q rodam
-fecha     D: depois de 7 dias sem disparar · B, G e Q: assim que deixam de valer
+fecha     D: depois de 7 dias sem disparar · B, G e Q: assim que deixam de valer (a meta por recorte excluída também)
 ```
 
 Os números seguem provisórios (aviso no topo): calibrar com as primeiras contas reais.

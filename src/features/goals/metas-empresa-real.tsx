@@ -138,7 +138,7 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
   const { dados: metas, erro: erroDasMetas, recarregar } = useMetasReais(empresa.id)
   const { dados: planejadas, recarregar: recarregarPlanejadas } = useMetasReais(empresa.id, proximo)
   const ia = useIa(empresa.id)
-  // As métricas suas e as metas por recorte (PD-213): à parte das da conta toda, sem achado nesta fase.
+  // As métricas suas e as metas por recorte (PD-213): à parte das da conta toda; viram achado pelas regras G4 e G5.
   const { dados: suasMetricas } = useMetricasDaEmpresa(empresa.id)
   const { dados: porRecorte, recarregar: lerPorRecorte } = useMetasPorRecorte(empresa.id, mes.mes)
   const { dados: porRecorteProximo, recarregar: lerPorRecorteProximo } = useMetasPorRecorte(empresa.id, proximo)
@@ -577,7 +577,7 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
                 </ul>
               )}
               <p className="text-xs text-muted-foreground">
-                Contam só as campanhas do recorte, até ontem.{porRecorte?.erroDoValor ? " O número não chegou desta vez." : ""} Os achados seguem as metas da conta toda.
+                Contam só as campanhas do recorte, até ontem.{porRecorte?.erroDoValor ? " O número não chegou desta vez." : ""} Fora da meta, vira achado como as outras.
               </p>
             </section>
           )}
@@ -823,7 +823,7 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
                       <Link to="/data?aba=taxonomia" className="font-medium text-link underline-offset-4 hover:underline">
                         taxonomia
                       </Link>
-                      . Fica nos cartões desta tela; os achados seguem as metas da conta toda.
+                      . Fora da meta, vira achado como as da conta toda.
                     </span>
                   )}
                 </div>

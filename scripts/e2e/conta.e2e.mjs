@@ -1890,6 +1890,12 @@ try {
     "Metas: as metas por recorte em cartões, a sua métrica e o tipo de campanha",
   )
   await a.screenshot({ path: `${FOTOS}/07-metas-por-recorte.png`, fullPage: true })
+  // A meta por recorte vira achado (PD-213 · G4 · G5): o orçamento só de vendas passa da meta; a métrica sua, atingida.
+  await a.goto(`${APP}/intelligence`)
+  ok(await visivel(a.getByText(/^Orçamento · só vendas projetado \+\d+% acima da meta$/).first(), 15000), "Achados: a meta por recorte fora da meta vira achado (G4)")
+  ok(await visivel(a.getByText("Meta de Conversões de vendas atingida").first()), "e a métrica sua atingida (G5)")
+  if (!(await visivel(a.getByText("Meta de Conversões de vendas atingida").first(), 1000))) passos.push(`  · a tela dizia: ${(await a.locator("main").textContent().catch(() => ""))?.slice(0, 600)}`)
+  await a.goto(`${APP}/goals`)
   // A meta Principal (PD-213): sem marca, a primeira; a pessoa troca no ⋯ e o gráfico dela abre os visuais.
   const metasDoMes = a.getByRole("list", { name: /^Metas de / })
   const cartaoCpm = metasDoMes.getByRole("listitem").filter({ hasText: "CPM" })

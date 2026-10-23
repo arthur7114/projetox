@@ -28,7 +28,9 @@ function numero(a: Achado, chave: "atual" | "referencia" | "esperado" | "projeca
   return typeof v === "number" ? formatar(u, v, moeda) : "—"
 }
 
-const rotuloDaMetrica = (a: Achado, vocabulario: Vocabulario) => metricas(vocabulario)[a.metrica as IdDaMetrica]?.rotulo ?? a.metrica
+/** O nome da métrica; o achado de meta por recorte (G4 · G5) traz o nome da meta na evidência ("Orçamento · só vendas"). */
+const rotuloDaMetrica = (a: Achado, vocabulario: Vocabulario) =>
+  (typeof a.evidencia.rotulo === "string" ? a.evidencia.rotulo : null) ?? metricas(vocabulario)[a.metrica as IdDaMetrica]?.rotulo ?? a.metrica
 
 /** A linha de dado do achado ("CPA R$ 100,00 nos últimos 7 dias vs R$ 50,00 nos 7 anteriores"). */
 export function dadoDoAchado(a: Achado, vocabulario: Vocabulario, moeda: string): string {
@@ -45,6 +47,12 @@ export function dadoDoAchado(a: Achado, vocabulario: Vocabulario, moeda: string)
       return `${r} ${n("atual")} nos últimos 7 dias, meta ${n("referencia")}`
     case "G3":
       return `${n("atual")} até ontem, meta ${n("referencia")}`
+    case "G4":
+    case "G5":
+      if (typeof a.evidencia.projecao === "number") return `${r} ${n("atual")} até ontem, projeção de ${n("projecao")} no mês para uma meta de ${n("referencia")}`
+      return typeof a.evidencia.esperado === "number"
+        ? `${r} ${n("atual")} até ontem, ${n("esperado")} esperado no ritmo da meta de ${n("referencia")}`
+        : `${r} ${n("atual")} no mês, meta ${n("referencia")}`
     case "B1":
       return `${n("atual")} investidos até ontem, projeção de ${n("projecao")} no mês para um orçamento de ${n("referencia")}`
     case "B2":
@@ -81,13 +89,19 @@ export function criterioDoAchado(a: Achado, vocabulario: Vocabulario, moeda: str
       return a.metrica === "leads" && typeof e.esperado === "number" ? `${r} no ritmo da meta de ${formatar(u, e.referencia, moeda)}${hoje}` : `${r} ≥ ${formatar(u, e.referencia, moeda)} (meta)${hoje}`
     case "B1":
       return `projeção do mês ≤ ${formatar("brl", e.referencia * 1.1, moeda)} (limite da regra)${typeof e.projecao === "number" ? ` · hoje ${formatar("brl", e.projecao, moeda)}` : ""}`
+    case "G4":
+      if (typeof e.projecao === "number") return `projeção do mês ≤ ${formatar(u, e.referencia, moeda)} (meta) · hoje ${formatar(u, e.projecao, moeda)}`
+      return typeof e.esperado === "number"
+        ? `${r} no ritmo da meta de ${formatar(u, e.referencia, moeda)}${hoje}`
+        : `${r} ${typeof e.limite === "number" && e.limite > 0 ? "≤" : "≥"} ${formatar(u, e.referencia, moeda)} (meta)${hoje}`
     default:
       return null
   }
 }
 
-/** Para onde "Investigar" leva: a campanha do achado ou o Desempenho da conta. */
-export const destinoDoAchado = (a: Achado) => (a.nivel === "campanha" ? `/performance/campaigns/${encodeURIComponent(a.entidadeId)}` : a.nivel === "fonte" ? "/integrations" : "/performance")
+/** Para onde "Investigar" leva: a campanha do achado, Metas (a meta por recorte) ou o Desempenho da conta. */
+export const destinoDoAchado = (a: Achado) =>
+  a.nivel === "campanha" ? `/performance/campaigns/${encodeURIComponent(a.entidadeId)}` : a.nivel === "fonte" ? "/integrations" : a.metrica.startsWith("recorte:") ? "/goals" : "/performance"
 
 /**
  * O agente do Marketing OS que parte do achado (PD-085 · PD-090): o de criativos quando a regra mediu o CTR (o anúncio
