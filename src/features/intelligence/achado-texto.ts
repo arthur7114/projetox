@@ -12,7 +12,11 @@ export const ROTULO_DO_GRUPO = { action: "Precisa de ação", know: "Para saber"
 export const ROTULO_DA_SEVERIDADE = { high: "Alta", medium: "Média", info: "Para saber", opportunity: "Oportunidade" } as const
 export const ORDEM_DA_SEVERIDADE = { high: 0, medium: 1, info: 2, opportunity: 3 } as const
 
-export const nomeDaRegra = (id: string) => REGRAS.find((r) => r.id === id)?.nome ?? id
+/** As regras do Monitor de GEO/AEO (PD-223): rodam a cada coleta, fora das regras ligáveis das Metas. */
+const REGRAS_DO_GEO: Record<string, string> = { GEO1: "Presença nas respostas das IAs caiu", GEO2: "Concorrente passou a aparecer onde você não aparece" }
+export const ehDoGeo = (a: Achado) => a.regra.startsWith("GEO")
+
+export const nomeDaRegra = (id: string) => REGRAS.find((r) => r.id === id)?.nome ?? REGRAS_DO_GEO[id] ?? id
 
 /** Vivos (fora resolvidos e adiados), do mais grave ao menos, e do mais recente ao mais antigo. */
 export function emOrdem(achados: Achado[]): Achado[] {
@@ -55,6 +59,15 @@ export function dadoDoAchado(a: Achado, vocabulario: Vocabulario, moeda: string)
       return a.evidencia.sincronizadaAte ? `os dados param em ${diaCurto(String(a.evidencia.sincronizadaAte))}` : "sem dado importado"
     case "Q3":
       return a.evidencia.primeiroDia ? `primeiro dia com dado: ${diaCurto(String(a.evidencia.primeiroDia))}` : "a conta ainda não tem dia com dado"
+    case "GEO1": {
+      const e = a.evidencia as Record<string, unknown>
+      const v = (x: unknown) => (typeof x === "number" ? `${Math.round(x)}%` : "—")
+      return `presença de ${v(e.presenca)} na coleta de ${dia(String(e.coleta ?? a.abertoEm))} vs ${v(e.presencaAnterior)} na anterior, em ${String(e.base ?? "—")} respostas`
+    }
+    case "GEO2": {
+      const e = a.evidencia as Record<string, unknown>
+      return `${String(e.marca ?? "o concorrente")} em ${String(e.perguntas ?? "—")} perguntas em que você não aparece, na coleta de ${dia(String(e.coleta ?? a.abertoEm))}`
+    }
     default:
       return ""
   }
@@ -87,7 +100,8 @@ export function criterioDoAchado(a: Achado, vocabulario: Vocabulario, moeda: str
 }
 
 /** Para onde "Investigar" leva: a campanha do achado ou o Desempenho da conta. */
-export const destinoDoAchado = (a: Achado) => (a.nivel === "campanha" ? `/performance/campaigns/${encodeURIComponent(a.entidadeId)}` : a.nivel === "fonte" ? "/integrations" : "/performance")
+export const destinoDoAchado = (a: Achado) =>
+  a.regra === "GEO2" ? "/geo/perguntas" : ehDoGeo(a) ? "/geo" : a.nivel === "campanha" ? `/performance/campaigns/${encodeURIComponent(a.entidadeId)}` : a.nivel === "fonte" ? "/integrations" : "/performance"
 
 /**
  * O agente do Marketing OS que parte do achado (PD-085 · PD-090): o de criativos quando a regra mediu o CTR (o anúncio
@@ -95,7 +109,8 @@ export const destinoDoAchado = (a: Achado) => (a.nivel === "campanha" ? `/perfor
  * caminho é Integrações.
  */
 export function agenteDoAchado(a: Achado): AgenteDaMidia | null {
-  if (a.regra.startsWith("Q") || a.nivel === "fonte") return null
+  // O GEO leva às Ações dele, que abrem o agente com o contexto da pergunta (PD-224).
+  if (a.regra.startsWith("Q") || a.nivel === "fonte" || ehDoGeo(a)) return null
   return AGENTES_DA_MIDIA.find((x) => x.id === (a.metrica === "ctr" ? "creative" : "media-plan")) ?? null
 }
 

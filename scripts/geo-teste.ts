@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Ambiente } from "../server/ambiente.js"
 import { ErroDaDataForSeo, type DataForSeo } from "../server/dataforseo/cliente.js"
 import { enviar, type Pronto } from "../server/geo/coleta.js"
+import { achadosDoGeo, acoesDaRegra, chaveDoTitulo, montarPainel, type MarcaDoMonitor, type RespostaGuardada, type RodadaGuardada } from "../server/geo/metricas.js"
 
 let falhas = 0
 const confere = (ok: boolean, regra: string) => {
@@ -77,6 +78,45 @@ function cenario(o: { parada: boolean; codigo: number | null; parouNova?: boolea
   await c.rodar()
   confere(c.registrados().length === 3 && c.registrados().every((r) => r.erro === "envio_40501"), "40501: erro da tarefa, como antes")
   confere(c.vezes("geo_fonte_parou") === 0, "40501: não para a fonte")
+}
+
+// ─── O que mudou, coleta escolhida, achados e ações (PD-220 · PD-223 · PD-224) ─────────────────────────────────
+{
+  const marcas: MarcaDoMonitor[] = [
+    { id: "eu", tipo: "propria", nome: "Loja Teste", apelidos: [], dominios: ["loja.com.br"] },
+    { id: "rival", tipo: "concorrente", nome: "Rival", apelidos: [], dominios: ["rival.com.br"] },
+  ]
+  const perguntas = [1, 2, 3].map((n) => ({ id: `q${n}`, tema: null, texto: `Pergunta ${n}?`, ativa: true }))
+  const resp = (rodada: string, q: number, motor: "chatgpt" | "gemini", quem: string[], citacoes: string[] = []): RespostaGuardada => ({
+    id: `${rodada}-${q}-${motor}`, pergunta: `q${q}`, texto: `Pergunta ${q}?`, tema: null, motor, estado: "extraida",
+    mencoes: quem.map((m) => ({ marca: m, nome: m === "eu" ? "Loja Teste" : "Rival", recomendada: false, tom: "neutro" as const })),
+    citacoes: citacoes.map((d) => ({ url: `https://${d}/x`, dominio: d, titulo: null, marca: d === "rival.com.br" ? "rival" : null })),
+  })
+  const rodada = (id: string, em: string, respostas: RespostaGuardada[]): RodadaGuardada => ({ id, por: "agenda", estado: "pronta", criadaEm: em, concluidaEm: em, recomendacoes: null, respostas })
+  // 1ª coleta: a marca aparece em q1 (os dois) e q2 no ChatGPT; ninguém em q3.
+  const r1 = rodada("r1", "2026-10-12", [resp("r1", 1, "chatgpt", ["eu"]), resp("r1", 1, "gemini", ["eu"]), resp("r1", 2, "chatgpt", ["eu"]), resp("r1", 2, "gemini", []), resp("r1", 3, "chatgpt", []), resp("r1", 3, "gemini", [])])
+  // 2ª coleta: a marca sai de q2 no ChatGPT e o Rival entra em q2 (as duas IAs) e em q3 no ChatGPT, onde a marca não aparece.
+  const r2 = rodada("r2", "2026-10-19", [resp("r2", 1, "chatgpt", ["eu"]), resp("r2", 1, "gemini", ["eu"]), resp("r2", 2, "chatgpt", ["rival"], ["rival.com.br"]), resp("r2", 2, "gemini", ["rival"], ["rival.com.br"]), resp("r2", 3, "chatgpt", ["rival"], ["rival.com.br"]), resp("r2", 3, "gemini", [])])
+
+  const so = montarPainel([r1], marcas, perguntas)!
+  confere(so.mudancas.length === 0, "uma coleta só: nada em o que mudou")
+  const p = montarPainel([r1, r2], marcas, perguntas)!
+  confere(p.mudancas.filter((m) => m.tipo === "saiu").length === 1 && p.mudancas.some((m) => m.tipo === "saiu" && m.pergunta === "q2" && m.motor === "chatgpt"), "saiu de q2 no ChatGPT")
+  confere(p.mudancas.filter((m) => m.tipo === "concorrente_entrou").length === 3 && p.mudancas[0].tipo === "concorrente_entrou", "o Rival entrou em 3 respostas, primeiro na lista")
+  const antiga = montarPainel([r1, r2], marcas, perguntas, "r1")!
+  confere(antiga.rodada.id === "r1" && antiga.anterior === null && antiga.mudancas.length === 0, "coleta escolhida: a primeira, sem anterior")
+
+  const achados = achadosDoGeo(p, r2, r1, marcas)
+  confere(achados.some((a) => a.regra === "GEO2" && a.metrica === "geo_concorrente:rival"), "GEO2: o Rival entrou em 2 perguntas")
+  confere(!achados.some((a) => a.regra === "GEO1"), "GEO1: base de 6 respostas não dispara")
+  const grande = { ...p, presenca: { valor: 30, base: 24, anterior: 42 } }
+  confere(achadosDoGeo(grande, r2, r1, marcas).some((a) => a.regra === "GEO1" && a.titulo.includes("12 p.p.")), "GEO1: caiu 12 p.p. com 24 respostas")
+  confere(!achadosDoGeo({ ...grande, presenca: { valor: 30, base: 16, anterior: 42 } }, r2, r1, marcas).some((a) => a.regra === "GEO1"), "GEO1: com 16 respostas não dispara")
+
+  const acoes = acoesDaRegra(p, marcas[0])
+  confere(acoes.some((a) => a.chave === "pergunta:q2" && a.oportunidade === "alta") && acoes.some((a) => a.chave === "fonte:rival.com.br"), "ações: responder q2 (alta) e estar em rival.com.br")
+  confere(JSON.stringify(acoesDaRegra(p, marcas[0]).map((a) => a.chave)) === JSON.stringify(acoes.map((a) => a.chave)), "ações: a chave é estável")
+  confere(chaveDoTitulo("Página comparativa: Você × Rival!") === "ia:pagina comparativa voce rival", "chave da IA sem acento nem pontuação")
 }
 
 if (falhas) {

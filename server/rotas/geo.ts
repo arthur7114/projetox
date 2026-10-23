@@ -19,7 +19,9 @@ import type { AppDaApi } from "../tipos.js"
 
 // Monitor de GEO/AEO (PD-117 a PD-121 · contratos 17G e 17G.1), com a sessão da pessoa (qualquer membro da empresa):
 //
-//   GET    /api/empresas/:id/geo                 configuração, perguntas, marcas, rodadas e o painel da última coleta
+//   GET    /api/empresas/:id/geo?rodada=         configuração, perguntas, marcas, rodadas, ações e o painel da última coleta
+//                                                (ou da escolhida no seletor, comparada com a anterior a ela)
+//   PATCH  /api/geo/acoes/:id                    { estado } a fazer · em andamento · feita · descartada (PD-224)
 //   POST   /api/empresas/:id/geo/sugestoes       { tema? } temas com 5 perguntas pela IA (dossiê + site); não salva
 //   POST   /api/empresas/:id/geo/perguntas       { itens: [{ texto, tema?, origem }] } (sugeridas, próprias ou do CSV)
 //   PATCH  /api/geo/perguntas/:id                { ativa, tema }
@@ -53,6 +55,7 @@ const Marca = z.object({
   dominios: z.array(z.string().trim().max(255)).max(5).default([]),
 })
 const Monitor = z.object({ ativo: z.boolean(), motores: z.array(Motor).min(1).max(4) })
+const EstadoDaAcao = z.object({ estado: z.enum(["a_fazer", "andamento", "feita", "descartada"]) })
 const Pedido = z.object({ tema: z.string().trim().min(1).max(80).optional() }).default({})
 
 type Config = {
@@ -85,8 +88,13 @@ export function rotasDoGeo(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     const db = banco(c)
     const { data: config, error } = await db.rpc("geo_da_empresa", { p_empresa: empresa.data })
     if (error) return erro(c, error)
-    const { data: rodadas, error: e2 } = await db.rpc("geo_resultados", { p_empresa: empresa.data, p_rodadas: 12 })
+    const [{ data: rodadas, error: e2 }, { data: acoes, error: e3 }] = await Promise.all([
+      db.rpc("geo_resultados", { p_empresa: empresa.data, p_rodadas: 12 }),
+      db.rpc("geo_acoes_da_empresa", { p_empresa: empresa.data }),
+    ])
     if (e2) return erro(c, e2)
+    if (e3) return erro(c, e3)
+    const rodada = Id.safeParse(c.req.query("rodada"))
     const cfg = config as Config
     // O painel usa o tema de agora (o nome) para a pergunta que ainda existe.
     const temas = new Map(cfg.temas.map((t) => [t.id, t.nome]))
@@ -96,7 +104,8 @@ export function rotasDoGeo(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
       ...cfg,
       coleta: !coleta ? "pendente" : cfg.fonteParada ? "parada" : "pronta",
       ia: !!ia,
-      painel: montarPainel((rodadas ?? []) as RodadaGuardada[], cfg.marcas, perguntas),
+      painel: montarPainel((rodadas ?? []) as RodadaGuardada[], cfg.marcas, perguntas, rodada.success ? rodada.data : null),
+      acoes: acoes ?? [],
     })
   })
 
@@ -225,6 +234,14 @@ export function rotasDoGeo(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     if (error) return erro(c, error)
     waitUntil(enviar(ambiente, coleta, Date.now() + 240_000).catch((e) => console.error("geo: rodar agora", e)))
     return c.json({ rodada: data }, 202)
+  })
+
+  app.patch("/api/geo/acoes/:id", autenticado, async (c) => {
+    const id = idDe(c)
+    const corpo = EstadoDaAcao.safeParse(await c.req.json().catch(() => null))
+    if (!id.success || !corpo.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const { error } = await banco(c).rpc("geo_mudar_acao", { p_acao: id.data, p_estado: corpo.data.estado })
+    return error ? erro(c, error) : c.json({ ok: true })
   })
 
   app.get("/api/geo/respostas/:id", autenticado, async (c) => {

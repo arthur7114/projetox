@@ -5830,7 +5830,8 @@ contratos 17G e 17G.4 · `server/geo/coleta.ts` · `server/rotas/geo.ts` · `ser
 
 ## PD-225 — GEO em Relatórios, Dashboards, Metas e Perguntar à IA
 
-Status: Accepted (onda 1)
+Status: Accepted (onda 1b): espera a F3 (Metas por catálogo de métricas) e a F4 (relatório em blocos) do plano de 22/10
+(`docs/planos/2026-10-22-plano-da-rodada.md`) chegarem à produção; a GEO entra no catálogo e como bloco de widget
 Date: 2026-10-22
 
 Decision:

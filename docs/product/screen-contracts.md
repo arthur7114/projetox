@@ -3746,7 +3746,7 @@ Decision log
   Why: critique de 22/10 (P0: a única coleta da produção falhou com 40104 e a tela culpava ninguém, se contradizia e oferecia Rodar agora).
   Impacts: `features/geo/geo-screen.tsx` · `components/shell/app-header.tsx` · `server/geo/coleta.ts` · `server/rotas/geo.ts` · migration `20261022210000_geo_onda_0.sql`.
 - 2026-10-22 — **A área vira quatro abas (PD-220) · onda 1**
-  Status: Planejado (onda 1)
+  Status: Implementado (onda 1: Visão geral, Perguntas e Ações; a aba Fontes é da onda 2 e, até lá, as fontes citadas ficam no fim da Visão geral; conferido no e2e com a semente `scripts/e2e/geo-semente.sql`)
   Date: 2026-10-22
   Decision: este contrato passa a ser a aba Visão geral da área (17G.2 a 17G.5 são as outras partes). Cabeçalho comum às abas: trilha "Monitor de GEO/AEO", h1 "Sua marca nas respostas das IAs", a linha "{N} perguntas em {M} IAs · {K} concorrentes · próxima {dia}", abas Visão geral · Perguntas · Fontes · Ações {n abertas}, e à direita "Coleta de {data} ▾" (as últimas 12), Configurar (gaveta: Sua marca, Concorrentes, IAs, Agenda) e Rodar agora. Visão geral: Presença (com "em N de M respostas"), Participação (com "{posição}ª de {K} marcas" e a barra), Seu site como fonte (respostas e o concorrente mais citado); "O que mudou desde {coleta anterior}" (entrou, saiu, concorrente entrou, fato errado na onda 2, cada linha leva à pergunta); "Faça esta semana" (as 3 ações abertas de maior oportunidade, com Fazer com agente); presença por IA em linha com a evolução e as ações feitas marcadas no gráfico. Sem pergunta: 17G.5. "Por pergunta", "Quem aparece", "Fontes" e "Recomendações" saem daqui para as abas.
   Why: critique de 22/10 e pesquisa `referencias/geo-aeo.md`.
@@ -3820,7 +3820,7 @@ Decision log
   Why: critique de 22/10 (P1: marca "Fronte, sem domínio", "0 de 10 concorrentes", contador do espaço, escrita sem retorno e sem desfazer).
   Impacts: `features/geo/perguntas-screen.tsx` · `lib/conta/geo.ts` · `server/rotas/geo.ts` · migration `20261022210000_geo_onda_0.sql`.
 - 2026-10-22 — **Vira a aba Perguntas (PD-220 · PD-227) · ondas 1 e 2**
-  Status: Planejado (onda 1; intenção e demanda na onda 2)
+  Status: Implementado em parte (onda 1: lista com resultado, interruptor, filtros, busca e o detalhe; a gestão de temas, sugestões e CSV fica em "Adicionar e organizar" abaixo da lista; falta a seleção em lote; intenção e demanda na onda 2)
   Date: 2026-10-22
   Decision: mesma rota, dentro da área de quatro abas (cabeçalho do 17G). Uma lista só, agrupada por tema: interruptor · pergunta · intenção (onda 2) · uma célula por IA da coleta escolhida (✓ cita · − não cita · · sem IA · tracejado sem coleta) · "No seu lugar" (até 3 marcas). Barra: Buscar, Tema ▾, filtros "Onde você não aparece {n}" e "Concorrente aparece, você não {n}", + Pergunta, Sugerir. Ordem padrão: concorrente aparece e você não, depois não aparece, depois aparece. Seleção em lote: Ligar, Desligar, Mover para…, Excluir (Desfazer). A linha abre 17G.2. Rodapé: "{N} ligadas nesta empresa" e o limite do plano perto de acabar. Marcas, IAs e agenda saem desta tela para a gaveta Configurar. Onda 2: a coluna Demanda (alta · média · baixa · sem estimativa).
   Why: critique de 22/10 (três painéis iguais, resultado e gestão separados).
@@ -3830,7 +3830,7 @@ Decision log
 
 ## SCREEN 17G.2 Detalhe da pergunta do GEO · PD-220 · onda 1
 
-> Planejado (onda 1).
+> Implementado (onda 1, 2026-10-22), sem o "Ver os sites que citam {concorrente}", que entra com a aba Fontes (onda 2).
 
 Purpose: ler o que cada IA respondeu a uma pergunta, quem aparece no lugar da marca e o que fazer para aparecer.
 Entry: linha da aba Perguntas · "O que mudou" da Visão geral · achado do Início.
@@ -3856,7 +3856,7 @@ States: sem coleta · coleta sem fonte citada.
 
 ## SCREEN 17G.4 Ações do GEO · PD-224 · onda 1
 
-> Planejado (onda 1). Substitui o cartão Recomendações.
+> Implementado (onda 1, 2026-10-22). Substitui o cartão Recomendações. A ação feita ainda não vira marca no gráfico de evolução (a biblioteca de widgets não tem anotação).
 
 Purpose: a fila do que fazer para aparecer mais, com estado.
 Entry: aba Ações · "Faça esta semana" · detalhe da pergunta.
@@ -3868,7 +3868,7 @@ States: sem coleta · sem ação ("Nada a fazer nesta coleta.") · sem IA (açõ
 
 ## SCREEN 17G.5 Preparar a primeira coleta · PD-220 · PD-222 · onda 1
 
-> Planejado (onda 1). No lugar de "Comece pelas perguntas".
+> Implementado (onda 1, 2026-10-22). No lugar de "Comece pelas perguntas". As perguntas são escolhidas na aba Perguntas; a primeira coleta sai pelo Rodar agora do cabeçalho.
 
 Purpose: deixar o monitor pronto em poucos minutos e começar a primeira coleta na hora.
 Entry: a área sem pergunta ligada · etapa 3 do projeto do Mercado.
@@ -4420,10 +4420,10 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 18   Mercado › Tendências — Google Trends, relacionados, sites, perfis e notícias monitorados (PD-114). ✓ implementada (/trends · 2026-10-20)
 17G  Monitor de GEO/AEO (`/geo` · PD-117) — presença, participação, fontes, evolução por IA, por pergunta e recomendações, com dado real da DataForSEO. ✓ implementada (2026-10-20)
 17G.1 Perguntas e marcas do Monitor de GEO/AEO (`/geo/perguntas` · PD-118) — temas, sugestões da IA, CSV, limite, marcas, IAs e agenda. ✓ implementada (2026-10-20); onda 0 (PD-222) em 2026-10-22
-17G.2 Detalhe da pergunta do GEO (PD-220) — respostas lado a lado, histórico, o que fazer. ○ planejada (onda 1)
+17G.2 Detalhe da pergunta do GEO (PD-220) — respostas lado a lado, histórico, o que fazer. ✓ implementada (2026-10-22)
 17G.3 Fontes do GEO (`/geo/fontes` · PD-226) — sites por tipo, citam concorrentes e não você. ○ planejada (onda 2)
-17G.4 Ações do GEO (`/geo/acoes` · PD-224) — fila com estado e Fazer com agente. ○ planejada (onda 1)
-17G.5 Preparar a primeira coleta (PD-220 · PD-222) — marca, concorrentes, perguntas, coleta na hora. ○ planejada (onda 1)
+17G.4 Ações do GEO (`/geo/acoes` · PD-224) — fila com estado e Fazer com agente. ✓ implementada (2026-10-22)
+17G.5 Preparar a primeira coleta (PD-220 · PD-222) — marca, concorrentes, perguntas. ✓ implementada (2026-10-22)
 19   Serviços (PD-073) — catálogo de agência e consultoria em `src/content/` com Solicitar; pedidos da empresa no banco, e-mail ao time e andamento no sino (PD-094). ✓ implementada (dado real · /services · 2026-10-16)
 20   Entrar — e-mail e senha; fora da shell (ADR-002). ✓ validado ✓ implementada 2026-09-29 (/entrar)
 20.1 Criar conta — nome, e-mail, senha e aceite dos termos → confirmar o e-mail. ✓ validado ✓ implementada 2026-09-29 (/criar-conta)

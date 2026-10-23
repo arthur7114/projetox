@@ -1,188 +1,53 @@
 import { m } from "motion/react"
-import { ArrowUpRight, Check, Minus } from "lucide-react"
-import { Fragment, useMemo, useState, type ReactNode } from "react"
+import { ArrowUpRight, Minus, Plus, TriangleAlert } from "lucide-react"
+import { Fragment, useMemo, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import { EstadoVazio } from "@/components/domain/estado-vazio"
-import { TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
 import { BarrasDaMarca, SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { CURVA, DURACAO, atrasoDaCascata } from "@/components/movimento/tokens"
-import { useAskScreenContext } from "@/components/shell/ask-context"
-import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { WidgetCartao, WidgetPendente } from "@/components/widgets/widget"
 import { BarraNaCelula, Variacao } from "@/features/competitors/componentes"
 import { ConfiguracaoPendente } from "@/features/competitors/configuracao-pendente"
 import { CABECA, LINK, NUMERO, PRIMEIRA, ULTIMA } from "@/features/competitors/estilo"
 import { Favicon } from "@/features/competitors/favicon"
+import { comColeta, pct, pontos, SITE_DO_MOTOR } from "@/features/geo/abas"
+import { AreaDoGeo, type ContextoDoGeo } from "@/features/geo/area"
+import { Preparar } from "@/features/geo/preparar"
+import { useFazerComAgente } from "@/features/geo/use-fazer-com-agente"
 import { widgetsDoPainel } from "@/features/geo/widgets"
-import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
-import {
-  dataCurta,
-  diaDaSemana,
-  MOTORES,
-  NOME_DO_MOTOR,
-  porcento,
-  rodarAgora,
-  textoDoErro,
-  useMonitorDeGeo,
-  useRespostaDoGeo,
-  type EstadoNaPergunta,
-  type Motor,
-  type MonitorDeGeo,
-  type Painel,
-} from "@/lib/conta/geo"
+import { empresaAberta } from "@/lib/conta/empresa-aberta"
+import { dataCurta, diaDaSemana, MOTORES, NOME_DA_OPORTUNIDADE, NOME_DO_GRUPO, NOME_DO_MOTOR, type Mudanca, type MonitorDeGeo, type Painel } from "@/lib/conta/geo"
 import { cn } from "@/lib/utils"
 import { TIPO } from "@/styles/tipo"
 
-// 17G Monitor de GEO/AEO (PD-117 a PD-121): onde a marca aparece quando alguém pergunta ao ChatGPT, ao Gemini e ao
-// Google com IA, frente aos concorrentes, com as respostas reais dos apps (DataForSEO), uma coleta por semana e o
-// "Rodar agora". No topo, a presença da marca com a participação de voz em barra empilhada e a presença em cada IA com o
-// logotipo dela (PD-177); por pergunta, ✓ quando cita e − quando não, com a resposta na gaveta; fontes com o ícone do
-// site e a barra de contagem; recomendações. Sem posição média (PD-121). Perguntas, marcas e IAs ficam em /geo/perguntas
-// (17G.1). Sem a DataForSEO, a Configuração pendente com a prévia das IAs (PD-176): nenhum número de exemplo.
+// 17G Visão geral do Monitor de GEO/AEO (PD-220 a PD-224): onde a marca aparece quando alguém pergunta ao ChatGPT, ao
+// Gemini e ao Google com IA, na coleta escolhida comparada com a anterior. No topo, três números com o n (Presença,
+// Participação com a posição entre as marcas acompanhadas, Seu site como fonte); embaixo, o que mudou desde a coleta
+// anterior e as 3 ações abertas de maior oportunidade, com Fazer com agente; depois a presença em cada IA com a
+// evolução e as fontes que as IAs citam. Sem posição média (PD-121). Sem a DataForSEO, ou com ela parada, a
+// Configuração pendente com a prévia das IAs (PD-176 · PD-221); sem pergunta ligada, Preparar a primeira coleta (17G.5).
 
 export function GeoScreen() {
-  return empresaAberta ? <MonitorDaEmpresa empresa={empresaAberta} /> : null
+  return empresaAberta ? <AreaDoGeo empresa={empresaAberta}>{(c) => <VisaoGeral {...c} />}</AreaDoGeo> : null
 }
 
-const TITULO = "Monitor de GEO/AEO"
-
-/** O site de cada IA, para o logotipo (o ícone do site, PD-177). */
-const SITE_DO_MOTOR: Record<Motor, string> = {
-  chatgpt: "chatgpt.com",
-  gemini: "gemini.google.com",
-  google_resumo: "google.com",
-  google_modo_ia: "google.com",
-}
-
-const PCT = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 })
-/** "37,5%": a presença com uma casa, quando tem. */
-const pct = (v: number | null) => (v === null ? "—" : `${PCT.format(v)}%`)
-/** A diferença em pontos percentuais para a coleta anterior, como tag: "9 p.p." com a seta do sentido. */
-function pontos(atual: number | null, anterior: number | null): { texto: string; tom: "bom" | "ruim" | "neutro"; nome: string } | null {
-  if (atual === null || anterior === null) return null
-  const d = Math.round(atual - anterior)
-  if (d === 0) return { texto: "igual", tom: "neutro", nome: "igual à coleta anterior" }
-  return { texto: `${Math.abs(d)} p.p.`, tom: d > 0 ? "bom" : "ruim", nome: `${d > 0 ? "subiu" : "caiu"} ${Math.abs(d)} pontos percentuais desde a coleta anterior` }
-}
-
-function MonitorDaEmpresa({ empresa }: { empresa: EmpresaReal }) {
-  const { dados, erro, carregando, recarregar } = useMonitorDeGeo(empresa.id)
-  const [aberta, setAberta] = useState<string | null>(null)
-  const p = dados?.painel ?? null
-  useAskScreenContext(
-    TITULO,
-    p
-      ? [
-          `Presença da marca nas respostas das IAs: ${porcento(p.presenca.valor)} (${p.respostas.validas} respostas, coleta de ${dataCurta(p.rodada.em)})`,
-          `Participação entre as marcas acompanhadas: ${porcento(p.participacao.valor)}`,
-          ...p.porMotor.map((m) => `${NOME_DO_MOTOR[m.motor]}: ${porcento(m.presenca.valor)}`),
-        ]
-      : ["Monitor de GEO/AEO sem coleta ainda"],
-  )
-
-  if (carregando && !dados) return <Carregando />
-  if (!dados) return <TelaQueNaoCarregou titulo={TITULO} oque="o monitor" erro={erro} tentar={recarregar} />
-
+function VisaoGeral(c: ContextoDoGeo) {
+  const { dados } = c
+  const p = dados.painel
+  if (!dados.perguntas.some((q) => q.ativa)) return <Preparar {...c} />
+  // Sem coleta para mostrar e sem fonte, a Configuração pendente; com coleta guardada, o painel dela continua valendo.
+  if (!p && (dados.coleta === "pendente" || dados.coleta === "parada")) return <Pendente dados={dados} />
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <Cabecalho empresa={empresa.id} dados={dados} recarregar={recarregar} />
-      {dados.coleta === "pendente" || (dados.coleta === "parada" && !p) ? (
-        <Pendente dados={dados} />
-      ) : (
-        <>
-          {dados.coleta === "parada" ? <AvisoDaParada dados={dados} /> : <AvisoDaColeta dados={dados} />}
-          {dados.perguntas.length === 0 ? <Comecar /> : !p ? <SemColeta dados={dados} /> : <PainelDoGeo painel={p} abrir={setAberta} />}
-        </>
-      )}
-      <Resposta id={aberta} fechar={() => setAberta(null)} propria={dados.marcas.find((m) => m.tipo === "propria")?.id ?? null} />
-    </div>
-  )
-}
-
-function Carregando() {
-  return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8" aria-busy="true" aria-label="Carregando o monitor">
-      <div className="flex flex-col gap-2">
-        <h1 className={TIPO.titulo}>{TITULO}</h1>
-        <Skeleton className="h-4 w-72" />
-      </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Skeleton className="h-72 rounded-xl lg:col-span-5" />
-        <div className="grid grid-cols-2 gap-4 lg:col-span-7">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-[8.5rem] rounded-xl" />
-          ))}
-        </div>
-      </div>
-      <Skeleton className="h-80 rounded-xl" />
-    </div>
-  )
-}
-
-function Cabecalho({ empresa, dados, recarregar }: { empresa: string; dados: MonitorDeGeo; recarregar: () => Promise<void> }) {
-  const [rodando, setRodando] = useState(false)
-  const [falha, setFalha] = useState<string | null>(null)
-  const [agora] = useState(Date.now)
-  const ativas = dados.perguntas.filter((q) => q.ativa).length
-  const ias = dados.monitor.motores.length
-  const ultima = dados.rodadas.find((r) => r.estado === "pronta")
-  const partes = [
-    `${ativas} ${ativas === 1 ? "pergunta" : "perguntas"} em ${ias} ${ias === 1 ? "IA" : "IAs"}`,
-    ultima ? `coleta de ${dataCurta(ultima.criadaEm)}` : null,
-    // A coleta mostrada com respostas que falharam (PD-221): o número fica honesto sobre a base.
-    ultima && ultima.falhas > 0 ? `${ultima.falhas} de ${ultima.respostas} respostas falharam` : null,
-    dados.monitor.ativo && dados.monitor.proximaEm ? `próxima ${diaDaSemana(dados.monitor.proximaEm)}` : "agenda desligada",
-  ].filter(Boolean)
-  const podeEm = dados.podeRodarEm ? new Date(dados.podeRodarEm) : null
-  const bloqueio =
-    dados.coleta === "pendente" ? "A coleta ainda não está configurada."
-    : dados.coleta === "parada" ? "A coleta está parada do nosso lado."
-    : ativas === 0 ? "Ligue uma pergunta antes."
-    : !podeEm ? "Há uma coleta em andamento."
-    : podeEm.getTime() > agora ? `De novo a partir de ${podeEm.toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(".", "")}.`
-    : null
-
-  const rodar = async () => {
-    setRodando(true)
-    setFalha(null)
-    const r = await rodarAgora(empresa)
-    setRodando(false)
-    if (!r.ok) setFalha(textoDoErro(r.erro))
-    await recarregar()
-  }
-
-  return (
-    <CabecalhoDaPagina
-      titulo={TITULO}
-      resumo={partes.join(" · ")}
-      acoes={
-        <div className="flex flex-col items-end gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link to="/geo/perguntas" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-              Perguntas e marcas
-            </Link>
-            {dados.perguntas.length > 0 && (
-              <Button size="sm" onClick={() => void rodar()} disabled={rodando || !!bloqueio} aria-busy={rodando} aria-describedby={bloqueio ? "geo-bloqueio" : undefined}>
-                {rodando ? "Pedindo…" : "Rodar agora"}
-              </Button>
-            )}
-          </div>
-          {dados.perguntas.length > 0 && (bloqueio || falha) && (
-            <p id="geo-bloqueio" className={cn("text-xs", falha ? "text-bad" : "text-muted-foreground")} role={falha ? "alert" : undefined}>
-              {falha ?? bloqueio}
-            </p>
-          )}
-        </div>
-      }
-    />
+    <>
+      {dados.coleta === "parada" ? <AvisoDaParada dados={dados} /> : dados.coleta === "pronta" ? <AvisoDaColeta dados={dados} /> : null}
+      {!p ? <SemColeta dados={dados} /> : <PainelDoGeo painel={p} dados={dados} coleta={c.coleta} />}
+    </>
   )
 }
 
@@ -192,33 +57,25 @@ function Cabecalho({ empresa, dados, recarregar }: { empresa: string; dados: Mon
  */
 function Pendente({ dados }: { dados: MonitorDeGeo }) {
   const n = dados.perguntas.filter((q) => q.ativa).length
-  const motores = (dados.monitor.motores.length ? dados.monitor.motores : [...MOTORES]).map((m) => ({ nome: NOME_DO_MOTOR[m], dominio: SITE_DO_MOTOR[m] }))
+  const motores = (dados.monitor.motores.length ? dados.monitor.motores : [...MOTORES]).map((x) => ({ nome: NOME_DO_MOTOR[x], dominio: SITE_DO_MOTOR[x] }))
   const parada = dados.coleta === "parada" ? dados.fonteParada : null
   return (
     <>
-    <ConfiguracaoPendente
-      titulo={parada ? "Coleta parada do nosso lado" : undefined}
-      texto={
-        parada
-          ? `A coleta está parada do nosso lado desde ${dataCurta(parada.desde)}. ${n === 0 ? "Monte as perguntas: a primeira coleta sai assim que ela voltar." : n === 1 ? "A pergunta entra assim que ela voltar." : `As ${n} perguntas entram assim que ela voltar.`}`
-          : n > 0
-          ? `A coleta das respostas das IAs liga quando a plataforma terminar de configurar a fonte. ${n === 1 ? "A pergunta já está pronta" : `As ${n} perguntas já estão prontas`} para a primeira coleta.`
-          : "A coleta das respostas das IAs liga quando a plataforma terminar de configurar a fonte. Você já pode montar as perguntas e as marcas: a primeira coleta sai assim que ela estiver pronta."
-      }
-      previa={{ tipo: "motores", motores }}
-      acao={
-        dados.perguntas.length === 0 ? (
-          <Link to="/geo/perguntas" className={cn(buttonVariants({ size: "sm" }))}>
-            Escolher as perguntas
-          </Link>
-        ) : (
+      <ConfiguracaoPendente
+        titulo={parada ? "Coleta parada do nosso lado" : undefined}
+        texto={
+          parada
+            ? `A coleta está parada do nosso lado desde ${dataCurta(parada.desde)}. ${n === 1 ? "A pergunta entra assim que ela voltar." : `As ${n} perguntas entram assim que ela voltar.`}`
+            : `A coleta das respostas das IAs liga quando a plataforma terminar de configurar a fonte. ${n === 1 ? "A pergunta já está pronta" : `As ${n} perguntas já estão prontas`} para a primeira coleta.`
+        }
+        previa={{ tipo: "motores", motores }}
+        acao={
           <Link to="/geo/perguntas" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
             Revisar as perguntas
           </Link>
-        )
-      }
-    />
-    <PerguntasProntas dados={dados} titulo={dados.rodadas.length ? "Perguntas da próxima coleta" : "Perguntas da primeira coleta"} />
+        }
+      />
+      <PerguntasProntas dados={dados} titulo={dados.rodadas.length ? "Perguntas da próxima coleta" : "Perguntas da primeira coleta"} />
     </>
   )
 }
@@ -239,7 +96,7 @@ function PerguntasProntas({ dados, titulo }: { dados: MonitorDeGeo; titulo: stri
           {titulo}
         </h2>
         <Link to="/geo/perguntas" className={cn("text-sm", LINK)}>
-          {ativas.length > visiveis.length ? `Ver as ${ativas.length}` : "Perguntas e marcas"}
+          {ativas.length > visiveis.length ? `Ver as ${ativas.length}` : "Ver as perguntas"}
         </Link>
       </div>
       <Card className="gap-0 py-0">
@@ -247,11 +104,11 @@ function PerguntasProntas({ dados, titulo }: { dados: MonitorDeGeo; titulo: stri
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className={cn(CABECA, PRIMEIRA)}>Pergunta</TableHead>
-              {motores.map((m) => (
-                <TableHead key={m} className={cn(CABECA, "max-md:hidden")}>
+              {motores.map((x) => (
+                <TableHead key={x} className={cn(CABECA, "max-md:hidden")}>
                   <span className="inline-flex items-center gap-1.5">
-                    <Favicon dominio={SITE_DO_MOTOR[m]} nome={NOME_DO_MOTOR[m]} className="size-3.5" />
-                    {NOME_DO_MOTOR[m]}
+                    <Favicon dominio={SITE_DO_MOTOR[x]} nome={NOME_DO_MOTOR[x]} className="size-3.5" />
+                    {NOME_DO_MOTOR[x]}
                   </span>
                 </TableHead>
               ))}
@@ -272,8 +129,8 @@ function PerguntasProntas({ dados, titulo }: { dados: MonitorDeGeo; titulo: stri
                   .map((q) => (
                     <TableRow key={q.id} className="hover:bg-muted/60">
                       <TableCell className={cn(PRIMEIRA, "max-w-96 py-2.5 whitespace-normal")}>{q.texto}</TableCell>
-                      {motores.map((m) => (
-                        <TableCell key={m} className="max-md:hidden">
+                      {motores.map((x) => (
+                        <TableCell key={x} className="max-md:hidden">
                           <span aria-hidden className="block h-4 w-16 border-b-2 border-dashed border-brand-slate" />
                           <span className="sr-only">Sem coleta ainda</span>
                         </TableCell>
@@ -297,7 +154,7 @@ function AvisoDaColeta({ dados }: { dados: MonitorDeGeo }) {
     return (
       <Card size="sm" className="gap-3 px-5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <SinalDeTrabalho fase={aberta.estado === "analisando" ? "Escrevendo as recomendações…" : "Coletando as respostas das IAs…"} className="text-sm font-medium" />
+          <SinalDeTrabalho fase={aberta.estado === "analisando" ? "Escrevendo as ações…" : "Coletando as respostas das IAs…"} className="text-sm font-medium" />
           <span className="text-[13px]/[18px] text-muted-foreground tabular-nums">
             {aberta.respostas ? `${aberta.prontas} de ${aberta.respostas} respostas` : "na fila"}, pode levar até 1 hora
           </span>
@@ -352,28 +209,13 @@ function AvisoDaParada({ dados }: { dados: MonitorDeGeo }) {
 }
 
 /** O vazio da base (EstadoVazio) num cartão, com o contorno da tabela por pergunta atrás da mensagem. */
-function Vazio({ titulo, children, acao }: { titulo: string; children: ReactNode; acao?: ReactNode }) {
+function Vazio({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <Card className="py-0">
-      <EstadoVazio titulo={titulo} acao={acao} forma="tabela">
+      <EstadoVazio titulo={titulo} forma="tabela">
         {children}
       </EstadoVazio>
     </Card>
-  )
-}
-
-function Comecar() {
-  return (
-    <Vazio
-      titulo="Comece pelas perguntas"
-      acao={
-        <Link to="/geo/perguntas" className={cn(buttonVariants({ size: "sm" }))}>
-          Escolher as perguntas
-        </Link>
-      }
-    >
-      Escolha o que os clientes perguntam ao ChatGPT, ao Gemini e ao Google antes de comprar. Toda semana o monitor mostra se a sua marca aparece, quem aparece no lugar e que sites as IAs citam.
-    </Vazio>
   )
 }
 
@@ -390,90 +232,86 @@ function SemColeta({ dados }: { dados: MonitorDeGeo }) {
   }
   return (
     <Vazio titulo="Nenhuma coleta ainda">
-      {dados.monitor.ativo && dados.monitor.proximaEm ? `A primeira sai ${diaDaSemana(dados.monitor.proximaEm)}, ou agora, em Rodar agora.` : "A agenda está desligada: use Rodar agora ou ligue a agenda em Perguntas e marcas."}
+      {dados.monitor.ativo && dados.monitor.proximaEm ? `A primeira sai ${diaDaSemana(dados.monitor.proximaEm)}, ou agora, em Rodar agora.` : "A agenda está desligada: use Rodar agora ou ligue a agenda em Configurar."}
     </Vazio>
   )
 }
 
-/** O painel da última coleta. */
-function PainelDoGeo({ painel: p, abrir }: { painel: Painel; abrir: (id: string) => void }) {
+/** O painel da coleta escolhida. */
+function PainelDoGeo({ painel: p, dados, coleta }: { painel: Painel; dados: MonitorDeGeo; coleta: string | null }) {
   const w = useMemo(() => widgetsDoPainel(p), [p])
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <PresencaDaMarca painel={p} className="lg:col-span-5" />
-        <PresencaPorIa painel={p} className="lg:col-span-7" />
-      </div>
-      <Perguntas painel={p} abrir={abrir} />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {w.quem && (
-          <WidgetCartao
-            w={{ ...w.quem, largura: 6 }}
-            extra={
-              p.marcas.some((m) => m.tipo === "outra") ? (
-                <Link to="/geo/perguntas#marcas" className="text-link underline-offset-2 hover:underline">
-                  Acompanhar outra marca
-                </Link>
-              ) : undefined
-            }
-          />
-        )}
-        {w.evolucao ? (
-          <WidgetCartao w={{ ...w.evolucao, largura: w.quem ? 6 : 12 }} />
-        ) : (
-          <WidgetPendente titulo="Evolução da presença" estado="vazio" rodape="A linha aparece a partir da segunda coleta." altura="h-24" largura={w.quem ? 6 : 12} />
-        )}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <CartaoPresenca painel={p} />
+        <CartaoParticipacao painel={p} />
+        <CartaoSite painel={p} />
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-        <Fontes painel={p} className="lg:col-span-7" />
-        <Recomendacoes painel={p} className="lg:col-span-5" />
+        <OQueMudou painel={p} coleta={coleta} className="lg:col-span-7" />
+        <FacaEstaSemana dados={dados} coleta={coleta} className="lg:col-span-5" />
       </div>
+      <PresencaPorIa painel={p} />
+      {w.evolucao ? <WidgetCartao w={{ ...w.evolucao, largura: 12 }} /> : <WidgetPendente titulo="Evolução da presença" estado="vazio" rodape="A linha aparece a partir da segunda coleta." altura="h-24" largura={12} />}
+      <Fontes painel={p} />
     </>
   )
 }
 
-/** As cores da participação de voz: a sua marca no azul do "agora", os concorrentes nas séries extras, o resto em névoa. */
-const COR_DA_MARCA = ["bg-chart-1", "bg-chart-3", "bg-chart-4", "bg-chart-2"]
-
-/** Presença da marca (o número grande que rola) e a participação de voz em barra empilhada que cresce uma vez. */
-function PresencaDaMarca({ painel: p, className }: { painel: Painel; className?: string }) {
-  const d = pontos(p.presenca.valor, p.presenca.anterior)
-  const comVoce = Math.round(((p.presenca.valor ?? 0) * p.presenca.base) / 100)
-  const marcas = [...p.marcas].filter((m) => (m.participacao ?? 0) > 0).sort((a, b) => (b.tipo === "propria" ? 1 : 0) - (a.tipo === "propria" ? 1 : 0) || (b.participacao ?? 0) - (a.participacao ?? 0))
-  const fatias = marcas.slice(0, 5).map((m, i) => {
-    const outros = marcas.slice(0, i).filter((x) => x.tipo !== "propria").length
-    return { nome: m.tipo === "propria" ? `${m.nome} (você)` : m.nome, valor: m.participacao ?? 0, cor: m.tipo === "propria" ? "bg-chart-5" : (COR_DA_MARCA[outros] ?? "bg-brand-slate") }
-  })
-  const resto = Math.max(0, 100 - fatias.reduce((s, f) => s + f.valor, 0))
-  if (resto >= 1) fatias.push({ nome: "Outras", valor: resto, cor: "bg-brand-slate/50" })
+/** Um número do topo: o título, o valor que rola, a variação e a linha do n. */
+function Numero({ id, titulo, valor, variacao, base, children }: { id: string; titulo: string; valor: string; variacao?: ReturnType<typeof pontos>; base: ReactNode; children?: ReactNode }) {
   return (
-    <Card className={cn("gap-5 px-6", className)} role="region" aria-labelledby="presenca-da-marca">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="presenca-da-marca" className={TIPO.tituloDoCartao}>
-          Presença da marca
-        </h2>
-        <span className="text-xs text-muted-foreground">coleta de {dataCurta(p.rodada.em)}</span>
-      </div>
-      <div className="flex flex-col gap-2">
+    <Card className="gap-4 px-6" role="region" aria-labelledby={id}>
+      <h2 id={id} className={TIPO.tituloDoCartao}>
+        {titulo}
+      </h2>
+      <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <NumeroQueRola valor={pct(p.presenca.valor)} className={TIPO.numeroDestaque} />
-          {d && (
-            <span title={d.nome}>
-              <Variacao texto={d.texto} tom={d.tom} />
-              <span className="sr-only">, {d.nome}</span>
+          <NumeroQueRola valor={valor} className={TIPO.numeroDestaque} />
+          {variacao && (
+            <span title={variacao.nome}>
+              <Variacao texto={variacao.texto} tom={variacao.tom} />
+              <span className="sr-only">, {variacao.nome}</span>
             </span>
           )}
         </div>
-        <p className="text-sm text-ink-2">
-          A marca aparece em {comVoce} de {p.presenca.base} respostas das IAs.
-        </p>
+        <p className="text-sm text-ink-2">{base}</p>
       </div>
+      {children}
+    </Card>
+  )
+}
+
+function CartaoPresenca({ painel: p }: { painel: Painel }) {
+  const com = Math.round(((p.presenca.valor ?? 0) * p.presenca.base) / 100)
+  return (
+    <Numero id="presenca" titulo="Presença" valor={pct(p.presenca.valor)} variacao={pontos(p.presenca.valor, p.presenca.anterior)} base={`A marca aparece em ${com} de ${p.presenca.base} respostas.`} />
+  )
+}
+
+/** As cores da participação: a sua marca no azul do "agora", os concorrentes nas séries extras, o resto em névoa. */
+const COR_DA_MARCA = ["bg-chart-1", "bg-chart-3", "bg-chart-4", "bg-chart-2"]
+
+function CartaoParticipacao({ painel: p }: { painel: Painel }) {
+  const acompanhadas = p.marcas.filter((x) => x.tipo !== "outra").sort((a, b) => b.respostas - a.respostas)
+  const posicao = acompanhadas.findIndex((x) => x.tipo === "propria") + 1
+  const marcas = acompanhadas.filter((x) => (x.participacao ?? 0) > 0).sort((a, b) => (b.tipo === "propria" ? 1 : 0) - (a.tipo === "propria" ? 1 : 0) || (b.participacao ?? 0) - (a.participacao ?? 0))
+  const fatias = marcas.slice(0, 5).map((x, i) => {
+    const outros = marcas.slice(0, i).filter((y) => y.tipo !== "propria").length
+    return { nome: x.tipo === "propria" ? `${x.nome} (você)` : x.nome, valor: x.participacao ?? 0, cor: x.tipo === "propria" ? "bg-chart-5" : (COR_DA_MARCA[outros] ?? "bg-brand-slate") }
+  })
+  const resto = Math.max(0, 100 - fatias.reduce((s, f) => s + f.valor, 0))
+  if (resto >= 1 && fatias.length) fatias.push({ nome: "Outras", valor: resto, cor: "bg-brand-slate/50" })
+  return (
+    <Numero
+      id="participacao"
+      titulo="Participação"
+      valor={pct(p.participacao.valor)}
+      variacao={pontos(p.participacao.valor, p.participacao.anterior)}
+      base={acompanhadas.length > 1 && posicao > 0 ? `${posicao}ª de ${acompanhadas.length} marcas acompanhadas.` : "Acompanhe um concorrente para comparar."}
+    >
       {fatias.length > 0 && (
-        <div className="flex flex-col gap-3 border-t border-border pt-5">
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 className="text-[13px]/[18px] font-medium text-muted-foreground">Participação de voz</h3>
-            <span className="text-[13px]/[18px] font-semibold tabular-nums">{pct(p.participacao.valor)}</span>
-          </div>
+        <div className="flex flex-col gap-2.5 border-t border-border pt-4">
           <m.div
             aria-hidden
             className="flex h-2.5 origin-left gap-0.5 overflow-hidden rounded-full"
@@ -485,7 +323,7 @@ function PresencaDaMarca({ painel: p, className }: { painel: Painel; className?:
               <span key={f.nome} className={cn("h-full first:rounded-l-full last:rounded-r-full", f.cor)} style={{ width: `${f.valor}%` }} />
             ))}
           </m.div>
-          <ul className="grid grid-cols-1 gap-x-4 gap-y-1.5 text-[13px]/[18px] sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-x-4 gap-y-1 text-[13px]/[18px] sm:grid-cols-2">
             {fatias.map((f) => (
               <li key={f.nome} className="flex min-w-0 items-center gap-2">
                 <span aria-hidden className={cn("size-2 shrink-0 rounded-full", f.cor)} />
@@ -496,18 +334,133 @@ function PresencaDaMarca({ painel: p, className }: { painel: Painel; className?:
           </ul>
         </div>
       )}
+    </Numero>
+  )
+}
+
+function CartaoSite({ painel: p }: { painel: Painel }) {
+  const rival = p.dominios.find((d) => d.marca?.tipo === "concorrente")
+  const n = p.fontes.respostasComVoce
+  return (
+    <Numero
+      id="seu-site"
+      titulo="Seu site como fonte"
+      valor={String(n)}
+      base={p.fontes.respostasComFonte ? `${n === 1 ? "resposta cita" : "respostas citam"} o seu site, de ${p.fontes.respostasComFonte} com fonte.` : "Nenhuma resposta desta coleta citou fonte."}
+    >
+      {rival?.marca && (
+        <p className="flex items-center gap-2 border-t border-border pt-4 text-[13px]/[18px] text-ink-2">
+          <Favicon dominio={rival.dominio} />
+          <span className="min-w-0 truncate">
+            O site de {rival.marca.nome} aparece em {rival.respostas} {rival.respostas === 1 ? "resposta" : "respostas"}.
+          </span>
+        </p>
+      )}
+    </Numero>
+  )
+}
+
+function textoDaMudanca(x: Mudanca): string {
+  if (x.tipo === "entrou") return "passou a citar você"
+  if (x.tipo === "saiu") return "deixou de citar você"
+  return `passou a citar ${x.marca?.nome ?? "um concorrente"}, e não você`
+}
+
+/** O que mudou desde a coleta anterior, por pergunta e IA (PD-220): a manchete da semana. */
+function OQueMudou({ painel: p, coleta, className }: { painel: Painel; coleta: string | null; className?: string }) {
+  return (
+    <Card className={cn("gap-4 px-5", className)} role="region" aria-labelledby="o-que-mudou">
+      <h2 id="o-que-mudou" className={TIPO.tituloDoCartao}>
+        {p.anterior ? `O que mudou desde ${dataCurta(p.anterior.em)}` : "O que mudou"}
+      </h2>
+      {!p.anterior ? (
+        <p className="text-sm text-muted-foreground">A comparação começa na próxima coleta.</p>
+      ) : p.mudancas.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nenhuma IA mudou o que diz nas suas perguntas.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border">
+          {p.mudancas.map((x, i) => {
+            const Icone = x.tipo === "entrou" ? Plus : x.tipo === "saiu" ? Minus : TriangleAlert
+            const corpo = (
+              <>
+                <Icone aria-hidden className={cn("mt-0.5 size-4 shrink-0", x.tipo === "entrou" ? "text-good" : x.tipo === "saiu" ? "text-bad" : "text-warn-strong")} />
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-sm">
+                    <span className="font-medium">{NOME_DO_MOTOR[x.motor]}</span> {textoDaMudanca(x)}
+                  </span>
+                  <span className="truncate text-[13px]/[18px] text-muted-foreground">“{x.texto}”</span>
+                </span>
+              </>
+            )
+            return (
+              <li key={`${x.tipo}-${x.pergunta ?? x.texto}-${x.motor}-${x.marca?.id ?? i}`} className="py-2.5 first:pt-0 last:pb-0">
+                {x.pergunta ? (
+                  <Link to={`${comColeta("/geo/perguntas", coleta)}${coleta ? "&" : "?"}pergunta=${x.pergunta}`} className="flex items-start gap-2.5 rounded-sm outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring">
+                    {corpo}
+                  </Link>
+                ) : (
+                  <span className="flex items-start gap-2.5">{corpo}</span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+/** As 3 ações abertas de maior oportunidade (PD-224), com Fazer com agente. */
+function FacaEstaSemana({ dados, coleta, className }: { dados: MonitorDeGeo; coleta: string | null; className?: string }) {
+  const fazer = useFazerComAgente(dados)
+  const abertas = dados.acoes.filter((a) => a.estado === "a_fazer" || a.estado === "andamento")
+  return (
+    <Card className={cn("gap-4 px-5", className)} role="region" aria-labelledby="faca-esta-semana">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="faca-esta-semana" className={TIPO.tituloDoCartao}>
+          Faça esta semana
+        </h2>
+        {dados.acoes.length > 0 && (
+          <Link to={comColeta("/geo/acoes", coleta)} className={cn("text-sm", LINK)}>
+            Todas as ações{abertas.length > 3 ? ` (${abertas.length})` : ""}
+          </Link>
+        )}
+      </div>
+      {abertas.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{dados.acoes.length ? "Nenhuma ação aberta. A próxima coleta pode trazer outras." : "As ações chegam com a próxima coleta."}</p>
+      ) : (
+        <ol className="flex flex-col divide-y divide-border">
+          {abertas.slice(0, 3).map((a, i) => (
+            <li key={a.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 py-3 first:pt-0 last:pb-0">
+              <span className="font-display text-base leading-5 font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
+              <span className="flex min-w-0 flex-col gap-1.5">
+                <span className="text-sm font-semibold">{a.titulo}</span>
+                <span className="text-[13px]/[18px] text-muted-foreground">
+                  {NOME_DO_GRUPO[a.grupo]} · oportunidade {NOME_DA_OPORTUNIDADE[a.oportunidade]}
+                  {a.estado === "andamento" ? " · em andamento" : ""}
+                </span>
+                <span>
+                  <Button size="xs" variant="outline" onClick={() => void fazer(a)}>
+                    Fazer com agente
+                  </Button>
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
     </Card>
   )
 }
 
 /** A presença em cada IA, com o logotipo dela, a variação e a barra que cresce uma vez. */
-function PresencaPorIa({ painel: p, className }: { painel: Painel; className?: string }) {
+function PresencaPorIa({ painel: p }: { painel: Painel }) {
   return (
-    <section aria-labelledby="presenca-por-ia" className={cn("flex min-w-0 flex-col", className)}>
-      <h2 id="presenca-por-ia" className="sr-only">
-        Presença por IA
+    <section aria-labelledby="presenca-por-ia" className="flex min-w-0 flex-col gap-4">
+      <h2 id="presenca-por-ia" className={TIPO.secao}>
+        Presença em cada IA
       </h2>
-      <ul className="grid h-full grid-cols-1 gap-4 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {p.porMotor.map((x, i) => {
           const d = pontos(x.presenca.valor, x.anterior)
           const semBase = x.presenca.base === 0
@@ -553,149 +506,12 @@ function PresencaPorIa({ painel: p, className }: { painel: Painel; className?: s
   )
 }
 
-function Celula({ estado, quem }: { estado: EstadoNaPergunta; quem: string[] }) {
-  if (estado === "aparece")
-    return (
-      <span className="inline-flex items-center gap-1.5 font-medium text-good">
-        <span aria-hidden className="inline-flex size-4 items-center justify-center rounded-full bg-good-subtle">
-          <Check className="size-3" strokeWidth={2.5} />
-        </span>
-        Aparece
-      </span>
-    )
-  if (estado === "nao_aparece")
-    return (
-      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-        <Minus aria-hidden className="size-4" />
-        {quem.length ? "Não aparece" : "Nenhuma marca"}
-      </span>
-    )
-  return <span className="text-muted-foreground">{estado === "sem_resposta" ? "Sem IA" : estado === "erro" ? "Falhou" : "Coletando"}</span>
-}
-
-/** Por pergunta, em cada IA: aparece ou não aparece, e quem aparece. A célula abre a resposta. */
-function Perguntas({ painel: p, abrir }: { painel: Painel; abrir: (id: string) => void }) {
-  const motores = MOTORES.filter((m) => p.porMotor.some((x) => x.motor === m))
-  const ordenadas = useMemo(() => [...p.perguntas].sort((a, b) => (a.tema ?? "~").localeCompare(b.tema ?? "~") || a.texto.localeCompare(b.texto)), [p.perguntas])
-  const temas = [...new Set(ordenadas.map((q) => q.tema ?? ""))]
-  return (
-    <section aria-labelledby="por-pergunta" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="por-pergunta" className={TIPO.secao}>
-          Por pergunta
-        </h2>
-        <span className="text-xs text-muted-foreground">Abra a célula para ler a resposta</span>
-      </div>
-      <Card className="gap-0 py-0">
-        <div className="hidden md:block">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className={cn(CABECA, PRIMEIRA)}>Pergunta</TableHead>
-                {motores.map((m) => (
-                  <TableHead key={m} className={CABECA}>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Favicon dominio={SITE_DO_MOTOR[m]} nome={NOME_DO_MOTOR[m]} className="size-3.5" />
-                      {NOME_DO_MOTOR[m]}
-                    </span>
-                  </TableHead>
-                ))}
-                <TableHead className={cn(CABECA, ULTIMA)}>Quem aparece</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {temas.map((t) => (
-                <Fragment key={t}>
-                  {temas.length > 1 && (
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={motores.length + 2} className={cn(PRIMEIRA, "h-8 bg-muted/30 py-1 text-xs font-semibold text-ink-2")}>
-                        {t || "Sem tema"}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                  {ordenadas
-                    .filter((q) => (q.tema ?? "") === t)
-                    .map((q) => {
-                      const quem = [...new Set(motores.flatMap((m) => q.motores[m]?.quem ?? []))]
-                      return (
-                        <TableRow key={q.id ?? q.texto} className="hover:bg-muted/60">
-                          <TableCell className={cn(PRIMEIRA, "max-w-80 py-2.5 whitespace-normal")}>{q.texto}</TableCell>
-                          {motores.map((m) => {
-                            const c = q.motores[m]
-                            return (
-                              <TableCell key={m} className="p-0">
-                                {c ? (
-                                  c.estado === "aparece" || c.estado === "nao_aparece" ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => abrir(c.resposta)}
-                                      className="flex h-11 w-full items-center px-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                                      aria-label={`${NOME_DO_MOTOR[m]}: ${c.estado === "aparece" ? "aparece" : "não aparece"}. Ler a resposta`}
-                                    >
-                                      <Celula estado={c.estado} quem={c.quem} />
-                                    </button>
-                                  ) : (
-                                    <span className="flex h-11 items-center px-2">
-                                      <Celula estado={c.estado} quem={c.quem} />
-                                    </span>
-                                  )
-                                ) : (
-                                  <span className="flex h-11 items-center px-2 text-muted-foreground">—</span>
-                                )}
-                              </TableCell>
-                            )
-                          })}
-                          <TableCell className={cn(ULTIMA, "max-w-64 text-[13px]/[18px] whitespace-normal text-ink-2")}>{quem.slice(0, 5).join(", ") || "—"}</TableCell>
-                        </TableRow>
-                      )
-                    })}
-                </Fragment>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-        <ul className="flex flex-col divide-y divide-border md:hidden">
-          {ordenadas.map((q) => (
-            <li key={q.id ?? q.texto} className="flex flex-col gap-2 px-4 py-3 text-sm">
-              <span className="font-medium">{q.texto}</span>
-              <span className="flex flex-col gap-1.5 text-[13px]/[18px]">
-                {motores.map((m) => {
-                  const c = q.motores[m]
-                  if (!c) return null
-                  const conteudo = (
-                    <>
-                      <span className="flex min-w-0 items-center gap-1.5 text-ink-2">
-                        <Favicon dominio={SITE_DO_MOTOR[m]} nome={NOME_DO_MOTOR[m]} className="size-3.5" />
-                        <span className="truncate">{NOME_DO_MOTOR[m]}</span>
-                      </span>
-                      <Celula estado={c.estado} quem={c.quem} />
-                    </>
-                  )
-                  return c.estado === "aparece" || c.estado === "nao_aparece" ? (
-                    <button key={m} type="button" onClick={() => abrir(c.resposta)} className="flex items-center justify-between gap-3 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      {conteudo}
-                    </button>
-                  ) : (
-                    <span key={m} className="flex items-center justify-between gap-3">
-                      {conteudo}
-                    </span>
-                  )
-                })}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-    </section>
-  )
-}
-
 /** As fontes que as respostas usam: o site com o ícone, de quem é, a barra de contagem e a página mais citada. */
-function Fontes({ painel: p, className }: { painel: Painel; className?: string }) {
+function Fontes({ painel: p }: { painel: Painel }) {
   const lista = p.dominios.slice(0, 10)
   const mais = Math.max(0, ...lista.map((d) => d.respostas))
   return (
-    <Card className={cn("gap-0 pb-0", className)} role="region" aria-labelledby="fontes-citadas">
+    <Card className="gap-0 pb-0" role="region" aria-labelledby="fontes-citadas">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-5 pb-4">
         <h2 id="fontes-citadas" className={TIPO.tituloDoCartao}>
           Fontes que as IAs citam
@@ -753,135 +569,5 @@ function Fontes({ painel: p, className }: { painel: Painel; className?: string }
         </Table>
       )}
     </Card>
-  )
-}
-
-function Recomendacoes({ painel: p, className }: { painel: Painel; className?: string }) {
-  return (
-    <Card className={cn("gap-4 px-5", className)} role="region" aria-labelledby="recomendacoes">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="recomendacoes" className={TIPO.tituloDoCartao}>
-          Recomendações
-        </h2>
-        <span className="text-xs text-muted-foreground">{p.recomendacoes.origem === "ia" ? "pela IA, com esta coleta" : "pelas regras do monitor"}</span>
-      </div>
-      {p.recomendacoes.itens.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nada a recomendar nesta coleta.</p>
-      ) : (
-        <ol className="flex flex-col divide-y divide-border">
-          {p.recomendacoes.itens.map((r, i) => (
-            <li key={r.titulo} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 py-3 text-sm first:pt-0">
-              <span className="font-display text-base leading-5 font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
-              <span className="flex flex-col gap-1">
-                <span className="font-semibold">{r.titulo}</span>
-                <span className="text-[13px]/[18px] text-muted-foreground">{r.porque}</span>
-                <span className="text-ink-2">{r.acao}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-      <p className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-4 text-sm text-muted-foreground">
-        Para virar pauta de conteúdo:
-        <Link to="/agents/content-plan" className={cn("text-sm", LINK)}>
-          Abrir o Planejador de conteúdo
-        </Link>
-      </p>
-    </Card>
-  )
-}
-
-/** O texto da resposta, sem a marcação do markdown, com a marca da empresa destacada. */
-function TextoDaResposta({ texto, destaques }: { texto: string; destaques: string[] }) {
-  const limpo = texto
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/^#{1,6}\s*/gm, "")
-    .replace(/\*\*|__|`/g, "")
-  const termos = destaques.filter((d) => d.length >= 2).sort((a, b) => b.length - a.length)
-  const re = termos.length ? new RegExp(`(${termos.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi") : null
-  return (
-    <div className="flex max-w-prose flex-col gap-3 text-[15px]/6">
-      {limpo
-        .split(/\n{2,}/)
-        .filter((b) => b.trim())
-        .map((bloco, i) => (
-          <p key={i} className="whitespace-pre-line">
-            {re
-              ? bloco.split(re).map((parte, j) =>
-                  j % 2 === 1 ? (
-                    <mark key={j} className="rounded-[3px] bg-primary-subtle px-0.5 font-medium text-primary-hover">
-                      {parte}
-                    </mark>
-                  ) : (
-                    <Fragment key={j}>{parte}</Fragment>
-                  ),
-                )
-              : bloco}
-          </p>
-        ))}
-    </div>
-  )
-}
-
-function Resposta({ id, fechar, propria }: { id: string | null; fechar: () => void; propria: string | null }) {
-  const { dados: r, erro, carregando } = useRespostaDoGeo(id)
-  const daMarca = r?.mencoes.filter((m) => m.marca === propria).map((m) => m.nome) ?? []
-  return (
-    <Sheet open={!!id} onOpenChange={(v) => !v && fechar()}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-[35rem]">
-        <SheetHeader className="gap-2 border-b p-5 pr-12">
-          {r && (
-            <span className="flex items-center gap-2 text-[13px]/[18px] text-muted-foreground">
-              <Favicon dominio={SITE_DO_MOTOR[r.motor]} nome={NOME_DO_MOTOR[r.motor]} />
-              {[NOME_DO_MOTOR[r.motor], r.recebidaEm ? dataCurta(r.recebidaEm) : null, r.modelo].filter(Boolean).join(" · ")}
-            </span>
-          )}
-          <SheetTitle className="text-base font-semibold text-pretty">{r?.pergunta ?? "Resposta"}</SheetTitle>
-          <SheetDescription className={r ? "sr-only" : undefined}>{r ? `Resposta do ${NOME_DO_MOTOR[r.motor]}` : carregando ? "Carregando…" : ""}</SheetDescription>
-        </SheetHeader>
-        <div className="flex flex-col gap-6 p-5">
-          {erro && !r && <p className="text-sm text-bad">Não foi possível abrir a resposta.</p>}
-          {carregando && !r && <Skeleton className="h-40" />}
-          {r && (
-            <>
-              <section aria-label="Marcas citadas" className="flex flex-col gap-2">
-                <h3 className="text-[13px]/[18px] font-medium text-muted-foreground">Marcas citadas</h3>
-                {r.mencoes.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Nenhuma marca nesta resposta.</p>
-                ) : (
-                  <ul className="flex flex-wrap gap-1.5">
-                    {r.mencoes.map((m) => (
-                      <li key={m.nome} className={cn("rounded-[5.2px] px-2 py-0.5 text-xs", m.marca === propria ? "bg-primary-subtle font-medium text-primary-hover" : "bg-muted text-ink-2")}>
-                        {m.nome}
-                        {m.recomendada && <span className="ml-1 text-good">· recomendada</span>}
-                        {m.tom === "negativo" && <span className="ml-1 text-bad">· tom negativo</span>}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-              {r.texto ? <TextoDaResposta texto={r.texto} destaques={daMarca} /> : <p className="text-sm text-muted-foreground">A IA não respondeu a esta pergunta.</p>}
-              {r.citacoes.length > 0 && (
-                <section aria-label="Fontes" className="flex flex-col gap-2 border-t border-border pt-5">
-                  <h3 className="text-[13px]/[18px] font-medium text-muted-foreground">Fontes</h3>
-                  <ul className="flex flex-col gap-2 text-sm">
-                    {r.citacoes.map((c) => (
-                      <li key={c.url}>
-                        <a href={c.url} target="_blank" rel="noreferrer noopener" className="flex max-w-full items-center gap-2 hover:underline">
-                          <Favicon dominio={c.dominio} />
-                          <span className="truncate text-link">{c.titulo ?? c.dominio}</span>
-                          <span className="shrink-0 text-xs text-muted-foreground">{c.dominio}</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-            </>
-          )}
-        </div>
-      </SheetContent>
-    </Sheet>
   )
 }

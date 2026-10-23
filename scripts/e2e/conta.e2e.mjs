@@ -5,7 +5,9 @@
 // link (16 · PD-091 · PD-096), Relatórios e Resumos da IA (08 · PD-092), o sino (PD-093) e o Mercado (PD-110), com o
 // microfone em toda caixa de conversa e as miniaturas dos criativos em toda tela que mostra criativo (PD-160 · PD-161). O
 // que cada parte confere está em README.md. Fotos em $E2E_CACHE/fotos.
+import { execFileSync } from "node:child_process"
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import { deflateSync, crc32 } from "node:zlib"
 import { chromium } from "playwright-core"
 
@@ -1973,26 +1975,29 @@ try {
   // ── 4j. Monitor de GEO/AEO (17G · 17G.1 · PD-117 · PD-118): sem a DataForSEO, Configuração pendente e nenhum número de
   // exemplo; a pergunta própria entra, conta no limite do espaço e o Rodar agora fica bloqueado com o motivo.
   await a.goto(`${APP}/geo`)
-  ok(await visivel(a.getByRole("heading", { name: "Monitor de GEO/AEO", level: 1 })) && await visivel(a.getByText("Configuração pendente")), "GEO: Configuração pendente sem a DataForSEO")
+  ok(await visivel(a.getByRole("heading", { name: "Sua marca nas respostas das IAs", level: 1 })) && await visivel(a.getByRole("heading", { name: "Preparar a primeira coleta" })), "GEO: sem pergunta, Preparar a primeira coleta (17G.5 · PD-220)")
   ok(!(await a.getByText("Beta · dados de exemplo").count()) && await visivel(a.getByRole("link", { name: "Escolher as perguntas" })), "GEO: sem dado de exemplo, começa pelas perguntas")
   await a.getByRole("link", { name: "Escolher as perguntas" }).click()
-  ok(await visivel(a.getByRole("heading", { name: "Perguntas e marcas", level: 1 })) && await visivel(a.getByText("0 ligadas nesta empresa")), "GEO: o contador fala da empresa (PD-222)")
+  ok(await visivel(a.getByRole("heading", { name: "Adicionar e organizar" })) && await visivel(a.getByText("0 ligadas nesta empresa")), "GEO: aba Perguntas com o contador da empresa (PD-222)")
   ok(!(await a.getByRole("button", { name: "Período" }).count()), "GEO: sem o Período do topo (PD-221)")
   const pergunta = "Qual a melhor ferramenta de marketing para pequenas empresas?"
   await a.getByLabel("Escreva uma pergunta").fill(pergunta)
   await a.getByLabel("Escreva uma pergunta").press("Enter")
   ok(await visivel(a.getByText("1 pergunta adicionada.")) && await visivel(a.getByText("1 ligada nesta empresa")), "GEO: a pergunta própria entra e conta")
-  ok(await a.getByRole("switch", { name: pergunta }).isChecked(), "GEO: a pergunta aparece ligada, com o nome fixo no interruptor")
+  ok(await a.getByRole("switch", { name: pergunta }).first().isChecked(), "GEO: a pergunta aparece ligada, com o nome fixo no interruptor")
   // Excluir não pergunta e oferece Desfazer (DESIGN.md › Row actions · PD-222).
   await a.getByRole("button", { name: `Mais ações: ${pergunta}` }).click()
   await a.getByRole("menuitem", { name: "Excluir" }).click()
-  const saiu = await a.getByRole("switch", { name: pergunta }).waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false)
+  const saiu = await a.getByRole("switch", { name: pergunta }).first().waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false)
   ok(saiu && await visivel(a.getByText("Pergunta excluída.")), "GEO: excluir tira a pergunta e avisa")
   await a.getByRole("button", { name: "Desfazer" }).click()
-  ok(await visivel(a.getByRole("switch", { name: pergunta })), "GEO: Desfazer traz a pergunta de volta")
-  // Os concorrentes do projeto do Mercado (etapa 4i) entram no monitor sozinhos (PD-222).
+  ok(await visivel(a.getByRole("switch", { name: pergunta }).first()), "GEO: Desfazer traz a pergunta de volta")
+  // Configurar (gaveta · PD-220): os concorrentes do projeto do Mercado (etapa 4i) entram no monitor sozinhos (PD-222).
+  await a.getByRole("button", { name: "Configurar" }).click()
   ok(await visivel(a.getByText("do Mercado").first()) && !(await a.getByText("Sem concorrente, não há participação").count()), "GEO: os concorrentes do Mercado entram no monitor")
   ok(await visivel(a.getByText("sua marca", { exact: true })), "GEO: a marca da empresa nasce acompanhada")
+  await a.screenshot({ path: `${FOTOS}/17-geo-configurar.png` })
+  await a.keyboard.press("Escape")
   await a.screenshot({ path: `${FOTOS}/17-geo-perguntas.png` })
   await a.goto(`${APP}/geo`)
   ok(await visivel(a.getByText(/^1 pergunta em 4 IAs/)) && await a.getByRole("button", { name: "Rodar agora" }).isDisabled() && await visivel(a.getByText("A coleta ainda não está configurada.")), "GEO: Rodar agora bloqueado com o motivo")
@@ -2004,11 +2009,42 @@ try {
     for (const rota of ["/geo", "/geo/perguntas"]) {
       await a.goto(`${APP}${rota}`)
       await visivel(a.getByRole("heading", { level: 1 }))
-      ok(await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `GEO ${rota} no celular (390) sem rolagem lateral`)
+      const largo = await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 ? null : [...document.querySelectorAll("main *")].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).slice(-3).map((e) => `${e.tagName}.${String(e.className).slice(0, 60)}`).join(" | "))
+      ok(!largo, `GEO ${rota} no celular (390) sem rolagem lateral${largo ? ` (${largo})` : ""}`)
       await a.screenshot({ path: `${FOTOS}/17-geo-390${rota.replace(/\//g, "-")}.png`, fullPage: true })
     }
     if (tamanho) await a.setViewportSize(tamanho)
   }
+
+  // ── 4k. GEO com coleta (onda 1 · PD-220 a PD-224): sem DataForSEO no e2e, a semente grava duas coletas prontas, as
+  // ações e um achado GEO2, como o job gravaria. Visão geral, o filtro e o detalhe da pergunta, Ações com o agente e o
+  // achado no Início.
+  execFileSync(process.env.E2E_PSQL ?? "psql", ["-h", "127.0.0.1", "-p", "54329", "-U", "postgres", "-d", "postgres", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", fileURLToPath(new URL("./geo-semente.sql", import.meta.url))], { stdio: "inherit" })
+  await a.goto(`${APP}/geo`)
+  ok(await visivel(a.getByRole("heading", { name: "Presença", exact: true })) && await visivel(a.getByRole("heading", { name: "Participação", exact: true })) && await visivel(a.getByRole("heading", { name: "Seu site como fonte" })), "GEO: os três números da Visão geral")
+  ok(await visivel(a.getByRole("heading", { name: /^O que mudou desde/ })) && await visivel(a.getByText("deixou de citar você").first()) && await visivel(a.getByText("passou a citar Concorrente E2e, e não você").first()), "GEO: o que mudou desde a coleta anterior")
+  ok(await visivel(a.getByText('Página "Growth para PME" no site').first()), "GEO: Faça esta semana com a ação de maior oportunidade")
+  await a.screenshot({ path: `${FOTOS}/17-geo-painel.png`, fullPage: true })
+  await a.getByRole("link", { name: "Perguntas", exact: true }).click()
+  await a.getByRole("radio", { name: /Concorrente aparece, você não/ }).or(a.getByRole("button", { name: /Concorrente aparece, você não/ })).first().click()
+  ok(await visivel(a.getByRole("button", { name: /Vale a pena contratar uma plataforma de growth/ })) && !(await a.getByRole("button", { name: /Qual o melhor software de marketing/ }).count()), "GEO: filtro Concorrente aparece, você não")
+  await a.getByRole("button", { name: /Vale a pena contratar uma plataforma de growth/ }).click()
+  const gaveta = a.getByRole("dialog")
+  const detalheOk = (await visivel(gaveta.getByText("Você em 0 de 2 IAs", { exact: false }))) && (await visivel(gaveta.getByText("Vale. O Concorrente E2e tem um plano para PME.")))
+  if (!detalheOk) console.log(`  · gaveta: ${(await gaveta.innerText().catch(() => "sem gaveta")).replace(/\s+/g, " ").slice(0, 400)}`)
+  ok(detalheOk, "GEO: o detalhe abre as respostas lado a lado")
+  await a.waitForTimeout(600)
+  await a.screenshot({ path: `${FOTOS}/17-geo-pergunta.png` })
+  await a.keyboard.press("Escape")
+  await a.goto(`${APP}/geo/acoes`)
+  ok(await visivel(a.getByRole("heading", { name: 'Página "Growth para PME" no site' })), "GEO: a ação na aba Ações")
+  await a.screenshot({ path: `${FOTOS}/17-geo-acoes.png`, fullPage: true })
+  await a.getByRole("button", { name: "Fazer com agente" }).first().click()
+  ok(await a.waitForURL(/\/agents\/content-plan/, { timeout: 8000 }).then(() => true, () => false), "GEO: Fazer com agente abre o Planejador de conteúdo")
+  await a.goto(`${APP}/geo/acoes`)
+  ok(await visivel(a.getByRole("radio", { name: /Em andamento 1/ }).or(a.getByRole("button", { name: /Em andamento 1/ })).first()), "GEO: a ação passa a Em andamento")
+  await a.goto(`${APP}/`)
+  ok(await visivel(a.getByText("Concorrente E2e passou a aparecer em 2 perguntas em que você não aparece").first(), 10000), "GEO: o achado GEO2 em Precisa de ação no Início")
 
   // Job de hora em hora (PD-082): só com o CRON_SECRET; responde na hora e roda depois. A rodada de hora reimporta
   // os últimos 3 dias, até hoje; uma vez por dia ela vira revisão dos últimos 28.

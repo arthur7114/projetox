@@ -36,6 +36,27 @@ export type Rodada = {
 export type Taxa = { valor: number | null; base: number }
 export type EstadoNaPergunta = "aparece" | "nao_aparece" | "sem_resposta" | "erro" | "coletando"
 export type Recomendacao = { titulo: string; porque: string; acao: string }
+/** Uma mudança por pergunta e IA entre a coleta e a anterior (PD-220). */
+export type Mudanca = { tipo: "entrou" | "saiu" | "concorrente_entrou"; pergunta: string | null; texto: string; motor: Motor; marca?: { id: string; nome: string } }
+
+export type EstadoDaAcao = "a_fazer" | "andamento" | "feita" | "descartada"
+/** O que fazer para aparecer mais (PD-224), com estado; a coleta que fecha propõe, a pessoa decide. */
+export type Acao = {
+  id: string
+  rodada: string | null
+  grupo: "conteudo" | "fontes" | "tecnico" | "fato"
+  oportunidade: "alta" | "media" | "baixa"
+  titulo: string
+  porque: string
+  acao: string
+  perguntas: string[]
+  dominio: string | null
+  origem: "ia" | "regra"
+  estado: EstadoDaAcao
+  criadaEm: string
+  mudadaEm: string | null
+  mudadaPor: string | null
+}
 
 export type Painel = {
   rodada: { id: string; em: string; estado: "coletando" | "analisando" | "pronta" }
@@ -47,9 +68,16 @@ export type Painel = {
   porMotor: { motor: Motor; presenca: Taxa; anterior: number | null; semIa: number }[]
   evolucao: { rodada: string; em: string; todas: number | null; porMotor: Partial<Record<Motor, number | null>> }[]
   marcas: { id: string | null; nome: string; tipo: "propria" | "concorrente" | "outra"; presenca: number; participacao: number | null; recomendada: number; respostas: number }[]
-  perguntas: { id: string | null; texto: string; tema: string | null; motores: Partial<Record<Motor, { estado: EstadoNaPergunta; resposta: string; quem: string[] }>> }[]
+  perguntas: {
+    id: string | null
+    texto: string
+    tema: string | null
+    motores: Partial<Record<Motor, { estado: EstadoNaPergunta; resposta: string; quem: string[] }>>
+    historico: { rodada: string; em: string; aparece: number; de: number }[]
+  }[]
   dominios: { dominio: string; respostas: number; marca: { id: string; nome: string; tipo: "propria" | "concorrente" } | null; paginas: { url: string; titulo: string | null; respostas: number }[] }[]
   recomendacoes: { itens: Recomendacao[]; origem: "ia" | "regra" }
+  mudancas: Mudanca[]
 }
 
 export type MonitorDeGeo = {
@@ -71,6 +99,7 @@ export type MonitorDeGeo = {
   perguntas: Pergunta[]
   rodadas: Rodada[]
   painel: Painel | null
+  acoes: Acao[]
 }
 
 export type RespostaAberta = {
@@ -88,7 +117,9 @@ export type RespostaAberta = {
 
 export type TemaSugerido = { nome: string; perguntas: string[] }
 
-export const useMonitorDeGeo = (empresa: string) => useApi<MonitorDeGeo>(`/api/empresas/${empresa}/geo`)
+/** Com `rodada`, o painel é o da coleta escolhida no seletor, comparada com a anterior a ela. */
+export const useMonitorDeGeo = (empresa: string, rodada?: string | null) =>
+  useApi<MonitorDeGeo>(`/api/empresas/${empresa}/geo${rodada ? `?rodada=${encodeURIComponent(rodada)}` : ""}`)
 export const useRespostaDoGeo = (id: string | null) => useApi<RespostaAberta>(id ? `/api/geo/respostas/${id}` : null)
 
 export const sugerirPerguntas = (empresa: string, tema?: string) =>
@@ -118,6 +149,31 @@ export async function voltarPerguntas(empresa: string, itens: { texto: string; t
 }
 export const configurarMonitor = (empresa: string, ativo: boolean, motores: Motor[]) =>
   chamarApi(`/api/empresas/${empresa}/geo/monitor`, { method: "PUT", corpo: { ativo, motores } })
+export const mudarAcao = (id: string, estado: EstadoDaAcao) => chamarApi(`/api/geo/acoes/${id}`, { method: "PATCH", corpo: { estado } })
+
+export const NOME_DO_GRUPO: Record<Acao["grupo"], string> = { conteudo: "Conteúdo do site", fontes: "Fontes de terceiros", tecnico: "Técnico", fato: "Fato errado" }
+export const NOME_DA_OPORTUNIDADE: Record<Acao["oportunidade"], string> = { alta: "alta", media: "média", baixa: "baixa" }
+
+/**
+ * O pedido que "Fazer com agente" leva ao agente (o Planejador de conteúdo): a ação, o porquê e, de cada pergunta ligada,
+ * quem as IAs citam no lugar da marca e as fontes que elas usam. O agente recebe isso como a primeira mensagem.
+ */
+export function pedidoDaAcao(a: Acao, painel: Painel | null, marca: string | null): string {
+  const linhas = [`Quero fazer esta ação do Monitor de GEO/AEO para aparecer mais nas respostas das IAs${marca ? ` (a marca é ${marca})` : ""}.`, "", `Ação: ${a.titulo}`, `Porque: ${a.porque}`, `O que fazer: ${a.acao}`]
+  const perguntas = painel?.perguntas.filter((q) => q.id && a.perguntas.includes(q.id)) ?? []
+  if (perguntas.length) {
+    linhas.push("", "Perguntas que os clientes fazem às IAs:")
+    for (const q of perguntas) {
+      const quem = [...new Set(Object.values(q.motores).flatMap((m) => m?.quem ?? []))].slice(0, 5)
+      linhas.push(`- "${q.texto}"${quem.length ? `: as IAs citam ${quem.join(", ")}` : ""}`)
+    }
+  }
+  const fontes = a.dominio ? [a.dominio] : (painel?.dominios.filter((d) => d.marca?.tipo !== "propria").slice(0, 5).map((d) => d.dominio) ?? [])
+  if (fontes.length) linhas.push("", `Sites que as IAs citam: ${fontes.join(", ")}.`)
+  linhas.push("", "Escreva o plano e o primeiro rascunho do conteúdo.")
+  return linhas.join("\n")
+}
+
 export const rodarAgora = (empresa: string) => chamarApi<{ rodada: string }>(`/api/empresas/${empresa}/geo/rodar`, { method: "POST" })
 
 /** O texto de cada erro da API nesta área (a API devolve o código). */

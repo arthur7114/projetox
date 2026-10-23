@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
-import { agenteDoAchado, criterioDoAchado, dadoDoAchado, desde, destinoDoAchado, nomeDaRegra, ROTULO_DA_SEVERIDADE, ROTULO_DO_GRUPO } from "@/features/intelligence/achado-texto"
+import { agenteDoAchado, criterioDoAchado, dadoDoAchado, desde, destinoDoAchado, ehDoGeo, nomeDaRegra, ROTULO_DA_SEVERIDADE, ROTULO_DO_GRUPO } from "@/features/intelligence/achado-texto"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import { triarAchado, useAchadosReais, useMidia, type Achado } from "@/lib/conta/dados"
 import { formatar, metricas, type IdDaMetrica } from "@/lib/conta/metricas"
@@ -120,7 +120,7 @@ function Detalhe({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao 
           {a.titulo}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {ROTULO_DA_SEVERIDADE[a.severidade]}, {ROTULO_DO_GRUPO[a.grupo].toLowerCase()} · {a.entidade}, Meta Ads, {desde(a)}
+          {ROTULO_DA_SEVERIDADE[a.severidade]}, {ROTULO_DO_GRUPO[a.grupo].toLowerCase()} · {ehDoGeo(a) ? "Monitor de GEO/AEO" : `${a.entidade}, Meta Ads`}, {desde(a)}
         </p>
         <p className="text-sm">
           <span className="font-medium">{ESTADO[a.estado]}</span>
@@ -270,7 +270,7 @@ function Deteccao({ a, empresa, moeda }: { a: Achado; empresa: EmpresaReal; moed
           </div>
           <div className="flex flex-col">
             <dt className="text-xs text-muted-foreground">Fonte e conta</dt>
-            <dd>Meta Ads, {a.entidade}</dd>
+            <dd>{ehDoGeo(a) ? "Monitor de GEO/AEO, respostas do ChatGPT, do Gemini e do Google" : `Meta Ads, ${a.entidade}`}</dd>
           </div>
           {typeof e.atual === "number" && (
             <div className="flex flex-col">
