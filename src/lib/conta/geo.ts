@@ -65,7 +65,7 @@ export type Painel = {
   participacao: Taxa & { anterior: number | null }
   fontes: { dominios: number; respostasComVoce: number; respostasComFonte: number }
   respostas: { validas: number; semIa: number; total: number }
-  porMotor: { motor: Motor; presenca: Taxa; anterior: number | null; semIa: number }[]
+  porMotor: { motor: Motor; presenca: Taxa; anterior: number | null; semIa: number; falhas: number }[]
   evolucao: { rodada: string; em: string; todas: number | null; porMotor: Partial<Record<Motor, number | null>> }[]
   marcas: { id: string | null; nome: string; tipo: "propria" | "concorrente" | "outra"; presenca: number; participacao: number | null; recomendada: number; respostas: number }[]
   perguntas: {
@@ -111,7 +111,7 @@ export type RespostaAberta = {
   texto: string | null
   modelo: string | null
   recebidaEm: string | null
-  mencoes: { marca: string | null; nome: string; recomendada: boolean; tom: "positivo" | "neutro" | "negativo"; trecho: string | null }[]
+  mencoes: { marca: string | null; nome: string; recomendada: boolean; tom: "positivo" | "neutro" | "negativo"; trecho: string | null; tipo?: "marca" | "canal" }[]
   citacoes: { url: string; dominio: string; titulo: string | null; marca: string | null }[]
 }
 
@@ -150,6 +150,11 @@ export async function voltarPerguntas(empresa: string, itens: { texto: string; t
 export const configurarMonitor = (empresa: string, ativo: boolean, motores: Motor[]) =>
   chamarApi(`/api/empresas/${empresa}/geo/monitor`, { method: "PUT", corpo: { ativo, motores } })
 export const mudarAcao = (id: string, estado: EstadoDaAcao) => chamarApi(`/api/geo/acoes/${id}`, { method: "PATCH", corpo: { estado } })
+
+const PESO = { alta: 0, media: 1, baixa: 2 } as const
+/** A ordem de "Faça esta semana" e da aba Ações: em andamento, depois a oportunidade, e a da IA (mais específica) antes da regra. */
+export const emOrdemDeAcao = (acoes: Acao[]) =>
+  [...acoes].sort((a, b) => Number(b.estado === "andamento") - Number(a.estado === "andamento") || PESO[a.oportunidade] - PESO[b.oportunidade] || Number(b.origem === "ia") - Number(a.origem === "ia"))
 
 export const NOME_DO_GRUPO: Record<Acao["grupo"], string> = { conteudo: "Conteúdo do site", fontes: "Fontes de terceiros", tecnico: "Técnico", fato: "Fato errado" }
 export const NOME_DA_OPORTUNIDADE: Record<Acao["oportunidade"], string> = { alta: "alta", media: "média", baixa: "baixa" }

@@ -1,4 +1,5 @@
 import { MOTORES, type Motor } from "./motores.js"
+import { eCanal } from "./extrator.js"
 
 // As métricas do Monitor de GEO/AEO (PD-121), calculadas das respostas guardadas (`geo_resultados`). Sem posição média
 // ("não existe posição", reunião de 19/10): a menção não guarda a ordem. As definições seguem as do mercado (Peec):
@@ -15,7 +16,11 @@ import { MOTORES, type Motor } from "./motores.js"
 //
 // A resposta "sem_resposta" (o Google não mostrou IA para a pergunta) não entra no denominador: a tela diz quantas foram.
 
-export type MencaoGuardada = { marca: string | null; nome: string; recomendada: boolean; tom: "positivo" | "neutro" | "negativo" }
+export type MencaoGuardada = { marca: string | null; nome: string; recomendada: boolean; tom: "positivo" | "neutro" | "negativo"; tipo?: "marca" | "canal" }
+
+/** Canal (WhatsApp, Instagram, ChatGPT…) não disputa o cliente: fica fora de "quem aparece" e de "no seu lugar" (PD-228).
+ * A lista de canais conhecidos vale também para a extração antiga, sem o tipo. A marca acompanhada nunca é canal. */
+export const eConcorrencia = (m: MencaoGuardada) => !!m.marca || (m.tipo !== "canal" && !eCanal(m.nome))
 export type CitacaoGuardada = { url: string; dominio: string; titulo: string | null; marca: string | null }
 export type RespostaGuardada = {
   id: string
@@ -53,7 +58,8 @@ export type Painel = {
   participacao: Taxa & { anterior: number | null }
   fontes: { dominios: number; respostasComVoce: number; respostasComFonte: number }
   respostas: { validas: number; semIa: number; total: number }
-  porMotor: { motor: Motor; presenca: Taxa; anterior: number | null; semIa: number }[]
+  /** `falhas`: respostas que a fonte não trouxe (erro na coleta), diferente de `semIa` (o Google não mostrou IA). */
+  porMotor: { motor: Motor; presenca: Taxa; anterior: number | null; semIa: number; falhas: number }[]
   evolucao: { rodada: string; em: string; todas: number | null; porMotor: Partial<Record<Motor, number | null>> }[]
   marcas: { id: string | null; nome: string; tipo: "propria" | "concorrente" | "outra"; presenca: number; participacao: number | null; recomendada: number; respostas: number }[]
   perguntas: {
@@ -184,6 +190,7 @@ export function montarPainel(rodadas: RodadaGuardada[], marcas: MarcaDoMonitor[]
       presenca: presencaDe(doMotor, idPropria),
       anterior: anterior ? presencaDe(anterior.respostas.filter((r) => r.motor === motor), idPropria).valor : null,
       semIa: doMotor.filter((r) => r.estado === "sem_resposta").length,
+      falhas: doMotor.filter((r) => r.estado === "erro").length,
     }
   })
 
@@ -198,7 +205,7 @@ export function montarPainel(rodadas: RodadaGuardada[], marcas: MarcaDoMonitor[]
   const contagem = new Map<string, { id: string | null; nome: string; respostas: number; recomendada: number }>()
   for (const r of validas) {
     const vistas = new Set<string>()
-    for (const m of r.mencoes) {
+    for (const m of r.mencoes.filter(eConcorrencia)) {
       const chave = m.marca ?? `nome:${m.nome.toLowerCase()}`
       if (vistas.has(chave)) continue
       vistas.add(chave)
@@ -222,7 +229,8 @@ export function montarPainel(rodadas: RodadaGuardada[], marcas: MarcaDoMonitor[]
       respostas: c.respostas,
     }))
     .sort((a, b) => (a.tipo === "propria" ? -1 : b.tipo === "propria" ? 1 : b.respostas - a.respostas))
-    .slice(0, 10)
+    // As acompanhadas ficam sempre (mesmo com 0): a participação e "quem aparece" dependem delas; das outras, as 8 mais citadas.
+    .filter((m, _i, todas) => m.tipo !== "outra" || todas.filter((x) => x.tipo === "outra").indexOf(m) < 8)
 
   // O histórico de cada pergunta nas coletas até a escolhida (a chave é o id, ou o texto da pergunta excluída).
   const historicoDe = (chave: string) =>
@@ -242,7 +250,7 @@ export function montarPainel(rodadas: RodadaGuardada[], marcas: MarcaDoMonitor[]
       : r.estado === "sem_resposta" ? "sem_resposta"
       : r.estado === "erro" ? "erro"
       : "coletando"
-    const quem = [...new Set(r.mencoes.filter((m) => m.marca !== idPropria).map((m) => (m.marca ? (marcaPorId.get(m.marca)?.nome ?? m.nome) : m.nome)))].slice(0, 6)
+    const quem = [...new Set(r.mencoes.filter((m) => m.marca !== idPropria && eConcorrencia(m)).map((m) => (m.marca ? (marcaPorId.get(m.marca)?.nome ?? m.nome) : m.nome)))].slice(0, 6)
     linha.motores[r.motor] = { estado, resposta: r.id, quem }
     if (r.pergunta && temaAtual.has(r.pergunta) && !linha.tema) linha.tema = r.tema
     porPergunta.set(chave, linha)

@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Ambiente } from "../server/ambiente.js"
 import { ErroDaDataForSeo, type DataForSeo } from "../server/dataforseo/cliente.js"
 import { enviar, type Pronto } from "../server/geo/coleta.js"
+import { eCanal } from "../server/geo/extrator.js"
 import { achadosDoGeo, acoesDaRegra, chaveDoTitulo, montarPainel, type MarcaDoMonitor, type RespostaGuardada, type RodadaGuardada } from "../server/geo/metricas.js"
 
 let falhas = 0
@@ -117,6 +118,28 @@ function cenario(o: { parada: boolean; codigo: number | null; parouNova?: boolea
   confere(acoes.some((a) => a.chave === "pergunta:q2" && a.oportunidade === "alta") && acoes.some((a) => a.chave === "fonte:rival.com.br"), "ações: responder q2 (alta) e estar em rival.com.br")
   confere(JSON.stringify(acoesDaRegra(p, marcas[0]).map((a) => a.chave)) === JSON.stringify(acoes.map((a) => a.chave)), "ações: a chave é estável")
   confere(chaveDoTitulo("Página comparativa: Você × Rival!") === "ia:pagina comparativa voce rival", "chave da IA sem acento nem pontuação")
+
+  // Muitas marcas de fora citadas e os concorrentes acompanhados com 0: eles continuam na lista (a participação depende deles).
+  const muitas = rodada("r3", "2026-10-26", Array.from({ length: 12 }, (_, i) => ({ ...resp("r3", 1, "chatgpt", []), id: `r3-${i}`, mencoes: Array.from({ length: 12 }, (_, k) => ({ marca: null, nome: `Marca ${k}`, recomendada: false, tom: "neutro" as const })) })))
+  const pm = montarPainel([muitas], marcas, perguntas)!
+  confere(pm.marcas.some((x) => x.id === "rival") && pm.marcas.filter((x) => x.tipo === "outra").length === 8, "o concorrente com 0 continua; das outras, as 8 mais citadas")
+
+  // Canais (PD-228): pelo tipo gravado ou pela lista de conhecidos (extração antiga), fora de "quem aparece" e das outras.
+  confere(eCanal("WhatsApp") && eCanal("Instagram Direct") && eCanal("Google Meu Negócio") && eCanal("chatgpt") && !eCanal("HubSpot") && !eCanal("Microsoft Copilot Studio") && !eCanal("ChatGPT Enterprise"),
+    "canal: a lista acha WhatsApp, Instagram Direct, Google Meu Negócio e ChatGPT; não HubSpot nem a plataforma vendida")
+  const comCanais = rodada("r4", "2026-10-27", Array.from({ length: 3 }, (_, i) => ({
+    ...resp("r4", 1, "chatgpt", []),
+    id: `r4-${i}`,
+    mencoes: [
+      { marca: null, nome: "WhatsApp", recomendada: true, tom: "neutro" as const },
+      { marca: null, nome: "Canal Novo", recomendada: false, tom: "neutro" as const, tipo: "canal" as const },
+      { marca: null, nome: "HubSpot", recomendada: true, tom: "positivo" as const, tipo: "marca" as const },
+    ],
+  })))
+  const pc = montarPainel([comCanais], marcas, perguntas)!
+  const outras = pc.marcas.filter((x) => x.tipo === "outra").map((x) => x.nome)
+  const quemNaQ1 = Object.values(pc.perguntas[0]?.motores ?? {}).flatMap((m) => m?.quem ?? [])
+  confere(outras.join() === "HubSpot" && quemNaQ1.join() === "HubSpot", "canal: WhatsApp e o canal gravado saem das marcas e de quem aparece")
 }
 
 if (falhas) {

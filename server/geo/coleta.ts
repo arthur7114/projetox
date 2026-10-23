@@ -11,7 +11,7 @@ import { cacheDaIa } from "../ia/configuracao.js"
 import { escrever } from "../ia/leituras.js"
 import { custoEmUsd, registrarUso, type Funcionalidade, type IaPronta } from "../ia/modelo.js"
 import { VOZ } from "../ia/textos.js"
-import { extrair, type MarcaAcompanhada } from "./extrator.js"
+import { extrair, type MarcaAcompanhada, type Negocio } from "./extrator.js"
 import { achadosDoGeo, acoesDaRegra, chaveDoTitulo, montarPainel, type AcaoNova, type MarcaDoMonitor, type Painel, type PerguntaDoMonitor, type RodadaGuardada } from "./metricas.js"
 import { DEFINICAO, tarefaDe, type Motor } from "./motores.js"
 
@@ -188,7 +188,16 @@ export async function aoRetornar(ambiente: Ambiente, p: Pronto, resposta: string
   if (r === "gravada") await extrairRecebidas(ambiente, p.job, prazo, 3)
 }
 
-type ParaExtrair = { resposta: string; empresa: string; rodada: string; motor: Motor; pergunta: string; texto: string; marcas: MarcaAcompanhada[] }
+type ParaExtrair = {
+  resposta: string
+  empresa: string
+  rodada: string
+  motor: Motor
+  pergunta: string
+  texto: string
+  marcas: MarcaAcompanhada[]
+  negocio: Negocio | null
+}
 
 /** Extrai as recebidas até o prazo. Devolve quantas. */
 export async function extrairRecebidas(ambiente: Ambiente, job: SupabaseClient, prazo: number, limite = 40): Promise<number> {
@@ -206,9 +215,9 @@ export async function extrairRecebidas(ambiente: Ambiente, job: SupabaseClient, 
       if (Date.now() > prazo - 30_000) return
       try {
         const ia = await iaDe(x.empresa).catch(() => null)
-        const e = await extrair(ia, { pergunta: x.pergunta, texto: x.texto, marcas: x.marcas }).catch((erro) => {
+        const e = await extrair(ia, { pergunta: x.pergunta, texto: x.texto, marcas: x.marcas , negocio: x.negocio }).catch((erro) => {
           console.error("geo: ia da extração", erro)
-          return extrair(null, { pergunta: x.pergunta, texto: x.texto, marcas: x.marcas })
+          return extrair(null, { pergunta: x.pergunta, texto: x.texto, marcas: x.marcas , negocio: x.negocio })
         })
         const { error: e2 } = await job.rpc("geo_gravar_extracao", { p_resposta: x.resposta, p_extrator: e.extrator, p_mencoes: e.mencoes, p_custo_ia: Number(e.custoUsd.toFixed(6)) })
         if (e2) console.error("geo: gravar extração", e2.message)
@@ -318,8 +327,11 @@ type ContextoDoJob = { empresa: { nome: string; segmento: string | null }; rodad
 /** As ações (as da IA primeiro, completadas pelas da regra sem repetir a chave) e os achados da coleta que fecha. */
 async function gravarAcoesEAchados(job: SupabaseClient, rodada: string, empresa: string, c: ContextoDoJob, painel: Painel, daIa: AcaoNova[]) {
   const propria = c.marcas.find((m) => m.tipo === "propria")
+  // A regra completa a IA sem repetir: nem a mesma chave, nem uma pergunta que uma ação da IA já resolve.
   const vistas = new Set(daIa.map((a) => a.chave))
-  const acoes = [...daIa, ...acoesDaRegra(painel, propria).filter((a) => !vistas.has(a.chave))].slice(0, 8)
+  const cobertas = new Set(daIa.flatMap((a) => a.perguntas))
+  const daRegra = acoesDaRegra(painel, propria).filter((a) => !vistas.has(a.chave) && !a.perguntas.some((q) => cobertas.has(q)))
+  const acoes = [...daIa, ...daRegra].slice(0, 8)
   const { error: e1 } = await job.rpc("geo_gravar_acoes", { p_rodada: rodada, p_acoes: acoes })
   if (e1) console.error("geo: ações", e1.message)
   const fechadas = c.rodadas.filter((r) => r.estado !== "coletando")

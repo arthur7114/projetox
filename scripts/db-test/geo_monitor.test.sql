@@ -195,13 +195,21 @@ begin
   v := public.geo_respostas_para_extrair(10);
   perform teste.igual(jsonb_array_length(v), 1, 'só a recebida vai para a extração');
   perform teste.igual(jsonb_array_length(v -> 0 -> 'marcas'), 2, 'com as marcas acompanhadas');
+  perform teste.igual(v -> 0 -> 'negocio' ->> 'nome', (select nome from public.empresas where id = teste.valor('norte')::uuid),
+    'com a empresa, para separar concorrente de canal');
 
   perform public.geo_gravar_extracao(v_chat, 'geo-1', jsonb_build_array(
     jsonb_build_object('marca', v_propria, 'nome', 'Norte', 'recomendada', true, 'tom', 'positivo', 'trecho', 'A Norte e a Rival'),
     jsonb_build_object('marca', (select id from public.geo_marcas where empresa_id <> teste.valor('norte')::uuid limit 1), 'nome', 'De fora'),
-    jsonb_build_object('nome', 'Loja Sem Nome', 'tom', 'bravo')), 0.0004);
-  perform teste.igual((select count(*) from public.geo_mencoes where resposta_id = v_chat)::int, 3, 'três menções');
-  perform teste.igual((select count(*) from public.geo_mencoes where resposta_id = v_chat and marca_id is null)::int, 2,
+    jsonb_build_object('nome', 'Loja Sem Nome', 'tom', 'bravo'),
+    jsonb_build_object('nome', 'WhatsApp', 'tipo', 'canal'),
+    jsonb_build_object('marca', v_propria, 'nome', 'Norte de novo', 'tipo', 'canal')), 0.0004);
+  perform teste.igual((select count(*) from public.geo_mencoes where resposta_id = v_chat)::int, 5, 'cinco menções');
+  perform teste.igual((select tipo from public.geo_mencoes where resposta_id = v_chat and nome = 'WhatsApp'), 'canal', 'o canal fica guardado como canal');
+  perform teste.igual((select count(*) from public.geo_mencoes where resposta_id = v_chat and marca_id = v_propria and tipo = 'canal')::int, 0,
+    'a marca acompanhada nunca é canal');
+  perform teste.igual((select tipo from public.geo_mencoes where resposta_id = v_chat and nome = 'Loja Sem Nome'), 'marca', 'sem tipo: marca');
+  perform teste.igual((select count(*) from public.geo_mencoes where resposta_id = v_chat and marca_id is null)::int, 3,
     'marca de outra empresa não liga; a descoberta fica sem marca');
   perform teste.igual((select tom from public.geo_mencoes where resposta_id = v_chat and nome = 'Loja Sem Nome'), 'neutro', 'tom inválido vira neutro');
   perform teste.igual((select estado from public.geo_rodadas where id = v_rodada), 'coletando', 'ainda há resposta na fila');

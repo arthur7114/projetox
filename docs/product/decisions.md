@@ -5969,6 +5969,38 @@ contrato 17G.1 · `server/geo/sugestoes.ts` · `server/geo/coleta.ts` · migrati
 
 ---
 
+## PD-228 — Canais separados das marcas no GEO
+
+Status: Accepted
+Date: 2026-10-23
+
+Decision:
+```
+marca        quem disputa o cliente com a empresa (o mesmo tipo de oferta); entra em "As IAs também citam",
+             em "No seu lugar", na participação e nas ações
+canal        o meio que a resposta cita: rede social, app de mensagem, buscador, assistente de IA de uso geral,
+             suíte de escritório, veículo de imprensa, o sistema em que a solução se conecta (WhatsApp, Instagram,
+             YouTube, Google, ChatGPT, Excel); fica guardado e aparece só na resposta aberta, numa linha "Também
+             citados, sem concorrer"
+quem decide  1. marca acompanhada nunca é canal · 2. a lista de canais conhecidos no código vale mais que a IA e
+             também filtra a extração antiga · 3. o que a resposta recomenda como opção é concorrente · 4. o resto,
+             a IA da extração, com o nome, o segmento e a descrição da empresa; na dúvida, concorrente
+reprocessar  extrator "geo-2026-10-23b": as coletas antigas são lidas de novo do texto guardado, sem pagar a DataForSEO
+```
+
+Why:
+Decidida por Claude, com o pedido do Arthur de 23/10. Na Escale Biz (CRM e agentes de IA para vendas) as IAs citam
+WhatsApp, Instagram, YouTube e ChatGPT como meio, e eles tomavam o lugar dos concorrentes de verdade (HubSpot,
+Salesforce) na Visão geral e nas perguntas. A primeira versão ("geo-2026-10-23") deixou a IA decidir sozinha e ela
+chamou de canal todo software citado, até os que a própria resposta recomendava (HubSpot, Zapier, Copilot Studio):
+esconder concorrente é pior que mostrar um canal, daí a regra 3 e o "na dúvida, concorrente".
+
+Impacts:
+`server/geo/extrator.ts` · `server/geo/metricas.ts` · `server/geo/coleta.ts` · `src/features/geo/resposta.tsx` ·
+migration `20261023100000_geo_canais.sql` · contrato 17G.2
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
