@@ -132,6 +132,8 @@ export function rotasDasMetas(app: AppDaApi, mastra: Mastra, ambiente: Ambiente)
     const moeda = ctx.conta?.moeda ?? "BRL"
     const linhas = ((dias.data ?? []) as (LinhaDoBanco & { dia: string })[]).map((l) => ({ dia: l.dia, s: somas(l) }))
     const doMes = somar(linhas.filter((l) => l.dia >= mes).map((l) => l.s))
+    // O ritmo pelos dias fechados (L-008): o dia de hoje chega parcial.
+    const doMesFechado = somar(linhas.filter((l) => l.dia >= mes && l.dia < hoje).map((l) => l.s))
     const doPassado = somar(linhas.filter((l) => l.dia < mes).map((l) => l.s))
     const metas = new Map(((dm.data as { metas?: { metrica: string; alvo: number }[] } | null)?.metas ?? []).map((m) => [m.metrica, Number(m.alvo)]))
     const temPassado = doPassado.investimento > 0 || doPassado.impressoes > 0
@@ -147,8 +149,9 @@ export function rotasDasMetas(app: AppDaApi, mastra: Mastra, ambiente: Ambiente)
         const d = defs[id]
         const p = valorDe(id, doPassado)
         const agora = valorDe(id, doMes)
-        // Cumulativa (orçamento, resultado): o que já foi feito esticado para o mês, no ritmo de até ontem.
-        const ritmo = d.cumulativa && agora !== null && agora > 0 && fracao > 0 ? agora / fracao : null
+        const fechado = valorDe(id, doMesFechado)
+        // Cumulativa (orçamento, resultado): o que já foi feito até ontem esticado para o mês.
+        const ritmo = d.cumulativa && fechado !== null && fechado > 0 && fracao > 0 ? fechado / fracao : null
         // A sugestão pelo histórico (PD-071), a mesma da tela: o mês passado com 5% de melhora; o orçamento igual. Na
         // cumulativa, nunca abaixo do ritmo do mês (PD-206): a meta não pede menos do que já está vindo.
         const base = !temPassado || p === null || p <= 0 ? null : id === "spend" ? Math.round(p) : Math.round((d.maiorMelhor ? p * 1.05 : p * 0.95) * 100) / 100

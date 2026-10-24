@@ -203,10 +203,11 @@ export function valorDe(m: Metrica, s: Somas): number | null {
       return s.resultado
     case "custo":
       return s.resultado > 0 ? s.investimento / s.resultado : null
+    // Venda sem valor de compra (o pixel não manda o valor) não é ROAS zero: é receita que a conta não mede (L-003).
     case "receita":
-      return s.valor
+      return s.resultado > 0 && s.valor === 0 ? null : s.valor
     case "roas":
-      return s.investimento > 0 ? s.valor / s.investimento : null
+      return s.investimento > 0 && !(s.resultado > 0 && s.valor === 0) ? s.valor / s.investimento : null
     case "ctr":
       return s.impressoes > 0 ? (s.cliques / s.impressoes) * 100 : null
     case "cpm":

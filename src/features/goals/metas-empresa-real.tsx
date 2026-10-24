@@ -31,7 +31,7 @@ import {
   type MetaPorRecorte,
 } from "@/lib/conta/metricas-da-empresa"
 import { useIa } from "@/lib/conta/ia"
-import { decorridoDoMes, formatar, lerMeta, metricas, metricasComMeta, REGRAS, somar, valorDe, type DefinicaoDaMetrica } from "@/lib/conta/metricas"
+import { decorridoDoMes, fechadosDoMes, formatar, lerMeta, metricas, metricasComMeta, REGRAS, somar, valorDe, type DefinicaoDaMetrica } from "@/lib/conta/metricas"
 import { hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { cn } from "@/lib/utils"
@@ -220,11 +220,17 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
   const doPassado = somar((midia?.dias ?? []).filter((d) => d.dia < mes.mes))
   // Sem dado da fonte, nada de "R$ 0": o atual fica vazio e a meta, sem leitura.
   const atualDe = (id: IdDaMeta) => (comDado ? valorDe(id, doMes) : null)
+  // O ritmo e a projeção pelos dias fechados, até ontem (L-008), como no Início e na detecção.
+  const fechados = fechadosDoMes()
+  const doMesFechado = somar((midia?.dias ?? []).filter((d) => d.dia >= mes.mes && d.dia < fechados.hoje))
+  const fechadoDe = (id: IdDaMeta) => ({ atual: comDado ? valorDe(id, doMesFechado) : null, fracao: fechados.fracao })
   const projecaoDe = (id: IdDaMeta) => {
     const a = atualDe(id)
-    return defs[id].cumulativa && a !== null && mes.fracao > 0 ? a / mes.fracao : null
+    const f = fechadoDe(id)
+    if (!defs[id].cumulativa || a === null) return null
+    return f.fracao > 0 && f.atual !== null ? f.atual / f.fracao : mes.fracao > 0 ? a / mes.fracao : null
   }
-  const leituras = lista.map((m) => ({ m, def: defs[m.metrica], atual: atualDe(m.metrica), leitura: lerMeta(defs[m.metrica], m.alvo, atualDe(m.metrica), mes.fracao, moeda) }))
+  const leituras = lista.map((m) => ({ m, def: defs[m.metrica], atual: atualDe(m.metrica), leitura: lerMeta(defs[m.metrica], m.alvo, atualDe(m.metrica), mes.fracao, moeda, fechadoDe(m.metrica)) }))
   const noAlvo = leituras.filter((l) => l.leitura?.status === "on-track").length
   const desligadas = new Set(metas?.regrasDesligadas ?? [])
 

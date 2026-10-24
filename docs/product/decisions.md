@@ -6001,6 +6001,29 @@ migration `20261023100000_geo_canais.sql` · contrato 17G.2
 
 ---
 
+## PD-229 — Receita que a conta não mede e o perfil que muda valem na hora
+
+Status: Accepted
+Date: 2026-10-24
+
+Decision:
+```
+receita      venda no período sem valor de compra (o pixel não manda o valor) deixa ROAS e receita atribuída em "—",
+             não em 0: na tela, nos dashboards e nos relatórios (os três `valorDe`). Sem venda, 0,0x segue: é verdade.
+perfil       a empresa aberta é lida da conta guardada no navegador; quando a /api/eu da carga traz outro perfil, nome
+             ou vocabulário para ela (alguém promoveu ou rebaixou a pessoa, a conta mudou o resultado), a página
+             recarrega uma vez com a conta nova, e o acesso vale na hora
+```
+
+Why:
+Decidida por Claude na rodada de lacunas de 24/10. O ROAS 0,0x lia como resultado ruim numa conta que só não manda o
+valor da compra (L-003). E o e2e novo de gestão de acesso mostrou que a pessoa promovida só via o perfil novo na segunda
+carga, e a rebaixada seguia com os botões de Administrador uma carga a mais (L-020); a API já recusava, a tela não.
+
+Impacts:
+`src/lib/conta/metricas.ts` · `server/dashboards/pecas.ts` · `server/relatorios/formato.ts` · `src/app/conta.tsx` ·
+`scripts/e2e/conta.e2e.mjs` (5b) · L-003 · L-020
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

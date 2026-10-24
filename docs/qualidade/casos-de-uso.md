@@ -10,7 +10,7 @@ skill `mapear-casos-de-uso`; fontes e formato em `.claude/skills/mapear-casos-de
 
 ```
 134 casos      ✓ 94 · ◐ 10 · ✗ 9 · ⊘ 21
-cobertura      e2e 56 · prod 1 · banco 1 · nunca 76 (21 deles são ⊘, sem o que testar; 55 existem ou existem em parte e nunca foram testados)
+cobertura      e2e 62 · prod 1 · banco 1 · nunca 70 (21 deles são ⊘, sem o que testar; 49 existem ou existem em parte e nunca foram testados)
 ```
 
 Estado: ✓ funciona · ◐ parcial (diz o que falta) · ✗ não existe · ⊘ fora do escopo por decisão (cita a PD).
@@ -96,7 +96,7 @@ Personas: **G** gestor(a) de growth · **D** dono(a) ou diretoria · **A** agên
 | UC-134 | Compartilhar o relatório por link (sem login, a última versão) e baixar em PDF | 08.2 → 08.6 (`links_de_relatorio` · `/relatorio/:token` · `/reports/imprimir/:execucao`) | ✓ | e2e | |
 | UC-133 | Montar o relatório como documento: blocos de título, texto, texto da IA, seção e peça, conversando ou à mão, com a prévia do dado | 08.5 `/reports/:id/editar` | ◐ falta acrescentar peça à mão (hoje pela IA ou pelo dashboard) (PD-211) | e2e | |
 | UC-38 | Enviar agora por e-mail (lote do Resend, um por pessoa, com o link de sair) | 08 | ✓ | e2e | |
-| UC-39 | Receber o relatório agendado na data, no aplicativo e por e-mail (agenda a cada 15 min) | 08 · 15 (`/api/tarefas/relatorios` · `relatorios_a_rodar`) | ✓ | nunca | L-018 |
+| UC-39 | Receber o relatório agendado na data, no aplicativo e por e-mail (agenda a cada 15 min) | 08 · 15 (`/api/tarefas/relatorios` · `relatorios_a_rodar`) | ✓ | e2e | L-018 |
 | UC-40 | Enviar teste para mim | 08 (`/api/relatorios/:r/teste`) | ✓ | nunca | |
 | UC-41 | Editar, duplicar, pausar e retomar, excluir um relatório | 08 (`salvar_relatorio` · `pausar_relatorio` · `excluir_relatorio`) | ✓ | nunca | |
 | UC-42 | Ser avisado quando o e-mail do relatório não sai | 15 (`relatorio_concluir` › "E-mail não saiu") | ✓ | nunca | |
@@ -198,9 +198,9 @@ Personas: **G** gestor(a) de growth · **D** dono(a) ou diretoria · **A** agên
 
 | UC | Caso de uso | Telas | Estado | Cobertura | Lacunas |
 |---|---|---|---|---|---|
-| UC-96 | (T12) Criar a segunda e a terceira empresa do espaço | 12 › Adicionar empresa (`criar_empresa`) | ✓ | nunca | L-019 |
-| UC-97 | (T12) Trocar de empresa pelo seletor com resumo, ficar no mesmo módulo e não ver número da outra | seletor (`company-menu.tsx` · `switchCompany`) | ✓ | nunca | L-019 |
-| UC-98 | (T12) Atender cliente que capta: leads e CPL, sem receita e ROAS | todas as telas de dado (`vocab`) | ✓ | nunca | L-019 |
+| UC-96 | (T12) Criar a segunda e a terceira empresa do espaço | 12 › Adicionar empresa (`criar_empresa`) | ✓ | e2e | L-019 |
+| UC-97 | (T12) Trocar de empresa pelo seletor com resumo, ficar no mesmo módulo e não ver número da outra | seletor (`company-menu.tsx` · `switchCompany`) | ✓ | e2e | L-019 |
+| UC-98 | (T12) Atender cliente que capta: leads e CPL, sem receita e ROAS | todas as telas de dado (`vocab`) | ✓ | e2e | L-019 |
 | UC-99 | (T12) Convidar o cliente como Administrador só da empresa dele, sem acesso às outras nem ao saldo | 12 › Usuários e perfis (PD-078) | ✓ | nunca | L-020 |
 | UC-100 | (T12) Passar do limite de 3 empresas: pedir empresa adicional | 12 | ✗ no limite o botão some; não há "Solicitar" (PRD § 9 · § 37 item 16) | nunca | L-014 |
 | UC-101 | (T7) Relatório e dashboard com a marca do cliente | 08 · 16.3 | ⊘ C28 (marca branca é "Futuro" no PRD § 34) | nunca | |
@@ -226,8 +226,8 @@ Personas: **G** gestor(a) de growth · **D** dono(a) ou diretoria · **A** agên
 | UC-114 | Convidar pessoa com perfil, dentro do limite do plano | 12 › Usuários e perfis (`convidar`) | ✓ | e2e | |
 | UC-115 | Aceitar o convite criando a conta | 20.3 `/convite/:token` (`aceitar_convite`) | ✓ | e2e | |
 | UC-116 | Aceitar o convite já tendo conta (Entrar) | 20.3 | ✓ | nunca | L-020 |
-| UC-117 | Reenviar e cancelar convite | 12 (`reenviar_convite` · `cancelar_convite`) | ✓ | nunca | L-020 |
-| UC-118 | Trocar o perfil de alguém e remover uma pessoa | 12 (`trocar_perfil` · `remover_membro`) | ✓ | nunca | L-020 |
+| UC-117 | Reenviar e cancelar convite | 12 (`reenviar_convite` · `cancelar_convite`) | ✓ | e2e | L-020 |
+| UC-118 | Trocar o perfil de alguém e remover uma pessoa | 12 (`trocar_perfil` · `remover_membro`) | ✓ | e2e | L-020 |
 | UC-119 | Membro vê o que pode e não muda pessoas, empresa, Meta Ads, IA e modelo | todas | ✓ | e2e | |
 | UC-120 | Sair de uma empresa por conta própria | 12 | ✗ remover "não a si mesmo" (PD-053) e não há "Sair da empresa" | nunca | L-016 |
 | UC-121 | Arquivar ou excluir uma empresa | 12 | ✗ nenhuma tela nem função (PRD § 9 "Arquivar workspace") | nunca | L-016 |

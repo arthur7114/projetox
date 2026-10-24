@@ -18,9 +18,17 @@ Esperado   o que deveria acontecer
 Evidência  URL, passos para repetir, print (docs/qualidade/evidencias/L-NNN.jpg, se houver)
 ```
 
-Próximo id: L-032.
+Próximo id: L-033.
 
 ## Abertas
+
+## L-032 · Tendências: eixo até 105 e buscas relacionadas cortadas
+Status aberta (para a passada de Tendências da frente que está no critique de 23/10) · P2 · auditar-tela · 2026-10-24
+Onde       18 Tendências · /trends · Grand Design com "marketing digital" · 1440 px
+Regra      R-81 · R-63
+Visto      O gráfico de interesse, um índice de 0 a 100, tem o eixo até 105. Em "Buscas relacionadas", o termo vem cortado ("o que marketing digi…", "curso marketing di…") porque a barra do valor e o "Monitorar" ocupam a linha; o termo é o que a pessoa veio ler.
+Esperado   Eixo de 0 a 100; o termo inteiro (quebra em duas linhas ou "Monitorar" no passar do mouse).
+Evidência  Cadastro de teste em produção em 24/10, removido logo depois.
 
 ## L-028 · Anúncio do LinkedIn conta como novo e "no ar há 0 dias"
 Status resolvida (23/10 · `20261024000000_anuncios_sem_data.sql`) · P1 · auditar-tela · 2026-10-23
@@ -95,7 +103,7 @@ Esperado   O resultado é o que a conta otimiza. Conta de WhatsApp ou Direct (co
 Evidência  Consulta em `midia_dias` (soma de `acoes` por chave, 1–19 out). Início em 19/10 às 18h. Jornada J1 (19/10): a campanha principal (`/performance/campaigns/6858009159905`) tem "Objetivo: Engajamento" e 7 anúncios com "Enviar mensagem pelo WhatsApp"; Achados diz "Nada fora do esperado" com CPA de R$ 995, porque as regras de resultado não têm o que medir.
 
 ## L-003 · ROAS 0,0x e "R$ 0 receita atribuída" em conta sem compra com valor
-Status aberta (PD-097 resolveu para conta de conversa ou lead, sem ROAS na Fronte desde 19/10; falta conta de venda sem valor de compra) · P1 · auditar-tela · 2026-10-19
+Status resolvida (24/10 · PD-229: venda sem valor de compra no período deixa ROAS e receita atribuída em "—", não 0, na tela, nos dashboards e nos relatórios · `valorDe` em `metricas.ts`, `dashboards/pecas.ts` e `relatorios/formato.ts`; sem venda, 0,0x segue, porque é verdade) · P1 · auditar-tela · 2026-10-19
 Onde       01 Início (destaque e cartão ROAS) e 02 Desempenho (cartão, tabela) · Fronte
 Regra      R-03 (lacuna em vez de zero) · R-06
 Visto      A conta não registra compra com valor (nenhum `omni_purchase` com valor no período); a tela mostra "0,0x" e "R$ 0 receita atribuída" como se fosse resultado ruim.
@@ -103,7 +111,7 @@ Esperado   Sem evento de compra com valor, o cartão diz que a conta não mede r
 Evidência  / e /performance em 19/10. Metas (/goals) também oferece "Definir" para ROAS com "0,0x em outubro".
 
 ## L-004 · Início e Desempenho levam uns 8 segundos para mostrar os números
-Status aberta · P1 · auditar-tela · 2026-10-19
+Status resolvida (24/10, medido na aba de rede em produção: o Desempenho tem os números em 0,6 s e o Início em 0,9 s, com a API aquecida pelo pg_cron; a primeira chamada de uma rota às vezes leva de 1 a 3,5 s, as seguintes 0,15 s) · P1 · auditar-tela · 2026-10-19
 Onde       01 Início e 02 Desempenho · produção · 1440 px
 Regra      R-70
 Visto      Depois de abrir a rota, o esqueleto ficou entre 6 e 10 s antes dos números, nas duas telas e nas duas vezes. Medido a olho, sem a aba de rede; a conta tem 13 meses e 2.306 linhas em `midia_dias`.
@@ -135,7 +143,7 @@ Esperado   O endereço diz a métrica que a tela mostra e a visão, como o contr
 Evidência  Clique no cartão CPA do Início em 19/10.
 
 ## L-008 · Projeção do mês ignora o atraso da Meta Ads e a hora da última sincronização
-Status em correção (22/10: a projeção do Início usa só os dias fechados · `fechadosDoMes` em `metricas.ts`; falta "ainda chegando" e a meta por dia no gráfico do Início refeito pela PD-193; Metas e Desempenho ainda usam `decorridoDoMes`) · P1 · pesquisar-mercado · 2026-10-19
+Status em correção (22/10: a projeção do Início usa só os dias fechados · `fechadosDoMes`; 24/10: Metas, Desempenho e a sugestão de metas da IA também, pelo `fechado` de `lerMeta`; falta marcar o dia de hoje como "ainda chegando" no gráfico do Início) · P1 · pesquisar-mercado · 2026-10-19
 Onde       01 Início (ritmo e projeção do mês) · /
 Regra      R-08 · R-01 · referencias/inicio-de-midia-paga.md
 Visto      A projeção usa `decorridoDoMes` (`src/lib/conta/metricas.ts`, usado em `inicio-empresa-real.tsx`), que conta o tempo até agora; a Meta Ads atribui conversões com atraso e a última sincronização pode ser de horas atrás. Os dias recentes entram como se estivessem fechados.
@@ -207,7 +215,7 @@ Esperado   Uma decisão sobre arquivar empresa e sobre sair por conta própria.
 Evidência  A lista de funções de `supabase/migrations`; `equipe-real.tsx:132`. UC-120 e UC-121.
 
 ## L-017 · Sem saldo e saldo baixo nunca testados
-Status aberta · P1 · mapear-casos-de-uso · 2026-10-19
+Status não é lacuna (24/10: os créditos saíram do produto na PD-131; o que sobrou do fluxo de dinheiro, o limite de US$ 3 da reserva da plataforma, tem teste no banco em `ia_config_mcp_1_dossie_e_ia.test.sql`) · P1 · mapear-casos-de-uso · 2026-10-19
 Onde       05 · 06.1 · 16.2 · 08 · 15
 Regra      R-24 · PD-057 · fluxo de dinheiro sem teste
 Visto      O `scripts/e2e/conta.e2e.mjs` não tem "sem saldo", "Sem créditos" nem "Saldo baixo".
@@ -215,7 +223,7 @@ Esperado   Um passo no e2e que zera o saldo e confere três coisas: nada roda, n
 Evidência  grep no roteiro. UC-48, UC-78 e UC-79.
 
 ## L-018 · Agenda de relatórios e resumos nunca testada
-Status aberta · P1 · mapear-casos-de-uso · 2026-10-19
+Status resolvida (24/10: o e2e faz a hora do "Executivo semanal" chegar, chama a agenda com o CRON_SECRET e confere a versão nova, o e-mail à lista, a próxima vez marcada e que a mesma hora não roda duas vezes; o resumo agendado, UC-47, segue sem passo próprio) · P1 · mapear-casos-de-uso · 2026-10-19
 Onde       08 Relatórios · /api/tarefas/relatorios
 Regra      J6 · J7 · PD-092
 Visto      O e2e roda Gerar agora e Enviar agora, mas nunca chama `/api/tarefas/relatorios` nem confere a cobrança de quem criou.
@@ -223,7 +231,7 @@ Esperado   Um passo que faz a agenda vencer e confere a entrega, o e-mail e o cr
 Evidência  O grep de `tarefas/relatorios` no roteiro dá 0. UC-39 e UC-47.
 
 ## L-019 · Multiempresa nunca testada
-Status aberta · P1 · mapear-casos-de-uso · 2026-10-19
+Status resolvida (24/10: o e2e cria a Clínica Teste, de leads, troca pelo seletor e confere que Início, Desempenho e Relatórios não mostram nada da Loja; voltar traz o que era dela) · P1 · mapear-casos-de-uso · 2026-10-19
 Onde       seletor de empresa · 12 › Adicionar empresa · telas de dado
 Regra      R-06 · R-07 · T12 · PD-042 · PD-048
 Visto      O e2e só confere que o botão Adicionar empresa aparece. Ele não cria a segunda empresa, não troca de empresa e não usa uma empresa de leads.
@@ -231,7 +239,7 @@ Esperado   Um passo com duas empresas, uma que vende e outra que capta, conferin
 Evidência  `scripts/e2e/conta.e2e.mjs:358, 881`. UC-96 a UC-98.
 
 ## L-020 · Gestão de acesso nunca testada
-Status aberta · P1 · mapear-casos-de-uso · 2026-10-19
+Status resolvida (24/10: o e2e promove e rebaixa a Helena, reenvia e cancela um convite e remove a Helena, que perde o acesso na API na hora e cai no Comece; achou e corrigiu o perfil novo que só valia na segunda carga · PD-229; aceitar convite já tendo conta, UC-116, segue sem passo) · P1 · mapear-casos-de-uso · 2026-10-19
 Onde       12 › Usuários e perfis · 20.3
 Regra      PRD § 10 · PD-053 · fluxo de acesso
 Visto      Trocar perfil, remover pessoa, reenviar ou cancelar convite e aceitar convite já tendo conta não aparecem no roteiro.
@@ -239,7 +247,7 @@ Esperado   Passos que removem e rebaixam alguém e conferem que o acesso some na
 Evidência  O grep de "Remover" no roteiro dá 0. UC-99 e UC-116 a UC-118.
 
 ## L-021 · Docs dizem 17 agentes, o catálogo tem 21
-Status aberta · P3 · mapear-casos-de-uso · 2026-10-19
+Status resolvida (24/10: o `v1-scope` diz 21 agentes, 17 com o dado da Meta Ads, como a PD-085 e a arquitetura) · P3 · mapear-casos-de-uso · 2026-10-19
 Onde       v1-scope.md › Marketing OS · CLAUDE.md
 Regra      fonte de verdade (doc viva)
 Visto      `server/ia/agentes/catalogo.ts` declara 21 agentes, mas o `v1-scope` e a PD-085 falam em 17.
@@ -247,7 +255,7 @@ Esperado   Doc e código com o mesmo número.
 Evidência  `grep -c 'id: "' server/ia/agentes/catalogo.ts` = 21.
 
 ## L-022 · Campanha que otimiza outra coisa mostra custo por resultado da conta
-Status em correção (22/10 · PD-213: no código e no e2e, falta publicar) · P2 · auditar-tela · 2026-10-19
+Status resolvida (publicada com a F3 em 23/10 · PD-213) · P2 · auditar-tela · 2026-10-19
 Onde       02 Desempenho › tabela de campanhas · /performance · Fronte
 Regra      R-01 · PD-097
 Visto      "GD | Instagram | Visitas ao perfil" otimiza visitas ao perfil e aparece com 1 conversa e Custo por conversa R$ 230, como se fosse uma campanha ruim de conversa.

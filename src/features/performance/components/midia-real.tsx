@@ -29,6 +29,7 @@ export function FaixaDeMetricas({
   comparacao,
   metas,
   fracaoDoMes,
+  fechado,
 }: {
   ids: IdDaMetrica[]
   defs: Record<IdDaMetrica, DefinicaoDaMetrica>
@@ -39,6 +40,8 @@ export function FaixaDeMetricas({
   /** Alvos do mês; só quando o período é o mês corrente (toda meta é do mês · PD-054). */
   metas?: Partial<Record<IdDaMeta, number>>
   fracaoDoMes?: number
+  /** O mês até ontem e a fração dos dias fechados: o ritmo e a projeção da meta saem deles (L-008). */
+  fechado?: { atual: Somas; fracao: number }
 }) {
   return (
     <div className="@container" role="group" aria-label="Métricas do período">
@@ -55,7 +58,7 @@ export function FaixaDeMetricas({
               comparacao={comparacao}
               delta={anterior ? deltaDe(def, v, valorDe(id, anterior)) : null}
               semBase={anterior ? semBaseDaComparacao(def, v, valorDe(id, anterior), comparacao) : null}
-              meta={alvo !== undefined && fracaoDoMes !== undefined ? lerMeta(def, alvo, v, fracaoDoMes, moeda) : null}
+              meta={alvo !== undefined && fracaoDoMes !== undefined ? lerMeta(def, alvo, v, fracaoDoMes, moeda, fechado ? { atual: valorDe(id, fechado.atual), fracao: fechado.fracao } : undefined) : null}
             />
           )
         })}
