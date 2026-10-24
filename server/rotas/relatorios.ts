@@ -16,6 +16,12 @@ import { registrarUso, usoVazio, type IaPronta } from "../ia/modelo.js"
 import { conversarSobreRelatorio } from "../ia/relatorios.js"
 import type { Vocabulario } from "../ia/textos.js"
 import { rodarAgenda } from "../relatorios/agenda.js"
+import { lerBlocos, MAXIMO_DE_BLOCOS, type BlocoDoDocumento } from "../relatorios/blocos.js"
+import { montarPrevia } from "../relatorios/previa.js"
+import { FORMATO_DO_TOKEN, hashDoToken, limitador, novoToken } from "../dashboards/links.js"
+import { comporDocumento, mensagemDoDocumento } from "../ia/documento.js"
+import { somarDias } from "../fontes/meta.js"
+import { faixa, hojeEmBrasilia } from "../ia/textos.js"
 import { executar, type Motivo } from "../relatorios/executar.js"
 import { caminhoDeSaida, conferirTokenDeSaida, paginaDeSaida } from "../relatorios/sair.js"
 import { SECOES, type ContextoDaExecucao } from "../relatorios/tipos.js"
@@ -29,6 +35,15 @@ import { historicoEmTexto, PedidoDeConversa, respostaEmStream, TAMANHO_DO_PEDIDO
 //   PATCH  /api/empresas/:id/relatorios/:relatorio         edita os campos enviados; { ativo } pausa ou religa a agenda
 //   DELETE /api/empresas/:id/relatorios/:relatorio         exclui (o histórico fica)
 //   PUT    /api/empresas/:id/relatorios/:relatorio/leitor  para quem é: { publico, objetivo?, foco? } (PD-147)
+//   GET    /api/empresas/:id/relatorios/:relatorio/blocos  o documento em blocos (PD-211), ou nulo (segue pelas seções)
+//   PUT    /api/empresas/:id/relatorios/:relatorio/blocos  { blocos } (nulo volta às seções); quem pode mudar o relatório
+//   POST   /api/empresas/:id/relatorios/:relatorio/previa  { blocos }: o corpo com o dado do período, sem gravar (08.5)
+//   POST   /api/empresas/:id/relatorios/:relatorio/compor  o editor conversando: stream com o documento (data-documento)
+//                                                          ou a pergunta; { atual, selecionados } vão com as mensagens
+//   GET    /api/empresas/:id/relatorios/:relatorio/links   os links públicos ativos (PD-211)
+//   POST   /api/empresas/:id/relatorios/:relatorio/link    compartilhar: → { url } (o token só aparece aqui)
+//   DELETE /api/empresas/:id/relatorios/:relatorio/link    parar de compartilhar (todos os links do relatório)
+//   GET    /api/relatorio-compartilhado/:token             sem login: o nome, a empresa e a última versão gerada
 //   POST   /api/empresas/:id/relatorios/conversar          criar conversando: stream de UIMessage com a pergunta da IA
 //                                                          ou o rascunho (data-rascunho), que a pessoa cria (PD-147)
 //   GET    /api/empresas/:id/relatorios/execucoes          o histórico, sem o corpo
@@ -47,6 +62,8 @@ import { historicoEmTexto, PedidoDeConversa, respostaEmStream, TAMANHO_DO_PEDIDO
 // (`interno.limite_de_envios`, com uma parte reservada à agenda).
 
 const Id = z.uuid()
+/** O período do relatório na frase da IA do editor. */
+const ROTULO_DO_PERIODO_DO_RELATORIO: Record<string, string> = { ontem: "ontem", "7d": "os últimos 7 dias", mes_atual: "o mês atual", mes_anterior: "o mês passado" }
 const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const Hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 
@@ -136,11 +153,18 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const empresa = Id.safeParse(c.req.param("empresa"))
     if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
     const db = banco(c)
-    const [{ data, error }, leitores] = await Promise.all([db.rpc("relatorios_da_empresa", { p_empresa: empresa.data }), db.rpc("leitores_dos_relatorios", { p_empresa: empresa.data })])
+    const [{ data, error }, leitores, documentos] = await Promise.all([
+      db.rpc("relatorios_da_empresa", { p_empresa: empresa.data }),
+      db.rpc("leitores_dos_relatorios", { p_empresa: empresa.data }),
+      db.rpc("blocos_dos_relatorios", { p_empresa: empresa.data }),
+    ])
     if (error) return erro(c, error)
     if (leitores.error && leitores.error.code !== "PGRST202") console.error("relatorios: leitores", leitores.error.message)
+    // Quantos blocos tem cada relatório em blocos (PD-211): a linha diz "N blocos" no lugar das seções.
+    if (documentos.error && documentos.error.code !== "PGRST202") console.error("relatorios: blocos", documentos.error.message)
+    const blocos = (documentos.data as Record<string, number> | null) ?? {}
     // A tela diz antes se o e-mail sai; para quem é cada relatório vem pelo id (PD-147).
-    return c.json({ relatorios: data ?? [], email: !!ambiente.email, leitores: (leitores.data as Record<string, unknown> | null) ?? {} })
+    return c.json({ relatorios: data ?? [], email: !!ambiente.email, leitores: (leitores.data as Record<string, unknown> | null) ?? {}, blocos })
   })
 
   app.post("/api/empresas/:empresa/relatorios", autenticado, async (c) => {
@@ -206,6 +230,169 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const { error: e2 } = await db.rpc("salvar_leitor_do_relatorio", { p_relatorio: relatorio.data, p_publico: l.data.publico, p_objetivo: l.data.objetivo ?? null, p_foco: l.data.foco })
     if (e2) return erro(c, e2)
     return c.json({ ok: true })
+  })
+
+  // O documento em blocos (PD-211): a API valida e higieniza (a peça como nos dashboards) antes de o banco gravar.
+  const vocabularioDe = async (db: SupabaseClient, empresa: string): Promise<Vocabulario | null> => {
+    const { data } = await db.rpc("contexto_da_pergunta", { p_empresa: empresa })
+    return (data as { empresa?: { vocabulario?: Vocabulario } } | null)?.empresa?.vocabulario ?? null
+  }
+
+  app.get("/api/empresas/:empresa/relatorios/:relatorio/blocos", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!empresa.success || !relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const db = banco(c)
+    const [{ data, error }, v] = await Promise.all([db.rpc("blocos_do_relatorio", { p_relatorio: relatorio.data }), vocabularioDe(db, empresa.data)])
+    if (error) return erro(c, error)
+    return c.json({ blocos: v ? lerBlocos(data, v) : null })
+  })
+
+  app.put("/api/empresas/:empresa/relatorios/:relatorio/blocos", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!empresa.success || !relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const corpo = z.object({ blocos: z.array(z.unknown()).max(MAXIMO_DE_BLOCOS).nullable() }).safeParse(await c.req.json().catch(() => null))
+    if (!corpo.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const { data: atual, error } = await db.rpc("relatorio", { p_relatorio: relatorio.data })
+    if (error) return erro(c, error)
+    if (!atual || (atual as Relatorio).empresa !== empresa.data) return c.json({ erro: "nao_encontrado" }, 404)
+    const v = await vocabularioDe(db, empresa.data)
+    const blocos = corpo.data.blocos && v ? lerBlocos(corpo.data.blocos, v) : null
+    if (corpo.data.blocos && !blocos) return c.json({ erro: "dados_invalidos" }, 400)
+    const { data, error: e2 } = await db.rpc("salvar_blocos_do_relatorio", { p_relatorio: relatorio.data, p_blocos: blocos })
+    if (e2) return erro(c, e2)
+    return c.json({ blocos: data ?? null })
+  })
+
+  /** O relatório para o editor (08.5): da empresa e do tipo relatório. */
+  const relatorioDoEditor = async (db: SupabaseClient, empresa: string, relatorio: string) => {
+    const { data, error } = await db.rpc("relatorio", { p_relatorio: relatorio })
+    if (error) return { error, r: null }
+    const r = data as (Relatorio & { nome: string; periodo: { tipo: string; de?: string; ate?: string } }) | null
+    return { error: null, r: r && r.empresa === empresa && r.tipo === "relatorio" ? r : null }
+  }
+
+  app.post("/api/empresas/:empresa/relatorios/:relatorio/previa", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!empresa.success || !relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const corpo = z.object({ blocos: z.array(z.unknown()).min(1).max(MAXIMO_DE_BLOCOS) }).safeParse(await c.req.json().catch(() => null))
+    if (!corpo.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const [lido, cx] = await Promise.all([relatorioDoEditor(db, empresa.data, relatorio.data), db.rpc("contexto_da_pergunta", { p_empresa: empresa.data })])
+    if (lido.error) return erro(c, lido.error)
+    if (cx.error) return erro(c, cx.error)
+    if (!lido.r) return c.json({ erro: "nao_encontrado" }, 404)
+    const ctx = cx.data as Parameters<typeof montarPrevia>[3] & { conta: { sincronizadaAte: string | null; estado: string } | null }
+    if (!ctx.conta?.sincronizadaAte || ctx.conta.estado === "primeira_sincronizacao") return c.json({ erro: "sem_dado" }, 409)
+    const blocos = lerBlocos(corpo.data.blocos, ctx.empresa.vocabulario)
+    if (!blocos) return c.json({ erro: "dados_invalidos" }, 400)
+    try {
+      return c.json({ corpo: await montarPrevia(db, empresa.data, lido.r as unknown as Parameters<typeof montarPrevia>[2], ctx, blocos), blocos })
+    } catch (e) {
+      console.error("relatorios: prévia", e instanceof Error ? e.message : e)
+      return c.json({ erro: "sem_dado" }, 502)
+    }
+  })
+
+  app.post("/api/empresas/:empresa/relatorios/:relatorio/compor", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!empresa.success || !relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const bruto = await c.req.text()
+    if (bruto.length > 120_000) return c.json({ erro: "conversa_longa" }, 413)
+    let json: unknown
+    try {
+      json = JSON.parse(bruto || "null")
+    } catch {
+      return c.json({ erro: "dados_invalidos" }, 400)
+    }
+    const pedido = PedidoDeConversa.safeParse(json)
+    const extra = z.object({ atual: z.array(z.unknown()).max(MAXIMO_DE_BLOCOS).nullish(), selecionados: z.array(z.string().max(40)).max(MAXIMO_DE_BLOCOS).default([]) }).safeParse(json)
+    if (!pedido.success || !extra.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const { messages } = pedido.data
+    const ultima = messages[messages.length - 1]
+    const texto = textoDe(ultima)
+    if (ultima.role !== "user" || !texto || texto.length > TAMANHO_DO_PEDIDO) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const [lido, cx] = await Promise.all([relatorioDoEditor(db, empresa.data, relatorio.data), db.rpc("contexto_da_pergunta", { p_empresa: empresa.data })])
+    if (lido.error) return erro(c, lido.error)
+    if (cx.error) return erro(c, cx.error)
+    if (!lido.r) return c.json({ erro: "nao_encontrado" }, 404)
+    const ctx = cx.data as { pessoa: { id: string } | null; empresa: { nome: string; segmento: string | null; vocabulario: Vocabulario } }
+    const { ia, motivo } = await estadoDaIaDaEmpresa(ambiente, db, empresa.data)
+    if (!ia) return c.json({ erro: motivo ?? "ia_sem_configuracao" }, motivo === "ia_limite_da_reserva" ? 429 : 503)
+    const atual = extra.data.atual ? lerBlocos(extra.data.atual, ctx.empresa.vocabulario) : null
+    const ontem = somarDias(hojeEmBrasilia(), -1)
+    const { data: camps } = await db.rpc("midia_por_entidade", { p_empresa: empresa.data, p_de: somarDias(ontem, -29), p_ate: ontem, p_nivel: "campanha", p_pai: null, p_id: null })
+    const campanhas = ((camps ?? []) as { nome: string | null; id: string; status: string | null }[]).map((x) => ({ nome: x.nome ?? x.id, status: x.status }))
+    const p = lido.r.periodo
+    const periodo = p.tipo === "personalizado" && p.de && p.ate ? faixa(p.de, p.ate) : (ROTULO_DO_PERIODO_DO_RELATORIO[p.tipo] ?? "o período do relatório")
+    const contexto = { nome: ctx.empresa.nome, segmento: ctx.empresa.segmento, vocabulario: ctx.empresa.vocabulario, relatorio: { nome: lido.r.nome, periodo }, campanhas }
+    const historico = historicoEmTexto(messages.slice(0, -1), (x) => {
+      const b = (x.data as { blocos?: BlocoDoDocumento[] } | undefined)?.blocos
+      return x.type === "data-documento" && b ? `Documento entregue com ${b.length} blocos: ${b.map((y) => y.tipo).join(", ")}.` : null
+    })
+    const uso = usoVazio()
+    return respostaEmStream(
+      messages,
+      c.req.raw.signal,
+      async () => {
+        const conteudo = await comAnexos(db, mensagemDoDocumento(contexto, atual, texto, extra.data.selecionados), ultima.parts ?? [])
+        const r = await comporDocumento(ia, contexto, historico, conteudo, uso, c.req.raw.signal, { atual, selecionados: extra.data.selecionados })
+        const e = r.entrega
+        if (e?.tipo === "montou") return { texto: e.resumo, partes: [{ tipo: "documento", dado: { blocos: e.blocos } }, ...(e.sugestoes.length ? [{ tipo: "suggestions", dado: { items: e.sugestoes } }] : [])] }
+        if (e?.tipo === "pergunta") return { texto: e.texto, partes: e.sugestoes.length ? [{ tipo: "suggestions", dado: { items: e.sugestoes } }] : [] }
+        return r.texto ? { texto: r.texto } : null
+      },
+      () => waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "relatorios", modelo: ia.modelo, uso, origem: ia.origem })),
+    )
+  })
+
+  // ─── O link público (PD-211): a última versão gerada, sem login e sem recalcular ─────────────────────────────
+
+  const publico = createAuthMiddleware({ mastra, requiresAuth: false })
+  const porIp = limitador(60, 60_000)
+  const ipDe = (c: Context) => c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || c.req.header("x-real-ip") || "local"
+
+  app.get("/api/empresas/:empresa/relatorios/:relatorio/links", autenticado, async (c) => {
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("links_do_relatorio", { p_relatorio: relatorio.data })
+    if (error) return erro(c, error)
+    return c.json({ links: data ?? [] })
+  })
+
+  app.post("/api/empresas/:empresa/relatorios/:relatorio/link", autenticado, async (c) => {
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const token = novoToken()
+    const { error } = await banco(c).rpc("criar_link_do_relatorio", { p_relatorio: relatorio.data, p_token_hash: hashDoToken(token) })
+    if (error) return erro(c, error)
+    const caminho = `/relatorio/${token}`
+    return c.json({ url: ambiente.appUrl ? `${ambiente.appUrl}${caminho}` : caminho }, 201)
+  })
+
+  app.delete("/api/empresas/:empresa/relatorios/:relatorio/link", autenticado, async (c) => {
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("parar_links_do_relatorio", { p_relatorio: relatorio.data })
+    if (error) return erro(c, error)
+    return c.json({ revogados: Number(data ?? 0) })
+  })
+
+  app.get("/api/relatorio-compartilhado/:token", publico, async (c) => {
+    c.header("X-Robots-Tag", "noindex, nofollow")
+    c.header("Referrer-Policy", "no-referrer")
+    c.header("Cache-Control", "no-store")
+    if (!porIp(ipDe(c))) return c.json({ erro: "muitos_pedidos" }, 429)
+    const token = c.req.param("token")
+    if (!FORMATO_DO_TOKEN.test(token)) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await bancoDaPessoa(ambiente).rpc("relatorio_publico", { p_token_hash: hashDoToken(token) })
+    if (error) return erro(c, error)
+    return c.json(data)
   })
 
   // Criar relatório conversando (PD-147): a IA do espaço pergunta para quem é, a frequência, as informações-chave e o

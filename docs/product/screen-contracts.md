@@ -1974,6 +1974,12 @@ Entram na régua e na detecção no dia 1º de novembro.
 
 **Vigente desde 2026-10-20 (PD-147 · PD-148 · PD-149 · PD-131)** · prevalece sobre o que vem abaixo onde divergir.
 User sees: 1 cabeçalho (h1, frescor da Meta Ads, Novo resumo da IA e Novo relatório) · 2 faixa ou lacuna da fonte · 3 **Criar conversando**: a caixa única com três pedidos prontos; a IA pergunta para quem é, a frequência, o que não pode faltar e o que transmitir, uma coisa por vez, com respostas prontas, e entrega o **rascunho** (para quem, o que transmite, olha para, período, agenda, seções, os e-mails de quem recebe, Criar relatório e Ajustar antes de criar); embaixo, "Ou comece de um modelo pronto" com a busca (os modelos que respondem) · 4 abas Agendados, Salvos, Resumos da IA e Histórico: a linha diz "Para {quem} · {o que cobre}" e quantas versões há; o nome e a ação **Abrir** abrem a última versão (sem versão ainda, Gerar agora); Gerar agora fica no ⋯; a estrela de favorito ao lado do nome (os favoritos vêm primeiro) · sem nota de créditos nem custo por execução.
+Desde a PD-211 (F4, primeira fatia), o relatório pode ter **blocos** no lugar das seções: o retrato segue a ordem deles
+(título, texto fixo, texto da IA com "Escrito pela IA", seção de sempre, peça de dado no widget dos dashboards); o texto
+que a IA não escreveu no envio aparece como "A IA não escreveu este texto neste envio. Pedido: “…”.". Vindo de um
+dashboard, o passo 2 vira **Blocos** ("O relatório leva, nesta ordem:" o texto da IA que lê o período e as peças) e o
+resumo do passo 3 diz "Blocos: texto da IA e N peças do dashboard.".
+No rodapé da versão aberta (08.2), desde a PD-211: **Compartilhar link** e **Baixar PDF** (contrato 08.6).
 Execução aberta (08.2): o seletor "Versões · N" (a mais nova marcada) · "Gerado {quando} por {pessoa}" (sem nome no cadastro: "por alguém da equipe") · com leitor, "Para {quem}: {objetivo}" e o bloco **Para {quem}** (a leitura da IA) no topo · os blocos com os widgets (números com variação e minilinha, cascata e progresso da meta, antes e depois e o resultado por dia contra o anterior, ranking das campanhas; com foco em criativos, a grade dos anúncios) · o retrato de antes das metas do mês avisa "Este retrato é de antes das metas do mês: por isso diz “sem meta”." com Gerar de novo · sem "Gastou N créditos".
 Novo relatório (08.1): os modelos (Resumo do dia, Executivo semanal, Para a diretoria, Resultados do mês para o cliente, Mídia paga do mês, Criativos da semana, Metas do mês, Reunião de resultados, Do zero); no passo 1, **Para quem**, **O que transmitir** e **Olhar para** (o panorama, o resultado do negócio, a operação da mídia, os criativos); entrega no aplicativo e por e-mail, sem WhatsApp. Do zero começa sem seção e sai só com as escolhidas.
 States (acréscimos): IA desligada (Criar conversando diz e leva a Integrações; o diálogo segue) · o aviso de erro some em 10 s e ao trocar de aba · gerar de novo no mesmo minuto abre a última versão com a nota "foi gerado há menos de um minuto: abrindo a última versão.".
@@ -1997,7 +2003,7 @@ Purpose: empacotar e entregar o dado da empresa. Relatórios montados no servido
 Entry: menu (Inteligência › Relatórios); atalho `g r`; paleta (Novo relatório e Novo resumo da IA); Campanha e Achado › Criar relatório (`?novo=1` com nome, escopo, seções e a campanha); sino (`?execucao=` para relatório e resumo; `?aba=` em "Agenda pausada" e na saída da lista); `?resumo=` também abre a execução (a tela usa no resumo, e o antigo `/routines?leitura=` chega assim); `/routines`, que redireciona.
 Context: empresa aberta; estado da Meta Ads; saldo e IA do espaço; se o envio por e-mail está ligado no ambiente. Perguntar à IA abre com "Relatórios", quantos agendados, salvos e resumos da IA há, e cada resumo ativo com a agenda.
 User sees: 1 cabeçalho: h1, "Meta Ads {frescor}", Novo resumo da IA (contorno) e Novo relatório. 2 a faixa da fonte, ou a lacuna quando a Meta Ads não tem dado. 3 abas **Agendados**, **Salvos**, **Resumos da IA** e **Histórico**, com a contagem; abre na primeira que tem item, e a escolhida vai na URL (`?aba=`). Agendados e Resumos da IA usam a linha agendada: o nome (abre a última execução), o que cobre ou a instrução, a agenda e para quem vai, Última e Próxima, Agenda ativa, Gerar agora e ⋯; o resumo diz "{agenda}, dados de {período} · {para quem}, 1 crédito por execução". Salvos: o nome, o que cobre, "gerado em {dia}" ou "ainda não gerado", Gerar agora e ⋯. Histórico: as execuções dos dois, a mais nova primeiro, com o estado só na exceção (Gerando, Erro, Sem créditos), a nota, quando, a entrega, por quem e Abrir. Na aba Resumos da IA, a nota de créditos e o aviso da IA desligada.
-Primary actions: Novo relatório (08.1); Novo resumo da IA (08.3); Gerar agora (entrega no aplicativo e abre o resultado, 08.2); abrir uma execução (08.2).
+Primary actions: Novo relatório (08.1); Novo resumo da IA (08.3; desde a PD-211, um relatório com um texto da IA só, que abre também no editor 08.5); Gerar agora (entrega no aplicativo e abre o resultado, 08.2); abrir uma execução (08.2).
 Secondary actions: Agenda ativa (pausar e retomar); ⋯ com Editar, Duplicar, Enviar agora para N e-mails (08.4), Enviar teste para mim e Excluir (confirma; o Histórico fica).
 Output: relatório ou resumo no banco; execução gravada como retrato; e-mail enviado; agenda pausada ou retomada.
 Next: 08.2; 12 › Créditos de IA; 14 e 14.1 (a fonte e a IA).
@@ -2255,6 +2261,72 @@ da Clínica X. Sair da lista
   - Decision: o cabeçalho do documento com o nome em 22 px e as versões à direita, na linha do nome; a leitura da IA em destaque, num cartão em `primary-subtle` com o autor no topo ("Leitura da IA", uma atribuição) e o "O que transmitir" no pé (sai a linha "Para …" que repetia o título); o resumo executivo como texto corrido, o dado em 15/600 sem rótulo e a interpretação e a recomendação com o prefixo em minúscula (sai a coluna de rótulos em caixa alta); a faixa de indicadores com tantas colunas quantos indicadores (até 4; com 5, cinco colunas na largura do documento; sem indicador órfão), hairline entre eles quando cabem numa linha e a nota com a tag do tom e a seta (variação) ou a marca ✓ ✕ − (meta); o que mudou com as frases primeiro, em linhas, e depois os gráficos na largura toda, o antes e agora em três colunas; as listas em linhas com hairline, o que pede ação com a marca da severidade e as próximas ações numeradas; o resumo da IA com a instrução em cima e a resposta num cartão; o Histórico com o cabeçalho das colunas e o destaque com respiro; "Entrega" no passo 3 no tamanho dos outros rótulos. Estrutura, contratos e comportamento iguais.
   - Why: ciclo de referências de 21/10 (affectUI › resposta com fontes, o que mudou, total e partes; TypeUI › rótulo e dado, sinal de status; Mercury › tabela de transações).
   - Impacts: `execucao-dialog.tsx` · `corpo-do-relatorio.tsx` · `historico.tsx` · `agenda-e-entrega.tsx` · `scripts/e2e/conta.e2e.mjs` (o passo dos Relatórios virou `relatorios(a)`, com `E2E_SO=relatorios` e `E2E_ATE=relatorios`, e as fotos `08c-*`).
+
+## SCREEN 08.5 Editor do relatório · PD-211 · PD-210
+
+Purpose: montar o relatório como um documento: ver cada bloco com o dado do período e mudar conversando ou à mão.
+Entry: Relatórios › ⋯ do relatório › Editar documento (`/reports/:id/editar`) · só quem pode mudar o relatório.
+Context: a empresa aberta e o período do relatório (não o do topo).
+User sees: a barra de 48 px (Relatórios › o nome do relatório, "Documento", "Editando" ou "Salvo"; Desfazer, Descartar
+ou Fechar, Salvar) · no meio, numa coluna de 880 px, a nota "Prévia com o dado de {período}. Clique num bloco para pedir
+a mudança só nele (Shift soma outro).", o documento num cartão (cada bloco com a moldura: selecionar para a conversa,
+subir, descer, editar o título ou o texto, destacar o texto, remover; o texto da IA mostra "Texto da IA, escrito a cada
+envio" e o pedido) e a barra "Acrescentar" (Título, Texto, Texto da IA, Seção ▾ com as que faltam) · à direita, a
+bandeja "Editar com a IA" (a conversa, o chip "Muda só …" dos selecionados, a caixa com anexo de imagem).
+States: carregando (esqueleto) · falha com Tentar de novo · relatório que não existe ou é resumo da IA · sem permissão
+("Só quem criou o relatório ou um Administrador muda o documento.") · sem dado na Meta Ads (a prévia avisa; salva do
+mesmo jeito) · IA desligada (a conversa avisa; a mão segue) · salvo ("Documento salvo: o próximo envio sai assim.").
+
+```
+Relatórios › Executivo semanal   Documento          Desfazer  Descartar  Salvar
+┌──────────────────────────────────────────────┬────────────────────────┐
+│ Prévia com o dado de 16–22 out. Clique num   │ Editar com a IA        │
+│ bloco para pedir a mudança só nele.          │                        │
+│  ┌ documento (880 px) ───────────────────┐   │  (conversa)            │
+│  │ # A semana                 [↑ ↓ ✎ 🗑] │   │                        │
+│  │ Texto da IA, escrito a cada envio     │   │                        │
+│  │ Pedido: “explique o que puxou…”       │   │                        │
+│  │ Resumo executivo (prévia)             │   │ Muda só: Texto da IA × │
+│  │ [peça: CPA por campanha]              │   │ [O que muda?]          │
+│  └───────────────────────────────────────┘   │                        │
+│  Acrescentar  + Título  + Texto  + Texto da IA  + Seção ▾              │
+└──────────────────────────────────────────────┴────────────────────────┘
+```
+
+Decision log
+- 2026-10-23 — Criada com a PD-211 (F4, segunda fatia). O relatório sem blocos abre com as seções dele como blocos; só
+  ao salvar ele passa a ter documento. A prévia não gasta IA (o texto da IA mostra o pedido; ela escreve no envio).
+
+## SCREEN 08.6 Relatório compartilhado e PDF · PD-211 · PD-096
+
+Purpose: entregar o relatório para quem não tem login (o cliente, a diretoria) e em PDF.
+Entry: a versão aberta (08.2) › Compartilhar link (cria o link e mostra o endereço uma vez) e Baixar PDF (abre a página
+de impressão numa aba) · o link `/relatorio/:token`, sem login · `/reports/imprimir/:execucao`, com login.
+User sees (link): fora da shell, a marca e "Baixar PDF"; o nome do relatório (h1), a empresa e o período, "Gerado em …
+· dados até …" e o retrato (os mesmos blocos de 08.2); no rodapé, "Compartilhado por …. Só leitura; mostra sempre a
+última versão.". Sem versão ainda: "Este relatório ainda não foi gerado. Volte depois do próximo envio.".
+User sees (PDF): a página branca com a marca, o nome, o período e o retrato; "Voltar aos relatórios" e "Imprimir ou
+salvar em PDF" somem na impressão; a impressão do navegador abre sozinha quando o retrato chega.
+Compartilhar (diálogo): o que o link mostra, o endereço com Copiar ("Guarde o link agora: por segurança, ele só aparece
+aqui."), os links ativos, Criar link ou Criar outro link e Parar de compartilhar.
+States: link parado, inválido ou de empresa arquivada ("Este link não está mais disponível.") · muitas aberturas
+seguidas · limite de links da empresa · PDF de versão sem retrato · sem login no PDF.
+
+```
+[The Growth]                                        [Baixar PDF]
+CPA por campanha
+Loja Teste · 16–22 out
+Gerado em 23 out · dados até 22 out
+┌ retrato ─────────────────────────────────────────────┐
+│ Escrito pela IA: o período em duas frases…            │
+│ [Resumo do período]  [CPA por campanha]  …            │
+└───────────────────────────────────────────────────────┘
+Feito com The Growth      Compartilhado por Arthur. Só leitura; mostra sempre a última versão.
+```
+
+Decision log
+- 2026-10-23 — Criada com a PD-211 (F4, terceira fatia): o link segue a última versão gerada (sem recalcular) e o PDF
+  é a impressão do navegador.
 
 ## SCREEN 09/10 Learn · PRD · PD-007 · PD-035 · PD-044 (menu: Formações · Processos › Playbooks)
 
@@ -3673,6 +3745,7 @@ No Google (estimativa do mês)                 Tráfego · Palavras-chave · Bac
 └─────────────────────────────────────┘
 ```
 - 2026-10-22 — **Os erros da fonte com o motivo certo (PD-214).** Status: Implementado. `fornecedor_sem_saldo` ("Fonte sem saldo": a conta da plataforma na DataForSEO, ou na SearchAPI, ficou sem saldo), `fornecedor_nao_verificado` ("Fonte aguardando verificação": a DataForSEO só libera as consultas depois que a conta da plataforma é verificada) e `fornecedor_recusou` ("Fonte recusou o acesso"), cada um com "Avise a equipe da The Growth." e sem Tentar de novo. Antes, conta não verificada e senha recusada apareciam como "A fonte de dados não respondeu agora" ou "Fonte sem saldo". Vale também para Tendências (18).
+- 2026-10-23 — **Auditoria da F5 com dado real (L-028 · L-029).** Status: Implementado. Decidido por Claude: anúncio sem data de início (o LinkedIn não diz) não conta em "Novos em 7 dias" nem na mediana no ar, vem depois dos que têm data em "mais novos" e o cartão diz "No ar · vista desde {dia}" sem a barra de duração; a IA recebe a data em que foi visto à parte do início. A busca sem resultado da SearchAPI ("didn't return any results") é resposta vazia, não fonte fora do ar: o Google tenta pelo nome e diz "Nenhum anunciante encontrado"; a busca vazia não entra no custo. Why: na Suri, 26 "novos" eram 12 da Meta e 14 do LinkedIn vistos pela primeira vez no dia; o Google do Wonderful dizia "não respondeu" em toda busca.
 
 ---
 
@@ -3703,6 +3776,22 @@ Decision log
   Why: briefing da passada visual de 21/10 e direção visual › 5 (Tendências: "consultas em alta com tag").
   Impacts: `features/trends/trends-screen.tsx`.
 - 2026-10-22 — Os erros da fonte com o motivo certo, como em 17M (PD-214).
+- 2026-10-23 — **A média e a semana parcial (L-030).** Status: Implementado. Decidido por Claude: a semana (ou o dia) em curso, que a DataForSEO marca como parcial, sai do gráfico e da conta "Do começo ao fim do período" (R-08); a média de cada termo que a API devolve é a dos pontos fechados, porque a DataForSEO devolve a média vazia. Why: conferido na resposta real de 23/10.
+
+- 2026-10-24 — **Gráfico primeiro.** Status: Implementado. Decidida por Claude a partir do critique de 23/10 (21/40; Arthur: "meio complexo de entender"; escolheu "Gráfico primeiro").
+  - Decision: o h1 diz o termo do gráfico que mais mudou ("agentes de ia subiu 38% em 12 meses. 3 termos no Google Brasil."); logo abaixo, os termos viram a legenda clicável do gráfico (marcar e desmarcar, até 4) com "Gerenciar termos" à direita, e o gráfico vem em seguida. A lista para remover e o campo de adicionar saem do topo e vão para a gaveta "Gerenciar termos". "Média no período" (o índice de 0 a 100, lido como volume) vira "Do começo ao fim do período": a variação de cada termo, o último quarto do período contra o primeiro. Relacionados e Monitorados seguem abaixo, sem mudança.
+  - Why: a tela abria pela configuração (20 chips, campo, instrução) e não respondia "o que está subindo?"; o índice relativo enganava quem não é de SEO.
+  - Impacts: `trends-screen.tsx` (`manchete`, `direcao`, `Interesse`, a gaveta).
+
+```
+Tendências                                      [30 dias|90 dias|12 meses|5 anos]
+agentes de ia subiu 38% em 12 meses. 3 termos no Google Brasil.
+[● agentes de ia] [● automação] [○ chatgpt empresas]          [Gerenciar termos]
+┌ Interesse ao longo do tempo ──────────────────────┐┌ Do começo ao fim ────────┐
+│   (até 4 linhas)                                   ││ ● agentes de ia   ↑ 38%  │
+└────────────────────────────────────────────────────┘└──────────────────────────┘
+Quem pesquisa isso também pesquisa · Monitorados (como antes)
+```
 
 ---
 
@@ -3792,6 +3881,20 @@ Sua marca nas respostas das IAs                Coleta de 26 out ▾   [Configura
 │ ! Rival A entrou em 3 perguntas        ││ 2 …                  [Todas as ações] │
 └────────────────────────────────────────┘└───────────────────────────────────────┘
 ┌ Presença por IA · evolução com as ações feitas ───────────────────────────────────┐
+```
+
+- 2026-10-24 — **A coleta funcionou e a marca não aparece: a manchete diz isso.** Status: Implementado. Decidida por Claude a partir da pergunta do Arthur ("não entendi até agora se tá funcionando").
+  - Decision: com a coleta pronta, respostas válidas e a presença em 0%, um cartão acima dos três números: "A coleta funcionou. {marca} ainda não aparece nas respostas.", quantas IAs responderam e quantas vezes, as três marcas mais citadas no lugar (com o número de respostas) e "Ver o que cada IA respondeu", que abre Perguntas no filtro "Onde você não aparece" (`?filtro=sem_voce`). Some quando a marca aparece em pelo menos uma resposta.
+  - Why: as duas coletas reais de 23/10 rodaram (100 respostas lidas) e a marca não apareceu em nenhuma; com Presença 0%, Participação vazia e Seu site 0, a tela parecia quebrada. O zero é o resultado, e o que importa é quem está no lugar e por onde começar.
+  - Impacts: `geo-screen.tsx` (`AindaNaoAparece`) · `perguntas-screen.tsx` (o filtro pela URL).
+
+```
+┌ A coleta funcionou. Escale Biz ainda não aparece nas respostas. ───────────────────┐
+│ Em 23 out, 4 IAs responderam 60 vezes às suas perguntas e nenhuma resposta citou   │
+│ Escale Biz. No lugar, elas citam ChatGPT (8), OpenAI (7) e Claude (6). É o ponto de │
+│ partida: as ações abaixo dizem por onde começar a aparecer.                         │
+│ Ver o que cada IA respondeu                                                         │
+└─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -4182,6 +4285,20 @@ Decision log
   - Impacts: `shared-dashboard-screen.tsx`.
 - 2026-10-22 — **A pergunta que falha volta ao saldo (PD-214).** Status: Implementado. O teto de saída da IA do link sobe de 1.200 para 4.000 tokens: o Claude Haiku 5.5 gastava tudo pensando e a resposta voltava vazia ("Não deu para responder agora"), as duas perguntas de 22/10. Quando a IA não responde (vazia, OpenRouter recusou, IA desligada), a API devolve a pergunta ao saldo (`ia_devolver_pergunta_do_link`, só com a chave secreta); quem cancela no meio não recebe de volta. A bolinha da PD-208 substitui a caixa do pé na F1.
 - 2026-10-22 — **A conversa pela bolinha (PD-208).** Status: Implementado. A caixa "Pergunte sobre este dashboard" sai do pé: quem recebe o link toca a bolinha do canto ("Perguntar à IA sobre este dashboard") e o painel flutua por cima, com as trocas, as perguntas que restam e Fechar (fechar não perde a conversa). Sem a IA no link, sem bolinha.
+- 2026-10-23 — **O balão da IA convida para a conversa.** Status: Implementado. Decidida por Claude, a pedido do Arthur ("ela soltar um balaozinho como se fosse a IA falando"; depois, "a direção da C").
+  - Decision: 1,5 s depois de o link abrir (os números já rolaram), um balão sai da bolinha, com a ponta nela, e fala do dado: a métrica que mais mudou contra o período anterior, a mesma do h1 ("Leads com queda de 74% no período", o número na cor do tom), e "Quer que eu explique o que aconteceu?". Tocar no balão abre a conversa com "O que explica a queda de 74% em Leads?" já escrito na caixa; só o Enter envia (Arthur, 23/10: "preenche o composer e só envia com enter"), e aí conta uma pergunta do link. Sem mudança que conte (só investimento, sem peça de números, sem comparação): "Quer entender estes números? Me pergunte o que quiser sobre este dashboard.", e tocar só abre a conversa. O ✕ fecha. Abriu a conversa ou fechou o balão, ele não volta neste navegador (preferência de interface, `convite-da-ia-no-link`). Sem perguntas restantes, sem balão. Só no link: na plataforma a bolinha é do dono, que já conhece a IA e tem o atalho `/`.
+  - Why: quem recebe o link não sabe que a bolinha conversa. Um convite genérico se ignora; a IA que já chega dizendo o que mudou mostra que leu o dashboard e deixa a primeira pergunta pronta (/impeccable delight: o encanto vem do dado, sem fingir trabalho).
+  - Impacts: `bolinha-da-ia.tsx` (`convite`, `onAceitarConvite`, pronto para outra tela) · `shared-dashboard-screen.tsx` · `scripts/e2e/conta.e2e.mjs`.
+
+```
+                         ┌───────────────────────────────┐
+                         │ Leads com queda de 74%      ✕ │
+                         │ no período                    │
+                         │ Quer que eu explique o que    │
+                         │ aconteceu?                    │
+                         └──────────────────────╲╱───────┘
+                                                (▮▮▮)
+```
 
 ## SCREEN 19 Serviços · PD-073
 

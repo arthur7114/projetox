@@ -45,6 +45,7 @@ export const router = createBrowserRouter(comErroDaTela([
       },
       { path: "goals", lazy: () => import("@/features/goals/goals-screen").then((m) => ({ Component: m.GoalsScreen })), HydrateFallback: () => null },
       { path: "reports", lazy: () => import("@/features/reports/reports-screen").then((m) => ({ Component: m.ReportsScreen })), HydrateFallback: () => null },
+      { path: "reports/:relatorioId/editar", lazy: () => import("@/features/reports/editar-relatorio-screen").then((m) => ({ Component: m.EditarRelatorioScreen })), HydrateFallback: () => null },
       // Programação virou o resumo da IA de Relatórios (PD-066).
       { path: "routines", Component: RoutinesRedirect },
       // Formações e Serviços ficam ocultos (PD-103): os endereços, os links guardados e as notificações levam ao Início.
@@ -95,6 +96,9 @@ export const router = createBrowserRouter(comErroDaTela([
   { path: "/certificados/:codigo", lazy: () => import("@/features/learn/certificate-validation-screen").then((m) => ({ Component: m.CertificateValidationScreen })), HydrateFallback: () => null },
   // Dashboard compartilhado (16.3 · PD-091): fora da shell, sem login e só leitura; carrega sob demanda.
   { path: "/compartilhado/:token", lazy: () => import("@/features/dashboards/shared-dashboard-screen").then((m) => ({ Component: m.SharedDashboardScreen })), HydrateFallback: () => null },
+  // Relatório compartilhado (08.6 · PD-211): fora da shell, sem login, a última versão gerada; e a impressão em PDF.
+  { path: "/relatorio/:token", lazy: () => import("@/features/reports/relatorio-compartilhado-screen").then((m) => ({ Component: m.RelatorioCompartilhadoScreen })), HydrateFallback: () => null },
+  { path: "/reports/imprimir/:execucaoId", lazy: () => import("@/features/reports/imprimir-relatorio-screen").then((m) => ({ Component: m.ImprimirRelatorioScreen })), HydrateFallback: () => null },
   // Galeria da biblioteca de widgets (PD-104): só em desenvolvimento, fora do login; o build de produção não tem a rota.
   ...(import.meta.env.DEV ? [{ path: "/dev/widgets", lazy: () => import("@/features/dev/galeria-de-widgets").then((m) => ({ Component: m.GaleriaDeWidgets })), HydrateFallback: () => null }] : []),
 ]))

@@ -84,7 +84,9 @@ export function ferramentasDoMercado(banco: SupabaseClient, mercado: Mercado | n
         texto: a.texto?.slice(0, 600) ?? null,
         chamada: a.chamada,
         link: a.link,
-        noArDesde: a.inicio ?? a.primeiraVez.slice(0, 10),
+        // Sem a data de início (o LinkedIn não diz), só o dia em que a coleta viu o anúncio pela primeira vez (L-028).
+        noArDesde: a.inicio,
+        vistoPelaPrimeiraVez: a.primeiraVez.slice(0, 10),
         saiuEm: a.saiuEm?.slice(0, 10) ?? null,
       }))
       return { resumo: { "anúncios": lista.length, concorrentes: new Set(lista.map((x) => x.concorrente)).size }, anuncios: lista }

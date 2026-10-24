@@ -37,8 +37,8 @@ export type EmpresaReal = EmpresaDaPessoa & { espaco: EspacoDaPessoa }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** As páginas públicas (dashboard compartilhado, certificado): não abrem empresa, nem com a pessoa logada. */
-export const ROTA_PUBLICA = /^\/(compartilhado|certificados)\//
+/** As páginas públicas (dashboard e relatório compartilhados, certificado): não abrem empresa, nem com a pessoa logada. */
+export const ROTA_PUBLICA = /^\/(compartilhado|certificados|relatorio)\//
 
 export function contaGuardada(): Eu | null {
   try {

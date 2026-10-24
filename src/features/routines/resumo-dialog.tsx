@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { CamposDaAgenda, CamposDaEntrega } from "@/features/reports/components/agenda-e-entrega"
 import { agendaDoRascunho, lerEntrega, rascunhoDaAgenda, rascunhoDaEntrega, type RascunhoDaAgenda, type RascunhoDaEntrega } from "@/features/reports/rascunho"
 import { vocab } from "@/lib/conta/empresa-aberta"
-import { criarRelatorio, mudarRelatorio, PERIODOS, proximaPorExtenso, textoDoErro, type Relatorio, type TipoDoPeriodo } from "@/lib/conta/relatorios"
+import { criarRelatorio, mudarRelatorio, PERIODOS, proximaPorExtenso, salvarBlocosDoRelatorio, textoDoErro, type Relatorio, type TipoDoPeriodo } from "@/lib/conta/relatorios"
 
 export type ModoDoResumo = { tipo: "novo" } | { tipo: "editar"; relatorio: Relatorio } | { tipo: "duplicar"; relatorio: Relatorio }
 
@@ -32,8 +32,10 @@ function rascunhoDe(modo: ModoDoResumo): Rascunho {
 }
 
 /**
- * Novo resumo da IA, editar e duplicar (PD-066 · PD-092; antes a Programação): a instrução vai ao Perguntar à IA do
- * servidor na frequência escolhida, com o dado do período, e a resposta fica no Histórico (e por e-mail, se pedido).
+ * Novo resumo da IA, editar e duplicar (PD-066 · PD-092; antes a Programação). Desde a PD-211, o resumo é um modelo de
+ * relatório: um relatório em blocos com um texto da IA só, que ela escreve a cada envio pela instrução, com o dado do
+ * período; a resposta fica no Histórico (e por e-mail, se pedido). O de antes da mudança (`resumo_ia`) segue editando
+ * como era.
  * Os créditos saíram do produto (PD-131): o diálogo não fala de custo nem de saldo; a IA roda pela chave do espaço.
  */
 export function ResumoDialog({
@@ -74,10 +76,22 @@ export function ResumoDialog({
       document.getElementById(e.nome ? "res-nome" : e.instrucao ? "res-instrucao" : "res-entrega-emails")?.focus()
       return
     }
-    const campos = { nome: rascunho.nome.trim(), escopo: null, secoes: [], entidade: null, periodo: { tipo: rascunho.periodo }, instrucao: rascunho.instrucao.trim(), agenda, emails: entrega.emails }
+    const instrucao = rascunho.instrucao.trim()
+    const antigo = modo.tipo === "editar" && modo.relatorio.tipo === "resumo_ia"
+    const campos = antigo
+      ? { nome: rascunho.nome.trim(), escopo: null, secoes: [], entidade: null, periodo: { tipo: rascunho.periodo }, instrucao, agenda, emails: entrega.emails }
+      : { nome: rascunho.nome.trim(), escopo: "empresa" as const, secoes: ["resumo_executivo" as const], entidade: null, periodo: { tipo: rascunho.periodo }, instrucao: null, agenda, emails: entrega.emails }
     setSalvando(true)
     setErro(null)
-    const r = modo.tipo === "editar" ? await mudarRelatorio(empresa, modo.relatorio.id, campos) : await criarRelatorio(empresa, "resumo_ia", campos)
+    const r = modo.tipo === "editar" ? await mudarRelatorio(empresa, modo.relatorio.id, campos) : await criarRelatorio(empresa, "relatorio", campos)
+    // O documento do modelo: o texto da IA com a instrução, em destaque.
+    if (r.ok && r.dados?.relatorio && !antigo) {
+      const b = await salvarBlocosDoRelatorio(empresa, r.dados.relatorio.id, [{ id: "resumo", tipo: "texto", modo: "ia", destaque: true, instrucao: instrucao.slice(0, 400) }])
+      if (!b.ok) {
+        setSalvando(false)
+        return setErro(textoDoErro(b.erro))
+      }
+    }
     setSalvando(false)
     if (!r.ok) {
       // E-mail recusado pelo servidor: o erro vai para baixo do campo, como o da tela.
@@ -126,7 +140,7 @@ export function ResumoDialog({
               <Textarea
                 id="res-instrucao"
                 value={rascunho.instrucao}
-                maxLength={1000}
+                maxLength={400}
                 onChange={(e) => mudar({ instrucao: e.target.value })}
                 placeholder={`Ex.: Compare o ${vocab.custo} de cada campanha com a meta e destaque o que mudou mais de 15%.`}
                 aria-invalid={!!erros.instrucao || undefined}

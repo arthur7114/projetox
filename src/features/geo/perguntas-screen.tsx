@@ -127,7 +127,12 @@ function AbaPerguntas({ empresa, dados, recarregar, avisar }: ContextoDoGeo) {
 /** A lista do resultado: todas as perguntas, por tema, com o interruptor, as IAs e quem aparece no seu lugar. */
 function Resultados({ empresa, dados, recarregar, avisar, abrir, adicionar }: { empresa: string; dados: MonitorDeGeo; recarregar: () => Promise<void>; avisar: Avisar; abrir: (id: string) => void; adicionar: () => void }) {
   const [busca, setBusca] = useState("")
-  const [filtro, setFiltro] = useState<Filtro>("todas")
+  // `?filtro=sem_voce` chega da manchete da Visão geral (a marca ainda não aparece); vale só na abertura.
+  const [params] = useSearchParams()
+  const [filtro, setFiltro] = useState<Filtro>(() => {
+    const f = params.get("filtro")
+    return f === "sem_voce" || f === "concorrente" ? f : "todas"
+  })
   const [selecao, setSelecao] = useState<ReadonlySet<string>>(new Set())
   const [emLote, setEmLote] = useState(false)
   const p = dados.painel

@@ -294,6 +294,9 @@ Dados        src/lib/conta/*                          hooks e chamadas da API (c
 /agents                             06  Agentes             features/agents/marketing-os.tsx (moldura com a barra de conversas) › catalogo.tsx (Nova conversa)   (lazy · PD-090)
 /agents/:agentId                    06.1 Conversa           features/agents/conversa.tsx   (lazy; ?conversa= · ?campanha= · ?achado= · ?material=)
 /goals                              07  Metas               features/goals/goals-screen.tsx
+/relatorio/:token                   08.6 Relatório compartilhado  features/reports/relatorio-compartilhado-screen.tsx (fora da shell, sem login · PD-211)
+/reports/imprimir/:execucao         08.6 PDF do relatório    features/reports/imprimir-relatorio-screen.tsx (fora da shell, a impressão do navegador)
+/reports/:id/editar                 08.5 Editor do relatório  features/reports/editar-relatorio-screen.tsx (PD-211: o documento em blocos e a conversa)
 /reports                            08  Relatórios          features/reports/reports-screen.tsx   (`?aba=` agendados | salvos | resumos | historico; `?execucao=` e `?resumo=` abrem 08.2;
                                                             `?novo=1` abre 08.1 e `?nova=1` abre 08.3 (features/routines/resumo-dialog.tsx))
 /learn · /learn/* · /services        ocultos (PD-103)        app/redirects.tsx › OcultoRedirect: levam ao Início (as telas de features/learn e features/services ficam no código)

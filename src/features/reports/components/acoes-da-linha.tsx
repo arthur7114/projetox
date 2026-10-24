@@ -1,4 +1,4 @@
-import { Copy, Mail, MoreHorizontal, Pencil, RefreshCw, Send, Trash2 } from "lucide-react"
+import { Copy, FileText, Mail, MoreHorizontal, Pencil, RefreshCw, Send, Trash2 } from "lucide-react"
 import { useRef } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -16,6 +16,7 @@ export function AcoesDaLinha({
   onGerar,
   textoDoGerar = "Gerar agora",
   onEditar,
+  onDocumento,
   onDuplicar,
   onEnviar,
   textoDoEnviar,
@@ -29,6 +30,8 @@ export function AcoesDaLinha({
   onGerar?: () => void
   textoDoGerar?: string
   onEditar: (de: HTMLElement | null) => void
+  /** "Editar documento" (PD-211 · 08.5): os blocos do relatório no editor; ausente no resumo da IA. */
+  onDocumento?: () => void
   onDuplicar: (de: HTMLElement | null) => void
   /** "Enviar agora para N e-mails": ausente sem destinatários, sem o e-mail ligado no ambiente ou sem `podeMudar`. */
   onEnviar?: (de: HTMLElement | null) => void
@@ -56,6 +59,12 @@ export function AcoesDaLinha({
           <DropdownMenuItem onClick={() => onEditar(gatilho.current)}>
             <Pencil />
             Editar
+          </DropdownMenuItem>
+        )}
+        {podeMudar && onDocumento && (
+          <DropdownMenuItem onClick={onDocumento}>
+            <FileText />
+            Editar documento
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onClick={() => onDuplicar(gatilho.current)}>

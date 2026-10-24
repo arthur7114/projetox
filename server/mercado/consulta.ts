@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Ambiente } from "../ambiente.js"
 import { bancoDoJob } from "../banco.js"
 import { criarDataForSeo, ErroDaDataForSeo, type DataForSeo } from "../dataforseo/cliente.js"
-import { CUSTO_DA_BUSCA, criarSearchApi, ErroDaSearchApi, type Parametros, type SearchApi } from "./searchapi.js"
+import { CUSTO_DA_BUSCA, criarSearchApi, ErroDaSearchApi, semResultado, type Parametros, type SearchApi } from "./searchapi.js"
 
 // Toda consulta paga do Mercado passa por aqui (PD-115): o cache compartilhado entre espaços (`interno.mercado_cache`,
 // chave = fornecedor · endpoint · parâmetros), o limite mensal do espaço e a medição de cada chamada
@@ -150,7 +150,10 @@ export function criarMercado(ambiente: Ambiente) {
     /** Uma busca na SearchAPI. `validadeDias` 0 = sem cache (a coleta diária quer o de hoje). */
     async anuncios<T = Record<string, unknown>>(engine: string, parametros: Parametros, validadeDias: number, quem: Quem): Promise<T> {
       if (!searchapi) throw new ErroDoMercado("mercado_sem_configuracao")
-      const chamar = async () => ({ dado: await searchapi.buscar<T>(engine, parametros), custo: CUSTO_DA_BUSCA })
+      const chamar = async () => {
+        const dado = await searchapi.buscar<T>(engine, parametros)
+        return { dado, custo: semResultado(dado) ? 0 : CUSTO_DA_BUSCA }
+      }
       if (validadeDias > 0) return comCache<T>("searchapi", engine, parametros, validadeDias, quem, chamar)
       if (!(await podeGastar(quem))) throw new ErroDoMercado("limite_do_mes")
       try {

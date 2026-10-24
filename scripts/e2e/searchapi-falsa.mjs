@@ -74,7 +74,8 @@ function responder(engine, q) {
     case "meta_ad_library": {
       if (q.get("page_id")) {
         const id = q.get("page_id")
-        if (!PAGINAS[id]) return { search_information: { total_results: 0 }, ads: [], pagination: {} }
+        // Como a de verdade: sem resultado volta como erro (L-029).
+        if (!PAGINAS[id]) return { error: "Meta Ad Library didn't return any results." }
         const n = PAGINAS[id].noBrasil
         return {
           search_information: { total_results: n, ad_library_page_info: infoDaPagina(id) },
@@ -89,7 +90,7 @@ function responder(engine, q) {
         ads.push({ ...anuncio("2220012", 0, false), snapshot: { ...anuncio("2220012", 0, false).snapshot, body: { text: `Ouvimos a ${DOMINIO} no programa de hoje` } } })
         return { search_information: { total_results: ads.length }, ads, pagination: {} }
       }
-      return { search_information: { total_results: 0 }, ads: [], pagination: {} }
+      return { error: "Meta Ad Library didn't return any results." }
     }
     case "meta_ad_library_page_search": {
       const termo = (q.get("q") ?? "").toLowerCase()

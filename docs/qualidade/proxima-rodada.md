@@ -3,7 +3,7 @@
 Quando o Arthur pedir para continuar, de qualquer jeito ("comece", "bora", "segue", "o que falta?") ou abrindo a conversa sem tarefa definida, é daqui que se parte. Este arquivo é o estado do trabalho
 entre máquinas: leia inteiro, faça na ordem, e atualize no fim (o que ficou feito sai, o que sobrou fica).
 
-Escrito em 2026-10-22, depois da F0 do plano de 22/10.
+Escrito em 2026-10-22, depois da F0 do plano de 22/10; atualizado em 2026-10-23, com a F4 publicada e a F5 começada.
 
 ## Onde está o código
 
@@ -21,11 +21,13 @@ Escrito em 2026-10-22, depois da F0 do plano de 22/10.
 
 ## Esperando o Arthur
 
-- **Verificar a conta da DataForSEO** (e-mail e telefone em app.dataforseo.com). Sem isso, o Monitor de GEO, Tendências e
-  o Google de Concorrentes não funcionam (L-026). Depois, pedir "Rodar agora" no Monitor da Grand Design e conferir.
+- **Grand Design no GEO:** a marca dela está como "Fronte" com o site escale.biz, e as perguntas são de IA para empresas
+  (a empresa diz "Serviços de manutenção", sem site). Perguntar ao Arthur qual é o cadastro certo antes de mexer.
 - Texto dos termos e da política (L-013) e preço do "Solicitar adicional" (L-014).
 
 ## O que fazer, na ordem (plano de 22/10)
+
+F1 a F4 estão publicadas (22 e 23/10).
 
 1. **F1 · Botão flutuante e caixa única** (PD-208 · PD-209): a bolinha no canto no lugar do botão do cabeçalho, o
    painel flutuante, a bandeja na edição, anexo em toda conversa e "Solte o arquivo para anexar na conversa".
@@ -34,8 +36,10 @@ Escrito em 2026-10-22, depois da F0 do plano de 22/10.
 3. **F3 · Dados da empresa e Metas** (PD-212 · PD-213): a página nova em Administração, o catálogo de métricas, a
    taxonomia em todas as telas, o padrão de nomes, o resultado por tipo de campanha e as metas por recorte.
 4. **F4 · Relatórios como documento** (PD-211).
-5. **F5 · Mercado** depois da DataForSEO verificada: auditar Concorrentes, testar Tendências e o Monitor de ponta a
-   ponta.
+5. **F5 · Mercado** (a DataForSEO foi verificada em 23/10). Feito em 23/10: Concorrentes e Tendências auditados em
+   produção com dado real e corrigidos (L-028 a L-031). Falta: ver o gráfico e a média de Tendências na tela com um
+   termo cadastrado (cadastrar grava em produção: pedir ao Arthur ou usar a empresa dele), e o Monitor de GEO, que a
+   frente GEO (PD-220 a PD-228) está levando em outra sessão.
 
 Cada fase: brainstorming curto do que falta, o contrato da tela em ASCII, implementar, typecheck, lint, build,
 `db:test` quando mexe no banco, `e2e`, conferir no navegador e publicar com o OK do Arthur.

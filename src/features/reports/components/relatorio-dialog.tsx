@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CamposDaAgenda, CamposDaEntrega } from "@/features/reports/components/agenda-e-entrega"
 import { DO_ZERO, MODELOS_DE_RELATORIO, modeloPorId, type ModeloDeRelatorio } from "@/features/reports/modelos"
 import { agendaDoRascunho, lerEntrega, rascunhoDaAgenda, rascunhoDaEntrega, type RascunhoDaAgenda, type RascunhoDaEntrega } from "@/features/reports/rascunho"
+import type { Peca } from "@/lib/conta/dashboards"
 import { useApi, useEntidades } from "@/lib/conta/dados"
 import { faixa, hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
 import {
@@ -23,6 +24,8 @@ import {
   proximaPorExtenso,
   rotuloDaSecao,
   rotuloDoEscopo,
+  blocosDoDashboard,
+  salvarBlocosDoRelatorio,
   salvarLeitor,
   SECOES,
   textoDoErro,
@@ -155,8 +158,11 @@ export function RelatorioDialog({
 
   // Vindo de um dashboard: o título vem da API de Dashboards e vira o nome enquanto a pessoa não escreveu outro.
   const dashboard = modo.tipo === "novo" ? (modo.origem?.dashboard ?? null) : null
-  const { dados: doDashboard } = useApi<{ dashboard: { titulo: string } }>(dashboard ? `/api/empresas/${empresa}/dashboards/${encodeURIComponent(dashboard)}` : null)
+  const { dados: doDashboard } = useApi<{ dashboard: { titulo: string; pecas?: Peca[] } }>(dashboard ? `/api/empresas/${empresa}/dashboards/${encodeURIComponent(dashboard)}` : null)
   const tituloDoDashboard = doDashboard?.dashboard?.titulo?.trim() || null
+  // As peças do dashboard viram os blocos do relatório (PD-211): um texto da IA no topo e as peças, na ordem dele.
+  const pecasDoDashboard = doDashboard?.dashboard?.pecas ?? []
+  const comPecas = !!dashboard && pecasDoDashboard.length > 0
   const [tituloAplicado, setTituloAplicado] = useState<string | null>(null)
   if (tituloDoDashboard && tituloAplicado !== tituloDoDashboard) {
     setTituloAplicado(tituloDoDashboard)
@@ -245,12 +251,16 @@ export function RelatorioDialog({
       const l = await salvarLeitor(empresa, r.dados.relatorio.id, { publico, objetivo: rascunho.objetivo.trim() || null, foco: publico ? rascunho.foco : "geral" })
       if (!l.ok) console.error("relatórios: leitor", l.erro)
     }
+    if (comPecas && modo.tipo !== "editar") {
+      const b = await salvarBlocosDoRelatorio(empresa, r.dados.relatorio.id, blocosDoDashboard(pecasDoDashboard))
+      if (!b.ok) console.error("relatórios: blocos do dashboard", b.erro)
+    }
     setSalvando(false)
     onSalvo(r.dados.relatorio, modo.tipo !== "editar")
   }
 
   const titulo = modo.tipo === "editar" ? "Editar relatório" : modo.tipo === "duplicar" ? "Duplicar relatório" : "Novo relatório"
-  const passos = [comModelos ? "Modelo, escopo e período" : "Escopo e período", "Seções", "Agenda e entrega"]
+  const passos = [comModelos ? "Modelo, escopo e período" : "Escopo e período", comPecas ? "Blocos" : "Seções", "Agenda e entrega"]
   const rotuloDoPeriodoEscolhido = rascunho.periodo === "personalizado" ? (faixaDoCalendario(rascunho.faixa) ?? "personalizado") : (PERIODOS.find((p) => p.id === rascunho.periodo)?.rotulo ?? "").toLowerCase()
   const sobre = rascunho.campanha ? `${nomeDaCampanha ?? "campanha da Meta Ads"} (campanha)` : rascunho.escopo === "midia" ? "mídia paga" : "a empresa toda"
   const primeira = proximaPorExtenso(agenda)
@@ -311,7 +321,11 @@ export function RelatorioDialog({
                     <span className="self-start text-muted-foreground">A partir de</span>
                     <span className="flex min-w-0 flex-col text-sm">
                       <span className="truncate">{tituloDoDashboard ? `Dashboard ${tituloDoDashboard}` : "Um dashboard"}</span>
-                      <span className="text-xs text-muted-foreground">O relatório leva o dado da Meta Ads nas seções do passo 2; o dashboard vivo se compartilha pelo link dele.</span>
+                      <span className="text-xs text-muted-foreground">
+                        {comPecas
+                          ? `O relatório leva as ${pecasDoDashboard.length} peças dele e um texto da IA que lê o período; o dashboard vivo se compartilha pelo link dele.`
+                          : "O relatório leva o dado da Meta Ads nas seções do passo 2; o dashboard vivo se compartilha pelo link dele."}
+                      </span>
                     </span>
                   </>
                 )}
@@ -416,7 +430,22 @@ export function RelatorioDialog({
               )}
             </div>
           )}
-          {passo === 1 && (
+          {passo === 1 && comPecas && (
+            <div className="flex flex-col gap-2 text-sm">
+              <p className="text-xs text-muted-foreground">O relatório leva, nesta ordem:</p>
+              <ol className="flex flex-col divide-y divide-border/70 rounded-md border border-border/70" aria-label="Blocos do relatório">
+                <li className="px-3 py-2">
+                  Texto da IA que lê o período <span className="text-xs text-muted-foreground">· escrito a cada envio</span>
+                </li>
+                {pecasDoDashboard.slice(0, 19).map((p) => (
+                  <li key={p.id} className="truncate px-3 py-2" title={p.titulo}>
+                    {p.titulo}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {passo === 1 && !comPecas && (
             <fieldset className="flex flex-col gap-1.5">
               {/* Contagem só com seção escolhida (zero não aparece). */}
               <legend className="pb-1.5 text-xs text-muted-foreground">
@@ -466,7 +495,8 @@ export function RelatorioDialog({
               {/* O passo 3 resume o que foi escolhido nos passos 1 e 2. */}
               <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">{rascunho.nome.trim() || "Sem nome"}</span>, {sobre}, {rotuloDoPeriodoEscolhido}
-                {rascunho.publico.trim() ? `, para ${rascunho.publico.trim()}` : ""}. Seções: {lista(rascunho.secoes.map(rotuloDaSecao)) || "nenhuma"}.{" "}
+                {rascunho.publico.trim() ? `, para ${rascunho.publico.trim()}` : ""}.{" "}
+                {comPecas ? `Blocos: texto da IA e ${pecasDoDashboard.length} peças do dashboard.` : `Seções: ${lista(rascunho.secoes.map(rotuloDaSecao)) || "nenhuma"}.`}{" "}
                 {primeira ? `${modo.tipo === "editar" ? "Próxima" : "Primeira"} execução ${primeira}.` : "Sem agenda: fica em Salvos e gera quando você pedir."}
               </p>
             </div>

@@ -18,9 +18,41 @@ Esperado   o que deveria acontecer
 Evidência  URL, passos para repetir, print (docs/qualidade/evidencias/L-NNN.jpg, se houver)
 ```
 
-Próximo id: L-028.
+Próximo id: L-032.
 
 ## Abertas
+
+## L-028 · Anúncio do LinkedIn conta como novo e "no ar há 0 dias"
+Status resolvida (23/10 · `20261024000000_anuncios_sem_data.sql`) · P1 · auditar-tela · 2026-10-23
+Onde       17M Concorrentes · 17.2 Suri · 17.3 Anúncios · /competitors · 1440 e 390 px · Grand Design
+Regra      R-01 · R-02 · contrato 17M (novos em 7 dias, mediana no ar)
+Visto      "Novos em 7 dias: 26" para a Suri, mas só 12 anúncios da Meta começaram nos últimos 7 dias; os outros 14 são do LinkedIn, que não diz a data de início, e a conta usava o dia em que a coleta viu o anúncio (23/10). Os 14 apareciam com "No ar há 0 dias" e tomavam o topo dos "Anúncios mais novos", porque a lista ordenava pelo dia em que a The Growth viu o anúncio.
+Esperado   Sem data de início, o anúncio não é novo nem entra na mediana; o cartão diz "No ar · vista desde 23 out" e vem depois dos que têm data.
+Evidência  `anuncios_do_mercado`: LinkedIn 14 ativos, 14 sem `inicio`; Meta 77 ativos, 12 com início desde 16/10.
+
+## L-029 · Busca sem resultado na SearchAPI aparece como fonte fora do ar
+Status resolvida (23/10 · `server/mercado/searchapi.ts`) · P1 · auditar-tela · 2026-10-23
+Onde       17.2 Wonderful › Contas que anunciam › Google · /competitors/c/:id · Grand Design
+Regra      R-22 · R-35 · contrato 17.2 (Google com estado próprio)
+Visto      "A Central de Transparência não respondeu agora. Tentar de novo" em toda busca. O log da Vercel: a SearchAPI responde "Google Ads Transparency Center Advertiser Search Parser didn't return any results" quando não acha anunciante, e a API tratava como falha: a busca pelo nome, que vem quando o domínio não acha nada, nunca rodava. O mesmo na Meta ("Meta Ad Library didn't return any results"): a contagem de anúncios das contas sugeridas falhava e uma conta confirmada sem anúncio ativo ficaria como coleta que falhou.
+Esperado   Sem resultado é resposta vazia: o Google tenta pelo nome e, sem nada, diz "Nenhum anunciante encontrado"; a busca vazia não entra no custo.
+Evidência  Runtime log de 23/10 23:41 (`mercado: searchapi google_ads_transparency_center_advertiser_search ... didn't return any results`); nenhuma chamada desse endpoint em `interno.uso_do_mercado`.
+
+## L-030 · Tendências: média em branco e a semana em curso como se estivesse fechada
+Status resolvida (23/10 · `server/mercado/seo.ts` › tendencia) · P1 · auditar-tela · 2026-10-23
+Onde       18 Tendências · /trends · Interesse ao longo do tempo · Grand Design
+Regra      R-03 · R-08 · contrato 18 (a média de cada termo)
+Visto      A resposta real da DataForSEO ("marketing digital", 12 meses, cache de 23/10) vem com `averages` vazio, então a "Média no período" mostraria "—" em todo termo; e o último ponto (18 a 23/10) vem com `missing_data: true`, parcial, e entrava no gráfico como semana fechada. O e2e não pegava: não tem DataForSEO de mentira.
+Esperado   A média dos pontos fechados, por termo; o ponto parcial fora do gráfico e da média.
+Evidência  `interno.mercado_cache`, endpoint `keywords_data/google_trends/explore/live` de 23/10 16:36.
+
+## L-031 · Endereço que não existe diz "Esta tela não abriu" e manda recarregar
+Status resolvida (23/10 · `src/app/erro-da-tela.tsx`) · P3 · auditar-tela · 2026-10-23
+Onde       qualquer rota inexistente (ex.: /competitors/palavras-chave) · 1440 px
+Regra      R-12 · R-35
+Visto      O endereço errado caía no erro genérico, "Algo deu errado ao abrir a tela. Recarregue a página", e recarregar não resolve.
+Esperado   "Esta página não existe" e "Ir para o Início".
+Evidência  https://os.thegrowthco.com.br/competitors/palavras-chave (a aba certa é /competitors/palavras).
 
 ## L-024 · Chat do link público do dashboard responde com erro
 Status resolvida (22/10 · PD-214) · P0 · Arthur · 2026-10-22
@@ -39,7 +71,7 @@ Esperado   Vazio, o Enviar fica cinza também no hover; com texto, azul e seta b
 Evidência  `src/styles/globals.css` (regra do primário, agora com `:not([data-vazio])`).
 
 ## L-026 · Monitor de GEO, Tendências e o Google de Concorrentes param sem dizer por quê
-Status em correção (22/10: o motivo certo na tela e na rodada · PD-214; falta o Arthur verificar a conta da DataForSEO) · P0 · Arthur · 2026-10-22
+Status resolvida (23/10: a conta da DataForSEO foi verificada, a fonte voltou às 01:36 e as coletas do GEO de 23/10 trouxeram 100 respostas lidas; o Mercado tem as chamadas de SEO, Tendências e auditoria aceitas) · P0 · Arthur · 2026-10-22
 Onde       17G Monitor de GEO/AEO · 18 Tendências · 17M Concorrentes › {site} no Google
 Regra      PD-111 · PD-119 · PD-203
 Visto      A DataForSEO recusa toda tarefa com o 40104 ("verifique a conta antes de usar a API"): as 40 tarefas da coleta de 21/10 da Grand Design caíram com `envio_40104` e a tela dizia só "não trouxe respostas"; no Mercado, o erro aparecia como "A fonte de dados não respondeu agora". `interno.uso_do_mercado` não tem nenhuma chamada da DataForSEO aceita, só da SearchAPI.

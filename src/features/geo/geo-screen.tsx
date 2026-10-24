@@ -242,6 +242,7 @@ function PainelDoGeo({ painel: p, dados, coleta }: { painel: Painel; dados: Moni
   const w = useMemo(() => widgetsDoPainel(p, dados.acoes), [p, dados.acoes])
   return (
     <>
+      <AindaNaoAparece painel={p} dados={dados} coleta={coleta} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <CartaoPresenca painel={p} />
         <CartaoParticipacao painel={p} />
@@ -255,6 +256,35 @@ function PainelDoGeo({ painel: p, dados, coleta }: { painel: Painel; dados: Moni
       {w.evolucao ? <WidgetCartao w={{ ...w.evolucao, largura: 12 }} /> : <WidgetPendente titulo="Evolução da presença" estado="vazio" rodape="A linha aparece a partir da segunda coleta." altura="h-24" largura={12} />}
       <Fontes painel={p} />
     </>
+  )
+}
+
+/**
+ * A coleta funcionou e a marca não aparece em nenhuma resposta (contrato 17G, 24/10): com os três números em zero, a
+ * tela parecia quebrada. A manchete diz que a coleta rodou, quantas respostas vieram, quem as IAs citam no lugar e
+ * leva às perguntas em que dá para entrar. Some quando a marca aparece em pelo menos uma resposta.
+ */
+function AindaNaoAparece({ painel: p, dados, coleta }: { painel: Painel; dados: MonitorDeGeo; coleta: string | null }) {
+  if (p.rodada.estado !== "pronta" || p.respostas.validas === 0 || (p.presenca.valor ?? 0) > 0) return null
+  const marca = dados.marcas.find((x) => x.tipo === "propria")?.nome ?? empresaAberta?.nome ?? "sua marca"
+  const ias = p.porMotor.filter((x) => x.presenca.base > 0).length
+  const citadas = p.marcas.filter((x) => x.tipo !== "propria" && x.respostas > 0).sort((a, b) => b.respostas - a.respostas).slice(0, 3)
+  const lista = citadas.map((x) => `${x.nome} (${x.respostas})`)
+  const quem = lista.length > 1 ? `${lista.slice(0, -1).join(", ")} e ${lista[lista.length - 1]}` : lista[0]
+  const perguntas = `${comColeta("/geo/perguntas", coleta)}${coleta ? "&" : "?"}filtro=sem_voce`
+  return (
+    <Card className="gap-3 px-6" role="region" aria-labelledby="ainda-nao-aparece" data-slot="geo-ainda-nao-aparece">
+      <h2 id="ainda-nao-aparece" className={TIPO.tituloDoCartao}>
+        A coleta funcionou. {marca} ainda não aparece nas respostas.
+      </h2>
+      <p className="max-w-[72ch] text-sm text-pretty text-ink-2">
+        Em {dataCurta(p.rodada.em)}, {ias === 1 ? "uma IA respondeu" : `${ias} IAs responderam`} {p.respostas.validas} {p.respostas.validas === 1 ? "vez" : "vezes"} às suas perguntas e nenhuma resposta citou {marca}.
+        {quem ? ` No lugar, elas citam ${quem}.` : ""} É o ponto de partida: as ações abaixo dizem por onde começar a aparecer.
+      </p>
+      <Link to={perguntas} className={cn("w-fit text-sm", LINK)}>
+        Ver o que cada IA respondeu
+      </Link>
+    </Card>
   )
 }
 

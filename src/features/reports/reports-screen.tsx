@@ -1,6 +1,6 @@
 import { Star } from "lucide-react"
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { Link, useSearchParams } from "react-router"
+import { Link, useNavigate, useSearchParams } from "react-router"
 
 import { ScheduledList, ScheduledRow } from "@/components/domain/scheduled-row"
 import { EstadoVazio } from "@/components/domain/estado-vazio"
@@ -90,10 +90,11 @@ function Estrela({ nome, favorito, onFavorito }: { nome: string; favorito: boole
  * O que o relatório cobre e para quem: "Para Diretoria · Empresa, últimos 7 dias" ou "Implantes (campanha), mês atual ·
  * 1 seção"; com mais de uma execução, quantas versões há (PD-148). Dois segmentos de "·" no máximo (PD-046).
  */
-function cobre(r: Relatorio, publico: string | undefined, versoes: number): string {
+function cobre(r: Relatorio, publico: string | undefined, versoes: number, blocos?: number): string {
   const sobre = r.entidade ? `${r.entidade.nome ?? "Campanha"} (campanha)` : r.escopo === "midia" ? "Mídia paga" : "Empresa"
   const periodo = r.periodo.tipo === "personalizado" ? rotuloDoPeriodo(r.periodo) : rotuloDoPeriodo(r.periodo).toLowerCase()
-  const fim = versoes > 1 ? `${versoes} versões` : `${r.secoes.length} ${r.secoes.length === 1 ? "seção" : "seções"}`
+  // O relatório em blocos (PD-211) conta os blocos; o de seções, as seções.
+  const fim = versoes > 1 ? `${versoes} versões` : blocos ? `${blocos} ${blocos === 1 ? "bloco" : "blocos"}` : `${r.secoes.length} ${r.secoes.length === 1 ? "seção" : "seções"}`
   return publico ? `Para ${publico} · ${sobre}, ${periodo}, ${fim}` : `${sobre}, ${periodo} · ${fim}`
 }
 
@@ -151,6 +152,7 @@ export function ReportsScreen() {
 
 function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const lista = useRelatorios(empresa.id)
   const historico = useExecucoes(empresa.id)
   const ia = useIa(empresa.id)
@@ -173,9 +175,14 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   const nVersoes = (id: string) => versoesDe(id).filter((x) => x.estado === "ok").length
   const [nota, setNota] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
-  const agendados = primeiroFavoritos(relatorios.filter((r) => r.tipo === "relatorio" && r.agenda))
-  const salvos = primeiroFavoritos(relatorios.filter((r) => r.tipo === "relatorio" && !r.agenda))
-  const resumos = primeiroFavoritos(relatorios.filter((r) => r.tipo === "resumo_ia"))
+  // O Resumo da IA é um modelo de relatório (PD-211): um texto da IA só, com a instrução; os de antes da mudança seguem
+  // como `resumo_ia`. Os dois ficam na aba Resumos da IA.
+  const documentos = lista.dados?.blocos ?? {}
+  const ehResumo = (r: Relatorio) => r.tipo === "resumo_ia" || !!documentos[r.id]?.resumo
+  const comInstrucao = (r: Relatorio): Relatorio => (r.instrucao ? r : { ...r, instrucao: documentos[r.id]?.resumo ?? null })
+  const agendados = primeiroFavoritos(relatorios.filter((r) => r.tipo === "relatorio" && !ehResumo(r) && r.agenda))
+  const salvos = primeiroFavoritos(relatorios.filter((r) => r.tipo === "relatorio" && !ehResumo(r) && !r.agenda))
+  const resumos = primeiroFavoritos(relatorios.filter(ehResumo).map(comInstrucao))
   const execucoes = historico.dados?.execucoes ?? []
 
   // ─── Aba (na URL, para o voltar do navegador) ──────────────────────────────────────────────────────────────
@@ -443,7 +450,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   }
 
   const salvo = (r: Relatorio, criado: boolean) => {
-    const resumo = r.tipo === "resumo_ia"
+    const resumo = r.tipo === "resumo_ia" || resumoAberto !== null
     setRelatorioAberto(null)
     setResumoAberto(null)
     setNota(`${resumo ? "Resumo da IA" : "Relatório"} ${criado ? "criado" : "salvo"}: ${r.nome}`)
@@ -453,7 +460,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   }
 
   const menu = (r: Relatorio) => {
-    const resumo = r.tipo === "resumo_ia"
+    const resumo = ehResumo(r)
     const n = r.emails.length
     return (
       <AcoesDaLinha
@@ -463,6 +470,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
         onGerar={r.ultima ? () => void gerar(r) : undefined}
         textoDoGerar={gerando === r.id ? "Gerando…" : "Gerar agora"}
         onEditar={(de) => (resumo ? abrirResumo({ tipo: "editar", relatorio: r }, de) : abrirRelatorio({ tipo: "editar", relatorio: r }, de))}
+        onDocumento={r.tipo === "resumo_ia" ? undefined : () => navigate(`/reports/${r.id}/editar`)}
         onDuplicar={(de) => (resumo ? abrirResumo({ tipo: "duplicar", relatorio: r }, de) : abrirRelatorio({ tipo: "duplicar", relatorio: r }, de))}
         // Enviar para a lista e o teste só com o e-mail ligado no ambiente; o teste vai só para quem pede (Reportei · DashThis).
         // Mandar para a lista do cliente é de quem muda o relatório (quem criou ou um Administrador), como no banco.
@@ -608,7 +616,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
                     subject={r.nome}
                     title={titulo(r)}
                     badge={saiu(r)}
-                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id))}
+                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id), documentos[r.id]?.blocos)}
                     schedule={
                       <>
                         {/* Dois segmentos no máximo (PD-046): a agenda, depois para quem vai. */}
@@ -638,7 +646,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
                     key={r.id}
                     subject={r.nome}
                     title={titulo(r)}
-                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id))}
+                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id), documentos[r.id]?.blocos)}
                     generated={r.ultima ? `gerado ${quando(r.ultima.iniciadaEm, false).replace(/^(\d)/, "em $1")}` : "ainda não gerado"}
                     action={acao(r)}
                     menu={menu(r)}

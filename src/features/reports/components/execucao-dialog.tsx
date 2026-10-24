@@ -1,18 +1,20 @@
 import { m } from "motion/react"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 
 import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { CURVA, DURACAO } from "@/components/movimento/tokens"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { RespostaDaIa } from "@/features/ask-ai/resposta-da-ia"
+import { CompartilharRelatorioDialog } from "@/features/reports/components/compartilhar-relatorio-dialog"
 import { CorpoDoRelatorioView } from "@/features/reports/components/corpo-do-relatorio"
 import { porQuem } from "@/features/reports/textos"
 import { useMetasReais } from "@/lib/conta/dados"
 import { empresaAberta } from "@/lib/conta/empresa-aberta"
 import { diaCurto, faixa, hojeEmBrasilia } from "@/lib/conta/periodo"
+import { cn } from "@/lib/utils"
 import { quando, rotuloDoEscopo, textoDoErro, useExecucao, type CorpoDoRelatorio, type Entrega, type Execucao } from "@/lib/conta/relatorios"
 
 const ESTADO_DA_ENTREGA: Record<Entrega["estado"], string> = { ok: "enviado", erro: "não saiu", nao_configurado: "e-mail não ligado" }
@@ -86,6 +88,7 @@ export function ExecucaoDialog({
   const metas = useMetasReais(empresa)
   const mesAgora = `${hojeEmBrasilia().slice(0, 8)}01`
 
+  const [compartilhando, setCompartilhando] = useState(false)
   const rodando = x?.estado === "rodando"
   useEffect(() => {
     if (!rodando) return
@@ -194,9 +197,23 @@ export function ExecucaoDialog({
             )}
           </m.div>
         )}
-        <DialogFooter>
+        <DialogFooter className="gap-2">
+          {/* Publicar (PD-211): o link para quem não tem login e o PDF pela impressão do navegador. */}
+          {x?.estado === "ok" && corpo?.tipo === "relatorio" && (
+            <>
+              {x.relatorio && (
+                <Button variant="outline" onClick={() => setCompartilhando(true)}>
+                  Compartilhar link
+                </Button>
+              )}
+              <a href={`/reports/imprimir/${x.id}`} target="_blank" rel="noopener" className={cn(buttonVariants({ variant: "outline" }))}>
+                Baixar PDF
+              </a>
+            </>
+          )}
           <Button onClick={onFechar}>Fechar</Button>
         </DialogFooter>
+        {compartilhando && x?.relatorio && <CompartilharRelatorioDialog empresa={empresa} relatorio={x.relatorio} nome={x.nome} onFechar={() => setCompartilhando(false)} />}
       </DialogContent>
     </Dialog>
   )

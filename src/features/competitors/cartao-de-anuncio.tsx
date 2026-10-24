@@ -16,7 +16,6 @@ const dias = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`
 const FORMATO_DA_MINIATURA = { imagem: "imagem", video: "video", carrossel: "carrossel" } as const
 
 export function CartaoDeAnuncio({ a, mostrarConcorrente = true, escalaDias = 60 }: { a: Anuncio; mostrarConcorrente?: boolean; escalaDias?: number }) {
-  const desde = a.inicio ?? a.primeiraVez.slice(0, 10)
   const noAr = diasNoAr(a)
   const onde = a.plataformas.map((p) => ONDE_RODA[p] ?? p).join(", ")
   const formato = a.formato in FORMATO_DA_MINIATURA ? FORMATO_DA_MINIATURA[a.formato as keyof typeof FORMATO_DA_MINIATURA] : null
@@ -57,7 +56,7 @@ export function CartaoDeAnuncio({ a, mostrarConcorrente = true, escalaDias = 60 
             <span className={cn("font-medium", a.ativo ? "text-foreground" : "text-muted-foreground")}>
               {a.ativo ? (noAr !== null ? `No ar há ${dias(noAr)}` : "No ar") : `Saiu em ${diaEMes(a.saiuEm?.slice(0, 10) ?? a.fim)}`}
             </span>
-            <span className="truncate text-muted-foreground">{a.ativo ? `desde ${diaEMes(desde)}` : noAr !== null ? `ficou ${dias(noAr)}` : null}</span>
+            <span className="truncate text-muted-foreground">{a.ativo ? (a.inicio ? `desde ${diaEMes(a.inicio)}` : `vista desde ${diaEMes(a.primeiraVez.slice(0, 10))}`) : noAr !== null ? `ficou ${dias(noAr)}` : null}</span>
           </p>
           {noAr !== null && (
             <span aria-hidden className="h-1 overflow-hidden rounded-full bg-muted">

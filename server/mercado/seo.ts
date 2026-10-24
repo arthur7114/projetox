@@ -478,11 +478,16 @@ export async function tendencia(m: Mercado, quem: Quem, termos: string[], period
     quem,
   )
   const g = lista(obj(r[0]).items).find((i) => i.type === "google_trends_graph")
-  return {
-    termos: ts,
-    pontos: lista(obj(g).data).map((d) => ({ data: String(d.date_from ?? ""), valores: lista(d.values).map((v) => num(v)) })),
-    medias: lista(obj(g).averages).map((v) => num(v)),
-  }
+  // A semana (ou o dia) em curso vem com `missing_data`: parcial, fica fora do gráfico e da média (R-08). A média é a dos
+  // pontos fechados, porque a DataForSEO devolve `averages` vazio (conferido em 23/10, L-030).
+  const pontos = lista(obj(g).data)
+    .filter((d) => d.missing_data !== true)
+    .map((d) => ({ data: String(d.date_from ?? ""), valores: lista(d.values).map((v) => num(v)) }))
+  const medias = ts.map((_, i) => {
+    const vs = pontos.map((p) => p.valores[i]).filter((v): v is number => v !== null && v !== undefined)
+    return vs.length ? Math.round(vs.reduce((s, v) => s + v, 0) / vs.length) : null
+  })
+  return { termos: ts, pontos, medias }
 }
 
 export type Relacionados = { buscas: { principais: { termo: string; valor: number }[]; emAlta: { termo: string; valor: number }[] }; assuntos: { principais: { termo: string; tipo: string | null; valor: number }[]; emAlta: { termo: string; tipo: string | null; valor: number }[] } }

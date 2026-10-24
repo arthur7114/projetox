@@ -5568,7 +5568,36 @@ PD-070 · PD-091 · PD-145 · contratos 16, 16.1 e 16.2 · `server/ia/dashboards
 
 ## PD-211 — Relatório é um documento de blocos, montado conversando e publicado
 
-Status: Accepted (a implementar na F4)
+Status: Implementado (23/10, F4, quatro fatias; fica de fora acrescentar uma peça à mão no editor): o relatório tem blocos (`relatorio_blocos`, validados em
+`server/relatorios/blocos.ts`): título, texto fixo, texto da IA (a instrução à vista; a IA escreve todos numa chamada a
+cada envio, sobre o retrato montado), uma das seções de sempre e uma peça de dado dos dashboards (calculada pela mesma
+conta, no período do retrato, também na agenda, em nome de quem criou · `ia_midia_do_dashboard_com_acoes`). O retrato e
+o e-mail seguem a ordem dos blocos (no e-mail, a peça vai em linhas de texto). "Enviar como relatório" cria o relatório
+com um texto da IA em destaque no topo e as peças do dashboard. Decidido por Claude: os blocos ficam numa tabela à parte
+do relatório, para não mexer na agenda que roda (relatório sem blocos segue pelas seções, sem migrar nada), e a peça
+do GA4, da loja ou do CRM fica de fora nesta fatia (o relatório lê só a Meta Ads); sem IA no envio, o bloco sai com o
+aviso e o pedido. Segunda fatia (23/10): o **editor** (`/reports/:id/editar`, contrato 08.5): o documento no meio,
+numa coluna de leitura, com a prévia do dado do período (`POST /relatorios/:id/previa`, sem gravar nem gastar IA), e a
+conversa na bandeja (`POST /relatorios/:id/compor`, a IA devolve o documento inteiro com o id de cada bloco; com blocos
+selecionados, só eles mudam, a mesma mescla do editor de dashboard); à mão, subir, descer, editar o texto, destacar,
+remover e acrescentar título, texto, texto da IA e seção; Desfazer e Salvar. Decidido por Claude: o relatório sem
+blocos abre no editor com as seções que já tinha (cada seção vira um bloco), e só ao salvar passa a ter documento, o que
+resolve "os de hoje viram blocos" sem migrar nada; o editor abre pelo ⋯ do relatório ("Editar documento"), e criar
+continua pelo diálogo ou pela conversa; a edição à mão não depende da IA. Terceira fatia (23/10): **publicar**. O link
+público (`links_de_relatorio`, `/relatorio/:token`, contrato 08.6) e o PDF (`/reports/imprimir/:execucao`). Decidido por
+Claude: o link mostra sempre a **última versão gerada** (o retrato mais recente, sem o envio de teste) e não
+recalcula, para quem abre não rodar IA nem ler a Meta Ads e para o link seguir a agenda sozinho; quem é da empresa
+compartilha (como o dashboard); o banco guarda só o hash, o endereço aparece uma vez e "Parar de compartilhar" desliga
+todos na hora. O PDF é a impressão do navegador numa página limpa, que abre sozinha, sem gerar arquivo no servidor: o
+PDF sai igual ao que a pessoa vê, com os gráficos. Quarta fatia (23/10): o **Resumo da IA vira um modelo de
+relatório**: "Novo resumo da IA" cria um relatório em blocos com um texto da IA só (a instrução da pessoa, em destaque),
+que fica na aba Resumos da IA e roda, se edita, se compartilha e vira PDF como os outros; os resumos que já existiam
+viram relatórios desse modelo (`20261023030000_resumo_vira_relatorio.sql`: a mesma agenda, os mesmos e-mails; o
+histórico fica). Decidido por Claude: para o texto não perder para o Copiloto de antes, o texto da IA de qualquer
+documento passa a ler o dado do período (os totais contra o anterior, as campanhas e os achados abertos · `dadoParaIa`
+no corpo, que a tela não mostra); a aba Resumos da IA fica, agora com os relatórios desse modelo (quem acrescenta
+blocos no editor transforma o resumo num relatório comum); o resumo de antes que sobrar como `resumo_ia` segue
+editando e rodando como era. Fica de fora: acrescentar uma peça à mão no editor.
 Date: 2026-10-22
 Revê a PD-092, a PD-147, a PD-148 e a PD-149.
 
@@ -5604,7 +5633,8 @@ inventado) e só fica "Sem tipo" quando nem o objetivo diz, no lugar de "fica Se
 Administrador muda o padrão, como o resultado. Quinta fatia (22/10): "Copiar de outra empresa" (`padroes_do_espaco`:
 os padrões das outras empresas do espaço que a pessoa vê, copiados para o rascunho) e o atalho do Início ("N campanhas
 fora do padrão de nomes" com padrão, "N campanhas sem tipo" sem ele, só as ativas e sem tag, com Classificar).
-Faltam: o resultado por tipo de campanha, o nome editável das métricas padrão e produto e etapa na taxonomia.
+Oitava fatia: o resultado por tipo de campanha (PD-213). Ficam de fora: o nome editável das métricas padrão e produto
+e etapa na taxonomia.
 Date: 2026-10-22
 Muda o menu (PD-103): Administração ganha "Dados da empresa".
 

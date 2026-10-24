@@ -4,7 +4,9 @@ import { diasDesde, type Anuncio } from "@/lib/conta/mercado"
 // do arquivo do cartão por causa do Fast Refresh.
 
 export function diasNoAr(a: Anuncio): number | null {
-  const desde = a.inicio ?? a.primeiraVez.slice(0, 10)
+  // Sem a data de início (o LinkedIn não diz), não dá para saber há quanto tempo está no ar (L-028).
+  const desde = a.inicio
+  if (!desde) return null
   if (a.ativo) return diasDesde(desde)
   const fim = (a.saiuEm ?? a.fim)?.slice(0, 10)
   if (!fim) return null
