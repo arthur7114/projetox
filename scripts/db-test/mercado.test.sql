@@ -277,6 +277,33 @@ begin
 end $$;
 reset role;
 
+-- Anúncio sem data de início (o LinkedIn não diz): não é novo, não entra na mediana e vem depois dos que têm data (L-028).
+do $$
+declare
+  v_anunciante uuid := teste.valor('anunciante_a')::uuid;
+  v_antes jsonb := interno.indicadores_de_anuncios(array[v_anunciante]);
+  v jsonb;
+begin
+  insert into public.anuncios_do_mercado (anunciante_id, id_externo, formato, ativo, plataformas, primeira_vez, ultima_vez)
+    values (v_anunciante, 'sem-data', 'imagem', true, array['linkedin'], now(), now());
+  insert into public.anuncios_do_mercado (anunciante_id, id_externo, formato, ativo, plataformas, inicio, primeira_vez, ultima_vez)
+    values (v_anunciante, 'com-data', 'imagem', true, array['facebook'], (now() at time zone 'America/Sao_Paulo')::date - 2, now() - interval '1 day', now());
+  v := interno.indicadores_de_anuncios(array[v_anunciante]);
+  perform teste.igual((v ->> 'ativos')::int, (v_antes ->> 'ativos')::int + 2, 'os dois contam como ativos');
+  perform teste.igual((v ->> 'novos7d')::int, (v_antes ->> 'novos7d')::int + 1, 'só o com data conta como novo');
+end $$;
+set role authenticated;
+select teste.como('arthur');
+do $$
+declare
+  v jsonb := public.anuncios_dos_concorrentes(teste.valor('aurora')::uuid);
+begin
+  perform teste.igual(v -> 0 ->> 'idExterno', 'com-data', 'o mais novo é o de início mais recente, não o visto por último');
+  perform teste.igual(v -> -1 ->> 'idExterno', 'sem-data', 'o sem data vem por último');
+end $$;
+reset role;
+delete from public.anuncios_do_mercado where id_externo in ('sem-data', 'com-data');
+
 -- Limpeza: o resto dos testes não vê o Mercado.
 delete from interno.uso_do_mercado;
 delete from interno.mercado_cache;

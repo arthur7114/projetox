@@ -25,6 +25,12 @@ export class ErroDaSearchApi extends Error {
 
 export type Parametros = Record<string, string | number | undefined>
 
+/** O texto da SearchAPI quando a busca não acha nada (Meta, Central de Transparência, LinkedIn). */
+const SEM_RESULTADO = /didn['’]t return any results/i
+
+/** A resposta vazia de uma busca sem resultado, que não é cobrada. */
+export const semResultado = (x: unknown) => !!x && typeof x === "object" && Object.keys(x).length === 0
+
 export function criarSearchApi(config: ConfigDaSearchApi, buscar: typeof fetch = fetch) {
   return {
     async buscar<T = Record<string, unknown>>(engine: string, parametros: Parametros): Promise<T> {
@@ -35,6 +41,8 @@ export function criarSearchApi(config: ConfigDaSearchApi, buscar: typeof fetch =
         signal: AbortSignal.timeout(60_000),
       })
       const json = (await r.json().catch(() => null)) as (T & { error?: string }) | null
+      // Busca sem resultado volta como erro ("... didn't return any results"): é uma resposta vazia, não a fonte fora do ar.
+      if (json?.error && SEM_RESULTADO.test(json.error)) return {} as T
       if (!r.ok || !json || json.error) throw new ErroDaSearchApi(json?.error ?? `HTTP ${r.status}`, r.status)
       return json
     },

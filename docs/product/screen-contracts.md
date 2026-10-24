@@ -3745,6 +3745,7 @@ No Google (estimativa do mês)                 Tráfego · Palavras-chave · Bac
 └─────────────────────────────────────┘
 ```
 - 2026-10-22 — **Os erros da fonte com o motivo certo (PD-214).** Status: Implementado. `fornecedor_sem_saldo` ("Fonte sem saldo": a conta da plataforma na DataForSEO, ou na SearchAPI, ficou sem saldo), `fornecedor_nao_verificado` ("Fonte aguardando verificação": a DataForSEO só libera as consultas depois que a conta da plataforma é verificada) e `fornecedor_recusou` ("Fonte recusou o acesso"), cada um com "Avise a equipe da The Growth." e sem Tentar de novo. Antes, conta não verificada e senha recusada apareciam como "A fonte de dados não respondeu agora" ou "Fonte sem saldo". Vale também para Tendências (18).
+- 2026-10-23 — **Auditoria da F5 com dado real (L-028 · L-029).** Status: Implementado. Decidido por Claude: anúncio sem data de início (o LinkedIn não diz) não conta em "Novos em 7 dias" nem na mediana no ar, vem depois dos que têm data em "mais novos" e o cartão diz "No ar · vista desde {dia}" sem a barra de duração; a IA recebe a data em que foi visto à parte do início. A busca sem resultado da SearchAPI ("didn't return any results") é resposta vazia, não fonte fora do ar: o Google tenta pelo nome e diz "Nenhum anunciante encontrado"; a busca vazia não entra no custo. Why: na Suri, 26 "novos" eram 12 da Meta e 14 do LinkedIn vistos pela primeira vez no dia; o Google do Wonderful dizia "não respondeu" em toda busca.
 
 ---
 
@@ -3775,6 +3776,7 @@ Decision log
   Why: briefing da passada visual de 21/10 e direção visual › 5 (Tendências: "consultas em alta com tag").
   Impacts: `features/trends/trends-screen.tsx`.
 - 2026-10-22 — Os erros da fonte com o motivo certo, como em 17M (PD-214).
+- 2026-10-23 — **A média e a semana parcial (L-030).** Status: Implementado. Decidido por Claude: a semana (ou o dia) em curso, que a DataForSEO marca como parcial, sai do gráfico e da média (R-08); a "Média no período" é a média dos pontos fechados de cada termo, calculada pela API, porque a DataForSEO devolve a média vazia. Why: conferido na resposta real de 23/10.
 
 ---
 
