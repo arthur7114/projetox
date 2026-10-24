@@ -8,13 +8,12 @@ import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Button } from "@/components/ui/button"
-import { ButtonGroup } from "@/components/ui/button-group"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
-import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
 import { MOLA } from "@/components/movimento/tokens"
 import { CORES_DAS_SERIES } from "@/components/widgets/estilo"
 import { WidgetCartao, WidgetPendente } from "@/components/widgets/widget"
@@ -38,6 +37,7 @@ import {
   verificarAcompanhamento,
   type Acompanhamento,
   type PeriodoDaTendencia,
+  type Tendencia,
 } from "@/lib/conta/mercado"
 import { cn } from "@/lib/utils"
 import { TIPO } from "@/styles/tipo"
@@ -45,6 +45,9 @@ import { TIPO } from "@/styles/tipo"
 // Tendências (/trends · reunião de 19/10 · PD-110 a PD-116): os termos que a empresa monitora no Google Trends
 // (DataForSEO, Google Brasil), o interesse ao longo do tempo de até 4 juntos, o que quem pesquisa um termo também
 // pesquisa, e os sites, perfis e notícias lidos todo dia. Estado na URL: ?termos=a,b&periodo=12m&termo=a.
+//
+// Gráfico primeiro (contrato 18, 24/10, do critique de 23/10): o h1 diz o que mais mudou, o gráfico abre a tela com os
+// termos como legenda clicável em cima, e a lista para remover e adicionar fica em "Gerenciar termos" (gaveta).
 
 const MAX_NO_GRAFICO = 4
 const MAX_TERMOS = 20
@@ -62,6 +65,22 @@ const rotuloDoPeriodo = (p: PeriodoDaTendencia) => PERIODOS_DA_TENDENCIA.find((x
 const lerPeriodo = (v: string | null): PeriodoDaTendencia => (PERIODOS_DA_TENDENCIA.some((p) => p.id === v) ? (v as PeriodoDaTendencia) : "12m")
 const semProtocolo = (u: string) => u.replace(/^https?:\/\//, "").replace(/\/$/, "")
 const valorDaBusca = (v: number, emAlta: boolean) => (!emAlta ? numero(v) : v >= DISPAROU ? "Disparou" : `+${numero(v)}%`)
+
+/**
+ * Do começo ao fim do período: a média do último quarto dos pontos contra a do primeiro, em %. O índice do Google é
+ * relativo ao pico, então a direção é o que se lê sem ser de SEO. Sem base (poucos pontos ou começo em zero), nulo.
+ */
+function direcao(valores: (number | null)[]): number | null {
+  const v = valores.filter((x): x is number => x !== null)
+  if (v.length < 4) return null
+  const q = Math.max(1, Math.floor(v.length / 4))
+  const media = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+  const antes = media(v.slice(0, q))
+  const depois = media(v.slice(-q))
+  return antes > 0 ? Math.round((depois / antes - 1) * 100) : null
+}
+
+const textoDaDirecao = (d: number | null) => (d === null ? null : d === 0 ? "estável" : `${d > 0 ? "+" : "−"}${numero(Math.abs(d))}%`)
 
 /** A falha de "Verificar agora" (o servidor aceita uma leitura a cada 10 minutos). */
 const falhaDaVerificacao = (erro: string) => (erro === "limite_de_envios" ? "Lido há menos de 10 minutos. Tente de novo daqui a pouco." : textoDaFalha(erro))
@@ -113,6 +132,8 @@ function Tendencias({ empresa }: { empresa: EmpresaReal }) {
       { replace: true }
     )
   const marcar = (lista: string[]) => mudar((p) => p.set("termos", lista.join(",")))
+  const tendencia = useTendencia(empresa.id, configurado ? selecionados : [], periodo)
+  const [gerenciando, setGerenciando] = useState(false)
   const alternar = (t: string) => marcar(selecionados.includes(t) ? selecionados.filter((x) => x !== t) : [...selecionados, t].slice(0, MAX_NO_GRAFICO))
 
   // A confirmação de remover, com Desfazer por 8 s (DESIGN.md › Row actions).
@@ -170,7 +191,7 @@ function Tendencias({ empresa }: { empresa: EmpresaReal }) {
       <div className="relative">
         <CabecalhoDaPagina
           titulo="Tendências"
-          resumo={nomes.length ? `${nomes.length} ${nomes.length === 1 ? "termo" : "termos"} no Google Brasil, ${rotuloDoPeriodo(periodo).toLowerCase()}` : `Google Brasil, ${rotuloDoPeriodo(periodo).toLowerCase()}`}
+          resumo={manchete(tendencia.dados, nomes.length, periodo)}
           acoes={<ControleSegmentado rotulo="Período" opcoes={PERIODOS_DA_TENDENCIA} valor={periodo} onChange={(id) => mudar((x) => x.set("periodo", id))} />}
         />
         <StatusNote message={nota?.texto} action={nota?.desfazer ? { label: "Desfazer", onClick: () => (nota.desfazer?.(), setNota(null)) } : null} />
@@ -191,64 +212,79 @@ function Tendencias({ empresa }: { empresa: EmpresaReal }) {
               O produto, a categoria, a dor do cliente. A tela compara o interesse por eles no Google e mostra o que mais as pessoas pesquisam junto.
             </Lacuna>
           ) : (
-            <Panel title="Termos monitorados" titleId="termos-monitorados" meta={`${termos.length} de ${MAX_TERMOS}`} contentClassName="flex flex-col gap-4">
-              <p className="text-sm text-muted-foreground">Marque até {MAX_NO_GRAFICO} para comparar no gráfico. A cor do termo é a da linha.</p>
-              <ul className="flex flex-wrap gap-2">
-                {termos.map((t) => {
-                  const marcado = selecionados.includes(t.termo)
-                  const cor = marcado ? CORES_DAS_SERIES[selecionados.indexOf(t.termo)] : undefined
-                  const chave = `termo:${t.id}`
-                  return (
-                    <li key={t.id}>
-                      <ButtonGroup>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-pressed={marcado}
-                          disabled={!marcado && selecionados.length >= MAX_NO_GRAFICO}
-                          className="max-w-64 gap-2 aria-pressed:border-primary/40 aria-pressed:bg-primary-subtle aria-pressed:text-primary-hover"
-                          title={!marcado && selecionados.length >= MAX_NO_GRAFICO ? `Cabem ${MAX_NO_GRAFICO} termos juntos no gráfico` : undefined}
-                          onClick={() => alternar(t.termo)}
-                        >
-                          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", !cor && "ring-1 ring-input ring-inset")} style={cor ? { background: cor } : undefined} />
-                          <span className="truncate">{t.termo}</span>
-                        </Button>
-                        <Button variant="outline" size="icon-sm" aria-label={`Remover o termo ${t.termo}`} disabled={mudancas.ocupado === chave} onClick={() => void remover(t)}>
-                          <X />
-                        </Button>
-                      </ButtonGroup>
-                      {mudancas.falhaDe(chave) && (
-                        <p role="alert" className="mt-1 text-xs text-bad">
-                          {mudancas.falhaDe(chave)}
-                        </p>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-              <CampoDeTermo empresa={empresa.id} nomes={nomes} onAdicionado={adicionado} />
-            </Panel>
-          )}
-
-          {termos.length > 0 && (
             <>
-              {!configurado ? (
-                <EstadoDaConsulta erro="mercado_sem_configuracao" previa={{ tipo: "linhas", termos: selecionados }} />
-              ) : (
-                <>
-                  <Interesse empresa={empresa.id} termos={selecionados} periodo={periodo} />
-                  {foco && (
-                    <Relacionados
-                      empresa={empresa.id}
-                      foco={foco}
-                      nomes={nomes}
-                      periodo={periodo}
-                      onFoco={(t) => mudar((p) => p.set("termo", t))}
-                      onMonitorado={adicionado}
-                    />
-                  )}
-                </>
-              )}
+              <section aria-labelledby="termos-do-grafico" className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <h2 id="termos-do-grafico" className="sr-only">
+                    Termos no gráfico
+                  </h2>
+                  <ul className="flex flex-wrap gap-2" aria-label={`Termos no gráfico, até ${MAX_NO_GRAFICO}`}>
+                    {termos.map((t) => {
+                      const marcado = selecionados.includes(t.termo)
+                      const cor = marcado ? CORES_DAS_SERIES[selecionados.indexOf(t.termo)] : undefined
+                      const lotado = !marcado && selecionados.length >= MAX_NO_GRAFICO
+                      return (
+                        <li key={t.id}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            aria-pressed={marcado}
+                            disabled={lotado}
+                            className="max-w-64 gap-2 aria-pressed:border-primary/40 aria-pressed:bg-primary-subtle aria-pressed:text-primary-hover"
+                            title={lotado ? `Cabem ${MAX_NO_GRAFICO} termos juntos no gráfico` : undefined}
+                            onClick={() => alternar(t.termo)}
+                          >
+                            <span aria-hidden className={cn("size-2 shrink-0 rounded-full", !cor && "ring-1 ring-input ring-inset")} style={cor ? { background: cor } : undefined} />
+                            <span className="truncate">{t.termo}</span>
+                          </Button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  <Button variant="outline" size="sm" onClick={() => setGerenciando(true)}>
+                    Gerenciar termos
+                  </Button>
+                </div>
+                {!configurado ? (
+                  <EstadoDaConsulta erro="mercado_sem_configuracao" previa={{ tipo: "linhas", termos: selecionados }} />
+                ) : (
+                  <Interesse consulta={tendencia} termos={selecionados} periodo={periodo} />
+                )}
+              </section>
+              {configurado && foco && <Relacionados empresa={empresa.id} foco={foco} nomes={nomes} periodo={periodo} onFoco={(t) => mudar((p) => p.set("termo", t))} onMonitorado={adicionado} />}
+              <Sheet open={gerenciando} onOpenChange={setGerenciando}>
+                <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-md">
+                  <SheetHeader className="border-b p-5 pr-12">
+                    <SheetTitle className="text-base font-semibold">Gerenciar termos</SheetTitle>
+                    <SheetDescription>
+                      {termos.length} de {MAX_TERMOS}. No gráfico cabem {MAX_NO_GRAFICO} juntos: marque na legenda, acima dele.
+                    </SheetDescription>
+                  </SheetHeader>
+                  <div className="flex flex-col gap-5 p-5">
+                    <CampoDeTermo empresa={empresa.id} nomes={nomes} onAdicionado={adicionado} />
+                    <ul className="flex flex-col divide-y divide-border" aria-label="Termos acompanhados">
+                      {termos.map((t) => {
+                        const chave = `termo:${t.id}`
+                        return (
+                          <li key={t.id} className="flex flex-col gap-1 py-2">
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="min-w-0 truncate text-sm">{t.termo}</span>
+                              <Button variant="ghost" size="icon-sm" aria-label={`Remover o termo ${t.termo}`} disabled={mudancas.ocupado === chave} onClick={() => void remover(t)}>
+                                <X />
+                              </Button>
+                            </div>
+                            {mudancas.falhaDe(chave) && (
+                              <p role="alert" className="text-xs text-bad">
+                                {mudancas.falhaDe(chave)}
+                              </p>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                </SheetContent>
+              </Sheet>
             </>
           )}
 
@@ -319,9 +355,22 @@ function CampoDeTermo({ empresa, nomes, onAdicionado }: { empresa: string; nomes
   )
 }
 
-/** Interesse ao longo do tempo (até 4 termos) e a média de cada um no período. */
-function Interesse({ empresa, termos, periodo }: { empresa: string; termos: string[]; periodo: PeriodoDaTendencia }) {
-  const { dados, erro, carregando, recarregar } = useTendencia(empresa, termos, periodo)
+/** O h1: o termo do gráfico que mais mudou do começo ao fim do período; sem isso, quantos termos e onde. */
+function manchete(dados: Tendencia | null, n: number, periodo: PeriodoDaTendencia): string {
+  const quando = rotuloDoPeriodo(periodo).toLowerCase()
+  const base = n ? `${n} ${n === 1 ? "termo" : "termos"} no Google Brasil, ${quando}` : `Google Brasil, ${quando}`
+  if (!dados?.pontos.length) return base
+  const maior = dados.termos
+    .slice(0, MAX_NO_GRAFICO)
+    .map((t, i) => ({ t, d: direcao(dados.pontos.map((p) => p.valores[i] ?? null)) }))
+    .filter((x): x is { t: string; d: number } => x.d !== null && x.d !== 0)
+    .sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0]
+  return maior ? `${maior.t} ${maior.d > 0 ? "subiu" : "caiu"} ${numero(Math.abs(maior.d))}% em ${quando}. ${n} ${n === 1 ? "termo" : "termos"} no Google Brasil.` : base
+}
+
+/** Interesse ao longo do tempo (até 4 termos) e a direção de cada um do começo ao fim do período. */
+function Interesse({ consulta, termos, periodo }: { consulta: ReturnType<typeof useTendencia>; termos: string[]; periodo: PeriodoDaTendencia }) {
+  const { dados, erro, carregando, recarregar } = consulta
   const titulo = "Interesse ao longo do tempo"
 
   if (!termos.length) {
@@ -337,28 +386,29 @@ function Interesse({ empresa, termos, periodo }: { empresa: string; termos: stri
 
   const nomes = dados.termos.slice(0, MAX_NO_GRAFICO)
   return (
-    <section aria-label={titulo} className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
       <WidgetCartao w={widgetDeTendencia(nomes, dados.pontos, rotuloDoPeriodo(periodo))} />
       <Card size="sm" className="min-w-0">
         <CardContent className="flex flex-col gap-4">
-          <h2 className="text-sm font-semibold">Média no período</h2>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-1">
-            {nomes.map((t, i) => (
-              <div key={t} className="flex min-w-0 flex-col gap-1.5">
-                <dt className="flex min-w-0 items-center gap-2 text-[13px]/[18px] font-medium text-muted-foreground" title="De 0 a 100, onde 100 é o pico de interesse no período">
-                  <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: CORES_DAS_SERIES[i] }} />
-                  <span className="truncate">{t}</span>
-                </dt>
-                <dd>
-                  <NumeroQueRola valor={numero(dados.medias[i])} className={TIPO.kpiFaixa} />
-                </dd>
-              </div>
-            ))}
+          <h3 className="text-sm font-semibold">Do começo ao fim do período</h3>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-4 lg:grid-cols-1">
+            {nomes.map((t, i) => {
+              const d = textoDaDirecao(direcao(dados.pontos.map((p) => p.valores[i] ?? null)))
+              return (
+                <div key={t} className="flex min-w-0 flex-col gap-1.5">
+                  <dt className="flex min-w-0 items-center gap-2 text-[13px]/[18px] font-medium text-muted-foreground">
+                    <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: CORES_DAS_SERIES[i] }} />
+                    <span className="truncate">{t}</span>
+                  </dt>
+                  <dd>{d ? <Variacao texto={d} tom="neutro" /> : <span className="text-sm text-muted-foreground">Pouco dado</span>}</dd>
+                </div>
+              )
+            })}
           </dl>
-          <p className="text-xs text-muted-foreground">De 0 a 100, onde 100 é o pico no período.</p>
+          <p className="text-xs text-muted-foreground">O interesse no último quarto do período contra o do primeiro. No gráfico, 100 é o pico.</p>
         </CardContent>
       </Card>
-    </section>
+    </div>
   )
 }
 

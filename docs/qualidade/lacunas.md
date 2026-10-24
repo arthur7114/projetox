@@ -39,7 +39,7 @@ Esperado   Vazio, o Enviar fica cinza também no hover; com texto, azul e seta b
 Evidência  `src/styles/globals.css` (regra do primário, agora com `:not([data-vazio])`).
 
 ## L-026 · Monitor de GEO, Tendências e o Google de Concorrentes param sem dizer por quê
-Status em correção (22/10: o motivo certo na tela e na rodada · PD-214; falta o Arthur verificar a conta da DataForSEO) · P0 · Arthur · 2026-10-22
+Status resolvida (23/10: a conta da DataForSEO foi verificada, a fonte voltou às 01:36 e as coletas do GEO de 23/10 trouxeram 100 respostas lidas) · P0 · Arthur · 2026-10-22
 Onde       17G Monitor de GEO/AEO · 18 Tendências · 17M Concorrentes › {site} no Google
 Regra      PD-111 · PD-119 · PD-203
 Visto      A DataForSEO recusa toda tarefa com o 40104 ("verifique a conta antes de usar a API"): as 40 tarefas da coleta de 21/10 da Grand Design caíram com `envio_40104` e a tela dizia só "não trouxe respostas"; no Mercado, o erro aparecia como "A fonte de dados não respondeu agora". `interno.uso_do_mercado` não tem nenhuma chamada da DataForSEO aceita, só da SearchAPI.
