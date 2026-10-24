@@ -3778,6 +3778,21 @@ Decision log
 - 2026-10-22 — Os erros da fonte com o motivo certo, como em 17M (PD-214).
 - 2026-10-23 — **A média e a semana parcial (L-030).** Status: Implementado. Decidido por Claude: a semana (ou o dia) em curso, que a DataForSEO marca como parcial, sai do gráfico e da média (R-08); a "Média no período" é a média dos pontos fechados de cada termo, calculada pela API, porque a DataForSEO devolve a média vazia. Why: conferido na resposta real de 23/10.
 
+- 2026-10-24 — **Gráfico primeiro.** Status: Implementado. Decidida por Claude a partir do critique de 23/10 (21/40; Arthur: "meio complexo de entender"; escolheu "Gráfico primeiro").
+  - Decision: o h1 diz o termo do gráfico que mais mudou ("agentes de ia subiu 38% em 12 meses. 3 termos no Google Brasil."); logo abaixo, os termos viram a legenda clicável do gráfico (marcar e desmarcar, até 4) com "Gerenciar termos" à direita, e o gráfico vem em seguida. A lista para remover e o campo de adicionar saem do topo e vão para a gaveta "Gerenciar termos". "Média no período" (o índice de 0 a 100, lido como volume) vira "Do começo ao fim do período": a variação de cada termo, o último quarto do período contra o primeiro. Relacionados e Monitorados seguem abaixo, sem mudança.
+  - Why: a tela abria pela configuração (20 chips, campo, instrução) e não respondia "o que está subindo?"; o índice relativo enganava quem não é de SEO.
+  - Impacts: `trends-screen.tsx` (`manchete`, `direcao`, `Interesse`, a gaveta).
+
+```
+Tendências                                      [30 dias|90 dias|12 meses|5 anos]
+agentes de ia subiu 38% em 12 meses. 3 termos no Google Brasil.
+[● agentes de ia] [● automação] [○ chatgpt empresas]          [Gerenciar termos]
+┌ Interesse ao longo do tempo ──────────────────────┐┌ Do começo ao fim ────────┐
+│   (até 4 linhas)                                   ││ ● agentes de ia   ↑ 38%  │
+└────────────────────────────────────────────────────┘└──────────────────────────┘
+Quem pesquisa isso também pesquisa · Monitorados (como antes)
+```
+
 ---
 
 ## SCREEN 17G Monitor de GEO/AEO · PD-117 · PD-119 · PD-121
@@ -3864,6 +3879,20 @@ Sua marca nas respostas das IAs                Coleta de 26 out ▾   [Configura
 │ ! Rival A entrou em 3 perguntas        ││ 2 …                  [Todas as ações] │
 └────────────────────────────────────────┘└───────────────────────────────────────┘
 ┌ Presença por IA · evolução com as ações feitas ───────────────────────────────────┐
+```
+
+- 2026-10-24 — **A coleta funcionou e a marca não aparece: a manchete diz isso.** Status: Implementado. Decidida por Claude a partir da pergunta do Arthur ("não entendi até agora se tá funcionando").
+  - Decision: com a coleta pronta, respostas válidas e a presença em 0%, um cartão acima dos três números: "A coleta funcionou. {marca} ainda não aparece nas respostas.", quantas IAs responderam e quantas vezes, as três marcas mais citadas no lugar (com o número de respostas) e "Ver o que cada IA respondeu", que abre Perguntas no filtro "Onde você não aparece" (`?filtro=sem_voce`). Some quando a marca aparece em pelo menos uma resposta.
+  - Why: as duas coletas reais de 23/10 rodaram (100 respostas lidas) e a marca não apareceu em nenhuma; com Presença 0%, Participação vazia e Seu site 0, a tela parecia quebrada. O zero é o resultado, e o que importa é quem está no lugar e por onde começar.
+  - Impacts: `geo-screen.tsx` (`AindaNaoAparece`) · `perguntas-screen.tsx` (o filtro pela URL).
+
+```
+┌ A coleta funcionou. Escale Biz ainda não aparece nas respostas. ───────────────────┐
+│ Em 23 out, 4 IAs responderam 60 vezes às suas perguntas e nenhuma resposta citou   │
+│ Escale Biz. No lugar, elas citam ChatGPT (8), OpenAI (7) e Claude (6). É o ponto de │
+│ partida: as ações abaixo dizem por onde começar a aparecer.                         │
+│ Ver o que cada IA respondeu                                                         │
+└─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---

@@ -21,6 +21,8 @@ Escrito em 2026-10-22, depois da F0 do plano de 22/10; atualizado em 2026-10-23,
 
 ## Esperando o Arthur
 
+- **Grand Design no GEO:** a marca dela está como "Fronte" com o site escale.biz, e as perguntas são de IA para empresas
+  (a empresa diz "Serviços de manutenção", sem site). Perguntar ao Arthur qual é o cadastro certo antes de mexer.
 - Texto dos termos e da política (L-013) e preço do "Solicitar adicional" (L-014).
 
 ## O que fazer, na ordem (plano de 22/10)
