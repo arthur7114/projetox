@@ -77,6 +77,8 @@ begin
     jsonb_build_object('chave', 'fonte:blogdemarketing.com.br', 'grupo', 'fontes', 'oportunidade', 'media', 'titulo', 'Esteja em blogdemarketing.com.br',
       'porque', 'As IAs citam esse site em 2 respostas.', 'acao', 'Busque uma menção ou um artigo nesse site.', 'dominio', 'blogdemarketing.com.br', 'origem', 'regra')
   ));
+  -- A ação da fonte já feita antes da 2ª coleta: o gráfico de evolução a marca nessa coleta.
+  update public.geo_acoes set estado = 'feita', mudada_em = now() - interval '2 days' where empresa_id = v_empresa and chave = 'fonte:blogdemarketing.com.br';
   perform public.geo_registrar_achados(v_empresa, jsonb_build_array(jsonb_build_object(
     'regra', 'GEO2', 'metrica', 'geo_concorrente:' || v_rival,
     'titulo', 'Concorrente E2e passou a aparecer em 2 perguntas em que você não aparece',

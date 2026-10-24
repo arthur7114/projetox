@@ -26,7 +26,8 @@ export function resumoDoWidget(w: Widget): string {
       const n = w.dados.categorias.length
       const ultima = w.dados.categorias[n - 1]
       const series = w.dados.series.map((s) => `${s.rotulo} ${f(s.unidade, s.valores[n - 1] ?? null)}`)
-      return `${w.titulo}, ${n} pontos. Em ${rotuloDaCategoria(ultima)}: ${lista.format(series)}.`
+      const marcos = w.dados.marcos?.map((m) => `${m.rotulo} em ${rotuloDaCategoria(m.categoria)}`) ?? []
+      return `${w.titulo}, ${n} pontos. Em ${rotuloDaCategoria(ultima)}: ${lista.format(series)}.${marcos.length ? ` Marcos: ${lista.format(marcos)}.` : ""}`
     }
     case "combinado": {
       const n = w.dados.categorias.length

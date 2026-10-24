@@ -36,7 +36,9 @@ import { cn } from "@/lib/utils"
 type Props<T extends TipoDeWidget> = { w: WidgetDo<T>; cx: ContextoDoWidget }
 
 const razao = (u: Unidade | undefined) => u === "x" || u === "pct"
-const dominio = (u: Unidade | undefined): [number | ((n: number) => number), number | ((n: number) => number)] => (razao(u) ? [(min) => Math.max(0, min * 0.9), (max) => max * 1.08] : [0, "auto" as unknown as number])
+// Uma parte do todo (presença, taxa) até 100% não passa de 100% no eixo.
+const dominio = (u: Unidade | undefined): [number | ((n: number) => number), number | ((n: number) => number)] =>
+  razao(u) ? [(min) => Math.max(0, min * 0.9), (max) => (u === "pct" && max <= 100 ? Math.min(100, max * 1.08) : max * 1.08)] : [0, "auto" as unknown as number]
 
 type Ponto = Record<string, number | string | null>
 
@@ -143,6 +145,18 @@ function Degrade({ id, cor }: { id: string; cor: string }) {
 
 /** O rótulo da meta na ponta da linha pontilhada. */
 const rotuloDaMeta = (texto: string) => ({ value: texto, position: "insideTopRight" as const, fontSize: 11, fill: "var(--foreground)", offset: 6 })
+// O rótulo do marco fica no alto, junto da linha: do lado de dentro do gráfico (à esquerda na segunda metade), para não
+// cortar na borda.
+const rotuloDoMarco = (texto: string, paraEsquerda: boolean) =>
+  function RotuloDoMarco({ viewBox }: { viewBox?: { x?: number; y?: number } }) {
+    const x = viewBox?.x ?? 0
+    const y = viewBox?.y ?? 0
+    return (
+      <text x={paraEsquerda ? x - 6 : x + 6} y={y + 12} textAnchor={paraEsquerda ? "end" : "start"} fontSize={11} fill="var(--muted-foreground)">
+        {texto}
+      </text>
+    )
+  }
 
 /**
  * O número do topo do gráfico por dia (direção visual › 3.4): no repouso, o total do período (ou, numa taxa, o último
@@ -185,7 +199,7 @@ function NumeroDoTopo({
 
 /** Linha, área e barras por categoria (dia, campanha): uma a quatro séries, com o anterior e a meta quando há. */
 export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empilhada" | "barras" | "barras_agrupadas" | "barras_empilhadas">) {
-  const { categorias, series, anterior, meta } = w.dados
+  const { categorias, series, anterior, meta, marcos } = w.dados
   const desenho = useDesenhoDoGrafico(useAssinatura(w.dados))
   const id = useId().replace(/:/g, "")
   const [ocultas, setOcultas] = useState<ReadonlySet<string>>(new Set())
@@ -270,6 +284,11 @@ export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empi
             content={comTopo ? <Relator aoMudar={setDiaAtivo} /> : <Dica linhas={linhas} cx={cx} />}
           />
           {meta !== undefined && meta !== null && <ReferenceLine yAxisId={0} y={meta} stroke={COR_DA_META} strokeWidth={1} strokeDasharray="2 4" label={cx.compacto ? undefined : rotuloDaMeta(`meta ${formatar(unidades[0], meta, cx.moeda)}`)} />}
+          {marcos
+            ?.filter((m) => categorias.includes(m.categoria))
+            .map((m) => (
+              <ReferenceLine key={`marco-${m.categoria}`} yAxisId={0} x={m.categoria} stroke={COR_DA_META} strokeOpacity={0.5} strokeWidth={1} strokeDasharray="2 4" label={cx.compacto ? undefined : rotuloDoMarco(m.rotulo, categorias.indexOf(m.categoria) >= categorias.length / 2)} />
+            ))}
           {comAnterior &&
             (barras ? (
               <Bar yAxisId={0} dataKey="anterior" fill="var(--color-anterior)" fillOpacity={0.45} radius={[3, 3, 0, 0]} maxBarSize={36} {...desenho(1)} />

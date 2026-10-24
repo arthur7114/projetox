@@ -239,7 +239,7 @@ function SemColeta({ dados }: { dados: MonitorDeGeo }) {
 
 /** O painel da coleta escolhida. */
 function PainelDoGeo({ painel: p, dados, coleta }: { painel: Painel; dados: MonitorDeGeo; coleta: string | null }) {
-  const w = useMemo(() => widgetsDoPainel(p), [p])
+  const w = useMemo(() => widgetsDoPainel(p, dados.acoes), [p, dados.acoes])
   return (
     <>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

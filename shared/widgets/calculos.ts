@@ -40,7 +40,8 @@ export function formatar(unidade: Unidade | undefined, v: number | null | undefi
 /** Eixo de gráfico, curto: 0 · 450 · 1,4k · 12k · 2,5mi · 3,2x · 1,4%. Dinheiro sem o símbolo (o título diz a moeda). */
 export function formatarEixo(unidade: Unidade | undefined, v: number): string {
   if (unidade === "x") return `${v.toFixed(1).replace(".", ",")}x`
-  if (unidade === "pct") return `${v.toFixed(1).replace(".", ",")}%`
+  // A partir de 10%, e no número inteiro, o eixo fica sem casa decimal: "100,0%" não cabe na coluna de 44 px.
+  if (unidade === "pct") return Math.abs(v) >= 10 || Number.isInteger(v) ? `${Math.round(v)}%` : `${v.toFixed(1).replace(".", ",")}%`
   const a = Math.abs(v)
   if (a < 1000) return a < 10 && unidade === "num" ? decimal.format(v) : inteiro.format(Math.round(v))
   if (a < 1_000_000) {

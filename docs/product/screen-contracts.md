@@ -3774,6 +3774,8 @@ Decision log
   Decision: este contrato passa a ser a aba Visão geral da área (17G.2 a 17G.5 são as outras partes). Cabeçalho comum às abas: trilha "Monitor de GEO/AEO", h1 "Sua marca nas respostas das IAs", a linha "{N} perguntas em {M} IAs · {K} concorrentes · próxima {dia}", abas Visão geral · Perguntas · Fontes · Ações {n abertas}, e à direita "Coleta de {data} ▾" (as últimas 12), Configurar (gaveta: Sua marca, Concorrentes, IAs, Agenda) e Rodar agora. Visão geral: Presença (com "em N de M respostas"), Participação (com "{posição}ª de {K} marcas" e a barra), Seu site como fonte (respostas e o concorrente mais citado); "O que mudou desde {coleta anterior}" (entrou, saiu, concorrente entrou, fato errado na onda 2, cada linha leva à pergunta); "Faça esta semana" (as 3 ações abertas de maior oportunidade, com Fazer com agente); presença por IA em linha com a evolução e as ações feitas marcadas no gráfico. Sem pergunta: 17G.5. "Por pergunta", "Quem aparece", "Fontes" e "Recomendações" saem daqui para as abas.
   Why: critique de 22/10 e pesquisa `referencias/geo-aeo.md`.
   Impacts: `features/geo/*` · `server/geo/metricas.ts` (o que mudou) · `server/rotas/geo.ts` (coleta escolhida).
+- 2026-10-23 — **Ações feitas no gráfico e o eixo até 100%.** A evolução da presença marca cada ação feita na primeira coleta depois dela, onde o efeito pode aparecer: linha vertical pontilhada com "1 ação feita" ou "{n} ações feitas" (a feita depois da última coleta espera a próxima); o texto do leitor de tela lista os marcos. O eixo de percentual não passa de 100% quando os valores não passam, e a partir de 10% sai sem casa decimal ("100%", não "100,0%", que não cabia na coluna). Os dois valem para todo gráfico da biblioteca (`marcos` na linha e na área · PD-104).
+  Impacts: `features/geo/widgets.ts` · `shared/widgets/esquema.ts` · `shared/widgets/calculos.ts` · `components/widgets/graficos.tsx`.
 
 ```
 Monitor de GEO/AEO
@@ -3843,11 +3845,13 @@ Decision log
   Why: critique de 22/10 (P1: marca "Fronte, sem domínio", "0 de 10 concorrentes", contador do espaço, escrita sem retorno e sem desfazer).
   Impacts: `features/geo/perguntas-screen.tsx` · `lib/conta/geo.ts` · `server/rotas/geo.ts` · migration `20261022210000_geo_onda_0.sql`.
 - 2026-10-22 — **Vira a aba Perguntas (PD-220 · PD-227) · ondas 1 e 2**
-  Status: Implementado em parte (onda 1: lista com resultado, interruptor, filtros, busca e o detalhe; a gestão de temas, sugestões e CSV fica em "Adicionar e organizar" abaixo da lista; falta a seleção em lote; intenção e demanda na onda 2)
+  Status: Implementado em parte (onda 1: lista com resultado, interruptor, filtros, busca e o detalhe; a gestão de temas, sugestões e CSV fica em "Adicionar e organizar" abaixo da lista; seleção em lote desde 23/10; intenção e demanda na onda 2)
   Date: 2026-10-22
   Decision: mesma rota, dentro da área de quatro abas (cabeçalho do 17G). Uma lista só, agrupada por tema: interruptor · pergunta · intenção (onda 2) · uma célula por IA da coleta escolhida (✓ cita · − não cita · · sem IA · tracejado sem coleta) · "No seu lugar" (até 3 marcas). Barra: Buscar, Tema ▾, filtros "Onde você não aparece {n}" e "Concorrente aparece, você não {n}", + Pergunta, Sugerir. Ordem padrão: concorrente aparece e você não, depois não aparece, depois aparece. Seleção em lote: Ligar, Desligar, Mover para…, Excluir (Desfazer). A linha abre 17G.2. Rodapé: "{N} ligadas nesta empresa" e o limite do plano perto de acabar. Marcas, IAs e agenda saem desta tela para a gaveta Configurar. Onda 2: a coluna Demanda (alta · média · baixa · sem estimativa).
   Why: critique de 22/10 (três painéis iguais, resultado e gestão separados).
   Impacts: `features/geo/perguntas-screen.tsx` · `features/geo/configurar.tsx`.
+- 2026-10-23 — **Seleção em lote.** Uma caixa por linha, antes do interruptor, e a do cabeçalho, que marca ou desmarca as visíveis (filtro e busca aplicados), com o estado parcial. A seleção abre, no topo da tabela, a barra "{n} selecionadas" com Ligar, Desligar, Mover para… (os temas e "Sem tema"), Excluir e Limpar seleção; Ligar e Desligar ficam inativos quando já estão todas assim. Cada ação vale para todas de uma vez, avisa na nota do cabeçalho quantas mudaram (e por que alguma não mudou, como o limite do plano) e oferece Desfazer, que volta cada uma ao que era. Sem confirmação, como as ações por linha (DESIGN.md › Row actions).
+  Impacts: `features/geo/perguntas-screen.tsx` · e2e 4k.
 
 ---
 

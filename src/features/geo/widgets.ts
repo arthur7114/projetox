@@ -1,6 +1,6 @@
 import type { Widget, WidgetDo } from "@shared/widgets/esquema"
 
-import { dataCurta, MOTORES, NOME_DO_MOTOR, variacao, type Painel } from "@/lib/conta/geo"
+import { dataCurta, MOTORES, NOME_DO_MOTOR, variacao, type Acao, type Painel } from "@/lib/conta/geo"
 
 // O painel do Monitor de GEO/AEO nos widgets da biblioteca da Fundação (PD-104): os números, a presença por IA, quem
 // aparece, a evolução e as fontes saem daqui no formato único, o mesmo que o chat e os dashboards desenham. A variação
@@ -59,10 +59,28 @@ export function quemAparece(p: Painel): WidgetDo<"barras_horizontais"> | null {
   }
 }
 
-/** A presença por coleta, uma linha por IA (até 4, o limite de séries da biblioteca). */
-export function evolucaoDoGeo(p: Painel): WidgetDo<"linha"> | null {
+const dia = (em: string) => new Date(em).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })
+
+/**
+ * As ações feitas no gráfico (PD-224): cada uma marca a primeira coleta depois de feita, onde o efeito pode aparecer.
+ * A feita depois da última coleta ainda não tem onde marcar.
+ */
+export function marcosDasAcoes(p: Painel, acoes: Acao[]): { categoria: string; rotulo: string }[] {
+  const porColeta = new Map<string, number>()
+  for (const a of acoes) {
+    if (a.estado !== "feita" || !a.mudadaEm) continue
+    const feita = new Date(a.mudadaEm).getTime()
+    const depois = p.evolucao.find((e) => new Date(e.em).getTime() >= feita)
+    if (depois) porColeta.set(dia(depois.em), (porColeta.get(dia(depois.em)) ?? 0) + 1)
+  }
+  return [...porColeta].map(([categoria, n]) => ({ categoria, rotulo: n === 1 ? "1 ação feita" : `${n} ações feitas` }))
+}
+
+/** A presença por coleta, uma linha por IA (até 4, o limite de séries da biblioteca), com as ações feitas marcadas. */
+export function evolucaoDoGeo(p: Painel, acoes: Acao[] = []): WidgetDo<"linha"> | null {
   if (p.evolucao.length < 2) return null
   const motores = MOTORES.filter((m) => p.evolucao.some((e) => e.porMotor[m] !== undefined))
+  const marcos = marcosDasAcoes(p, acoes)
   return {
     tipo: "linha",
     titulo: "Evolução da presença",
@@ -70,8 +88,9 @@ export function evolucaoDoGeo(p: Painel): WidgetDo<"linha"> | null {
     unidade: "pct",
     largura: 12,
     dados: {
-      categorias: p.evolucao.map((e) => new Date(e.em).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })),
+      categorias: p.evolucao.map((e) => dia(e.em)),
       series: motores.map((m) => ({ rotulo: NOME_DO_MOTOR[m], valores: p.evolucao.map((e) => arredondar(e.porMotor[m] ?? null)) })),
+      ...(marcos.length ? { marcos } : {}),
     },
   }
 }
@@ -105,11 +124,11 @@ export function fontesDoGeo(p: Painel): WidgetDo<"tabela"> | null {
   }
 }
 
-export const widgetsDoPainel = (p: Painel) => ({
+export const widgetsDoPainel = (p: Painel, acoes: Acao[] = []) => ({
   numeros: numerosDoGeo(p),
   porIa: presencaPorIa(p),
   quem: quemAparece(p),
-  evolucao: evolucaoDoGeo(p),
+  evolucao: evolucaoDoGeo(p, acoes),
   fontes: fontesDoGeo(p),
 })
 

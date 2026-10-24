@@ -96,6 +96,8 @@ const SeriesCategoricas = z.object({
   anterior: z.array(Num).max(400).optional(),
   /** Linha de referência (a meta de uma taxa). */
   meta: Num.optional(),
+  /** Marcos numa categoria (o que aconteceu a partir dali, como as ações do GEO feitas): linha vertical com o rótulo. */
+  marcos: z.array(z.object({ categoria: Texto(80), rotulo: Texto(40) })).max(20).optional(),
 })
 
 // ─── Os tipos ──────────────────────────────────────────────────────────────────────────────────────────────────
