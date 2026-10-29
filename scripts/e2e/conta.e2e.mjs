@@ -580,6 +580,26 @@ async function relatorios(a) {
   await dSo.getByRole("heading", { name: "Só o que mudou" }).waitFor({ timeout: 30000 })
   ok(await ate(async () => (await dSo.locator('[data-slot="report-view"] > section').count()) === 1) && await visivel(dSo.getByRole("heading", { name: "O que mudou", level: 3 })), "e o relatório sai só com a seção escolhida")
   await dSo.getByRole("button", { name: "Fechar" }).last().click()
+
+  // A agenda (L-018 · PD-092): a hora do "Executivo semanal" chega, o Supabase Cron chama /api/tarefas/relatorios com o
+  // CRON_SECRET e o relatório roda em nome de quem criou, envia o e-mail à lista e marca a próxima vez.
+  {
+    const segredo = readFileSync(`${AQUI}cron.secret`, "utf8").trim()
+    const agenda = (auth) => fetch(`${API}/api/tarefas/relatorios?esperar=1`, { headers: auth ? { authorization: `Bearer ${auth}` } : {} }).then(async (r) => ({ status: r.status, corpo: await r.json() }))
+    ok((await agenda("errado")).status === 401, "a agenda recusa quem não tem o segredo")
+    await gw("/teste/passar-um-minuto", {})
+    const antes = await gw("/teste/proxima-do-relatorio?nome=Executivo%20semanal")
+    const vencidos = await gw("/teste/vencer-relatorio", { nome: "Executivo semanal" })
+    const emailsAntes = qtdEmails("cliente@teste.com")
+    const rodada = await agenda(segredo)
+    ok(vencidos.vencidos === 1 && rodada.status === 200 && rodada.corpo.execucoes === 1 && rodada.corpo.ok === 1, `a agenda roda o relatório vencido (${JSON.stringify(rodada.corpo)})`)
+    const email = await esperarEmail("cliente@teste.com", emailsAntes).catch(() => null)
+    ok(!!email && /Executivo semanal/.test(`${email.assunto ?? ""} ${email.html ?? ""}`), "e envia o e-mail à lista")
+    const depois = await gw("/teste/proxima-do-relatorio?nome=Executivo%20semanal")
+    ok(depois?.futura === true && depois.execucoes === (antes?.execucoes ?? 0) + 1, "uma versão nova no histórico e a próxima vez marcada para frente")
+    const deNovo = await agenda(segredo)
+    ok(deNovo.status === 200 && deNovo.corpo.execucoes === 0, "a mesma hora não roda duas vezes")
+  }
   await a.screenshot({ path: `${FOTOS}/08-relatorios.png`, fullPage: true })
   ok(await noCelular(a, "08-relatorios"), "Relatórios em 390 px, sem rolagem lateral")
   await a.setViewportSize({ width: 1440, height: 900 })
@@ -2426,6 +2446,67 @@ try {
   ok(!(await linhaMeta(h).getByRole("button").count()), "e não conecta, troca nem desconecta")
   ok(await visivel(linhaIa(h).getByText("Conectado com a conta do espaço")) && await visivel(linhaModelo(h).getByText("Claude Opus 5.5", { exact: true })), "Membro vê a IA do espaço e o modelo")
   ok(!(await linhaIa(h).getByRole("button").count()) && !(await linhaModelo(h).getByRole("combobox").count()), "e não conecta, desconecta nem troca o modelo")
+
+  // ── 5b. Gestão de acesso (L-020 · PD-053): o Administrador muda o perfil, reenvia e cancela convite e remove a pessoa;
+  // o que muda vale na hora para ela, na tela e na API.
+  {
+    const { ctx: ctxAdm, page: adm } = await novaAba({ width: 1440, height: 900 })
+    await adm.goto(`${APP}/entrar`)
+    await adm.getByLabel("E-mail").fill("arthur@teste.com")
+    await adm.locator("#entrar-senha").fill("senhaboa123")
+    await adm.getByRole("button", { name: "Entrar", exact: true }).click()
+    await adm.waitForURL(semPeriodo(`${APP}/`))
+    await adm.goto(`${APP}/settings?secao=users`)
+    const pessoas = adm.getByRole("list", { name: /Pessoas e convites/ })
+    await pessoas.getByText("Helena Prado").waitFor()
+    const perfilDaHelena = async (perfil) => {
+      await pessoas.getByRole("combobox", { name: "Perfil de Helena Prado" }).click()
+      await adm.getByRole("option", { name: perfil, exact: true }).click()
+      return visivel(adm.getByText(`Helena Prado agora é ${perfil}.`))
+    }
+    ok(await perfilDaHelena("Administrador"), "trocar o perfil: Helena vira Administrador, com a nota")
+    await h.goto(`${APP}/settings?secao=users`)
+    ok(await visivel(h.getByRole("button", { name: "Convidar pessoa" })), "o perfil novo vale para Helena na hora: Administrador convida")
+    ok(await perfilDaHelena("Membro"), "e volta a Membro")
+    await h.reload()
+    await h.getByText("pessoas do plano", { exact: false }).waitFor()
+    ok(!(await h.getByRole("button", { name: "Convidar pessoa" }).isVisible()), "Membro de novo, Helena não convida")
+
+    // Reenviar e cancelar convite.
+    await adm.getByRole("button", { name: "Convidar pessoa" }).click()
+    await adm.getByRole("dialog").getByLabel("E-mail").fill("bruno@teste.com")
+    const antesB = qtdEmails("bruno@teste.com")
+    await adm.getByRole("dialog").getByRole("button", { name: "Enviar convite" }).click()
+    await adm.getByText("Convite enviado para bruno@teste.com.").waitFor()
+    await esperarEmail("bruno@teste.com", antesB)
+    await pessoas.getByRole("button", { name: "Reenviar convite para bruno@teste.com" }).click()
+    ok(await visivel(adm.getByText("Reenviado há pouco. Tente de novo em um minuto.")) && qtdEmails("bruno@teste.com") === antesB + 1, "reenviar logo depois de enviar espera um minuto, sem e-mail repetido")
+    await pessoas.getByRole("button", { name: "Cancelar convite para bruno@teste.com" }).click()
+    ok(await visivel(adm.getByText("Convite para bruno@teste.com cancelado.")) && !(await pessoas.getByText("bruno@teste.com").count()), "cancelar o convite tira a linha")
+
+    // Remover a Helena: a confirmação diz o que acontece, e o acesso some na hora.
+    await pessoas.getByRole("button", { name: "Remover Helena Prado" }).click()
+    const dRemover = adm.getByRole("dialog")
+    ok(await visivel(dRemover.getByRole("heading", { name: "Remover Helena Prado?" })) && await visivel(dRemover.getByText(/deixa de acessar a Loja Teste/)), "remover pede confirmação e diz o que acontece")
+    await dRemover.getByRole("button", { name: "Remover", exact: true }).click()
+    ok(await visivel(adm.getByText("Helena Prado não acessa mais a Loja Teste.")) && !(await pessoas.getByText("Helena Prado").count()), "remover: a nota e a linha some")
+    const semAcesso = await h.evaluate(async () => {
+      const token = JSON.parse(localStorage.getItem("growthco:sessao") ?? "null")?.access_token
+      const bruto = localStorage.getItem("growthco:v4:empresa") ?? ""
+      let id = bruto
+      try {
+        id = JSON.parse(bruto)
+      } catch {
+        /* guardado sem aspas */
+      }
+      const r = await fetch(`/api/empresas/${id}/metas`, { headers: { Authorization: `Bearer ${token}` } })
+      return { status: r.status, corpo: await r.json().catch(() => ({})) }
+    })
+    ok(semAcesso.status === 403 && semAcesso.corpo.erro === "sem_permissao", `API: Helena removida não lê mais a empresa (${semAcesso.status} ${semAcesso.corpo.erro})`)
+    await h.goto(`${APP}/`)
+    ok(await ate(async () => /\/onboarding/.test(h.url())), "Helena sem nenhuma empresa cai em /onboarding")
+    await ctxAdm.close()
+  }
   await ctxH.close()
 
   // ── 6. Recuperar senha (20.2) ────────────────────────────────────────────────────────────────────────────────────
@@ -2495,6 +2576,37 @@ try {
   ok(c3.dias.act_333 > 0 && c3.tokens_cifrados === 0, "desconectar apaga o token e mantém os dados")
   await a.goto(`${APP}/`)
   ok(await visivel(a.getByText("A Meta Ads está desconectada.")), "Início: desconectada, com o último dia")
+
+  // ── 6c. Duas empresas no espaço (L-019 · PD-042 · PD-048): criar uma de leads, trocar e conferir que nada da outra
+  // aparece; voltar traz o que era da primeira.
+  {
+    await a.goto(`${APP}/settings?secao=workspace`)
+    await a.getByRole("button", { name: "Adicionar empresa" }).click()
+    const dEmp = a.getByRole("dialog")
+    await dEmp.getByLabel("Nome da empresa").fill("Clínica Teste")
+    await dEmp.getByLabel("Segmento").fill("Saúde")
+    await dEmp.getByRole("radio", { name: "Leads" }).click()
+    await dEmp.getByRole("button", { name: "Criar empresa" }).click()
+    ok(await visivel(a.getByText("Clínica Teste criada. Troque para ela no seletor de empresa.")), "Adicionar empresa: a segunda empresa do espaço")
+    await a.goto(`${APP}/`)
+    const trocarPara = async (nome) => {
+      await a.getByRole("button", { name: /Trocar de empresa/ }).click()
+      await a.getByRole("menuitemradio", { name: new RegExp(`^${nome}`) }).click()
+      return visivel(a.getByRole("button", { name: `Empresa: ${nome}. Trocar de empresa` }))
+    }
+    ok(await trocarPara("Clínica Teste"), "trocar de empresa pelo seletor")
+    ok(await visivel(a.getByText("Comece por aqui")) && !(await a.getByText("A Meta Ads está desconectada.").count()), "o Início da Clínica começa do zero, sem a fonte da Loja")
+    await a.goto(`${APP}/performance`)
+    await a.getByRole("heading", { level: 1 }).first().waitFor()
+    ok(!(await a.getByText("Vendas · Prospecção").count()) && !(await a.getByText("Loja Teste Principal").count()), "o Desempenho da Clínica não mostra campanha nem conta da Loja")
+    await a.goto(`${APP}/reports`)
+    await a.getByRole("heading", { name: "Relatórios", level: 1 }).waitFor()
+    // "Executivo semanal" também é o nome de um modelo, que a tela vazia oferece: a conferência é na lista.
+    ok(!(await a.getByRole("list", { name: "Relatórios agendados" }).getByText("Executivo semanal", { exact: true }).count()), "nem os relatórios da Loja")
+    ok(await trocarPara("Loja Teste"), "voltar para a Loja")
+    await a.goto(`${APP}/`)
+    ok(await visivel(a.getByText("A Meta Ads está desconectada.")), "a Loja volta com o que era dela")
+  }
 
   // ── 7. Celular (390) ─────────────────────────────────────────────────────────────────────────────────────────────
   const { ctx: ctxM, page: m } = await novaAba({ width: 390, height: 844 })

@@ -46,5 +46,7 @@ Cada fase: brainstorming curto do que falta, o contrato da tela em ASCII, implem
 
 ## Depois disso
 
-As lacunas abertas em `docs/qualidade/lacunas.md`, por gravidade: L-003, L-004, L-008 (o "ainda chegando" no Início
-refeito), L-015, L-017 a L-022, e a coleta do GEO e do Mercado ignorar empresa arquivada (nota da L-016).
+Rodada de lacunas de 24/10: L-003, L-004, L-017 a L-022 fechadas (PD-229; e2e com a agenda, duas empresas e a gestão
+de acesso). Abertas: L-008 (o "ainda chegando" no gráfico do Início), L-013 e L-014 (esperam o Arthur), L-015 (o roteiro de
+operação), L-032 (Tendências, para a passada da frente de Tendências) e a coleta do GEO e do Mercado ignorar empresa
+arquivada (nota da L-016).

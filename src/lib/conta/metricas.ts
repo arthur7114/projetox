@@ -69,14 +69,15 @@ export function valorDe(id: IdDaMetrica, s: Somas): number | null {
       return s.cliques
     case "linkClicks":
       return s.cliquesNoLink
+    // Venda sem valor de compra (o pixel não manda o valor) não é ROAS zero: é receita que a conta não mede (L-003).
     case "receita":
-      return s.valor
+      return s.resultado > 0 && s.valor === 0 ? null : s.valor
     case "taxa":
       return s.cliquesNoLink > 0 ? (s.resultado / s.cliquesNoLink) * 100 : null
     case "cpl":
       return s.resultado > 0 ? s.investimento / s.resultado : null
     case "roas":
-      return s.investimento > 0 ? s.valor / s.investimento : null
+      return s.investimento > 0 && !(s.resultado > 0 && s.valor === 0) ? s.valor / s.investimento : null
     case "ctr":
       return s.impressoes > 0 ? (s.cliques / s.impressoes) * 100 : null
     case "cpm":
@@ -169,17 +170,27 @@ export type LeituraDaMeta = {
 
 /**
  * A meta lida como em Metas e no Início (PD-047 · PD-054): cumulativa pelo ritmo (alvo proporcional ao mês decorrido)
- * e com a projeção do mês; taxa direto contra o alvo.
+ * e com a projeção do mês; taxa direto contra o alvo. Com `fechado` (o mês até ontem e a fração dos dias fechados, de
+ * `fechadosDoMes`), o ritmo e a projeção saem só dos dias fechados (L-008): o dia de hoje chega parcial e a Meta Ads
+ * atribui com atraso. No dia 1, sem dia fechado, fica o mês decorrido.
  */
-export function lerMeta(def: DefinicaoDaMetrica, alvo: number, atual: number | null, fracao: number, codigoDaMoeda = "BRL"): LeituraDaMeta | null {
+export function lerMeta(
+  def: DefinicaoDaMetrica,
+  alvo: number,
+  atual: number | null,
+  fracao: number,
+  codigoDaMoeda = "BRL",
+  fechado?: { atual: number | null; fracao: number },
+): LeituraDaMeta | null {
   if (atual === null) return null
-  const status = goalStatus(atual, effectiveTarget(alvo, def.cumulativa, fracao), def.maiorMelhor)
-  const projecao = def.cumulativa && fracao > 0 ? atual / fracao : null
+  const base = fechado && fechado.fracao > 0 && fechado.atual !== null ? { atual: fechado.atual, fracao: fechado.fracao } : { atual, fracao }
+  const status = goalStatus(base.atual, effectiveTarget(alvo, def.cumulativa, base.fracao), def.maiorMelhor)
+  const projecao = def.cumulativa && base.fracao > 0 ? base.atual / base.fracao : null
   const nome = def.id === "spend" ? "orçamento" : "meta"
   return {
     status,
     rotulo: goalStatusLabel(status, def.maiorMelhor, def.cumulativa),
-    leitura: projecao !== null ? `projeção ${formatar(def.unidade, projecao, codigoDaMoeda)}` : distancia(def, atual, alvo, codigoDaMoeda),
+    leitura: projecao !== null ? `projeção ${formatar(def.unidade, projecao, codigoDaMoeda)}` : distancia(def, base.atual, alvo, codigoDaMoeda),
     alvo: `${nome} ${formatar(def.unidade, alvo, codigoDaMoeda)}`,
     projecao,
   }

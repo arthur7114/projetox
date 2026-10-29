@@ -30,7 +30,7 @@ import { SuasMetricasNoPeriodo } from "@/features/performance/suas-metricas-no-p
 import { colunasDisponiveis, metricasDaVisao, VISOES, visaoDoEndereco, type IdDaVisao } from "@/features/performance/visoes"
 import { useAchadosReais, useFilhosDaMidia, useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
-import { decorridoDoMes, deltaDe, formatar, metricas, somar, valorDe, type IdDaMetrica } from "@/lib/conta/metricas"
+import { decorridoDoMes, deltaDe, fechadosDoMes, formatar, metricas, somar, valorDe, type IdDaMetrica } from "@/lib/conta/metricas"
 import { noPeriodo } from "@/lib/conta/periodo"
 import { cn } from "@/lib/utils"
 import { TIPO } from "@/styles/tipo"
@@ -221,7 +221,7 @@ function Desempenho({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conex
         </EstadoVazio>
       ) : (
         <>
-          <FaixaDeMetricas ids={daVisao.faixa} defs={defs} atual={atual} anterior={anterior} moeda={moeda} comparacao={comparando ? rotuloComparacao : null} metas={alvos} fracaoDoMes={comMeta ? decorridoDoMes().fracao : undefined} />
+          <FaixaDeMetricas ids={daVisao.faixa} defs={defs} atual={atual} anterior={anterior} moeda={moeda} comparacao={comparando ? rotuloComparacao : null} metas={alvos} fracaoDoMes={comMeta ? decorridoDoMes().fracao : undefined} fechado={comMeta ? { atual: somar((dados?.dias ?? []).filter((d) => d.dia < fechadosDoMes().hoje)), fracao: fechadosDoMes().fracao } : undefined} />
           {/* As métricas suas (PD-213): a conta toda no período, com o filtro de cada uma; não seguem o filtro de status. */}
           <SuasMetricasNoPeriodo empresa={empresa.id} de={periodo.de} ate={periodo.ate} comparar={comparar} rotuloComparacao={comparando ? rotuloComparacao : null} moeda={moeda} />
           {campanhas.length === 0 ? (

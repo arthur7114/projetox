@@ -50,6 +50,13 @@ export function ContaProvider({ children }: { children: ReactNode }) {
     if (ROTA_PUBLICA.test(caminho) || ROTAS_DE_CONTA.test(caminho)) return
     const aberta = empresaAberta?.id
     const minhas = empresasDe(dados)
+    // A empresa aberta é lida da conta guardada na carga: se o perfil, o nome ou o vocabulário dela mudaram desde então
+    // (alguém promoveu ou rebaixou a pessoa), recarrega uma vez com a conta nova, para o acesso valer na hora (L-020).
+    const agora = minhas.find((e) => e.id === aberta)
+    if (agora && empresaAberta && (agora.perfil !== empresaAberta.perfil || agora.vocabulario !== empresaAberta.vocabulario || agora.nome !== empresaAberta.nome)) {
+      window.location.reload()
+      return
+    }
     if (aberta && !minhas.some((e) => e.id === aberta)) {
       if (minhas.length) switchCompany(minhas[0].id, "/")
       else {

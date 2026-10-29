@@ -228,6 +228,18 @@ async function atender(req, res) {
       res.writeHead(200, { "content-type": "application/json" })
       return res.end("{}")
     }
+    // A agenda dos relatórios (L-018): o relatório com esse nome fica vencido, como se a hora dele tivesse chegado.
+    if (url.pathname === "/teste/vencer-relatorio" && req.method === "POST") {
+      const { nome } = JSON.parse((await corpo(req)) || "{}")
+      const r = await pool.query("update public.relatorios set proxima_em = now() - interval '1 minute' where nome = $1 and ativo and agenda is not null", [nome])
+      res.writeHead(200, { "content-type": "application/json" })
+      return res.end(JSON.stringify({ vencidos: r.rowCount }))
+    }
+    if (url.pathname === "/teste/proxima-do-relatorio") {
+      const r = await pool.query("select proxima_em > now() as futura, (select count(*)::int from public.relatorio_execucoes x where x.relatorio_id = r.id) as execucoes from public.relatorios r where nome = $1 limit 1", [url.searchParams.get("nome")])
+      res.writeHead(200, { "content-type": "application/json" })
+      return res.end(JSON.stringify(r.rows[0] ?? null))
+    }
     // Medição da IA (PD-084): execuções e créditos por funcionalidade.
     if (url.pathname === "/teste/uso") {
       const r = await pool.query(`select coalesce(jsonb_object_agg(funcionalidade, jsonb_build_object('n', n, 'creditos', c, 'custo', custo)), '{}') as uso
