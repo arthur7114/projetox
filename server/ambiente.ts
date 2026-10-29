@@ -72,7 +72,7 @@ export type ConfigDaSearchApi = { chave: string; url: string }
 /** `ambiente` só vem quando nada falta. */
 export type LeituraDoAmbiente = { ambiente?: Ambiente; faltam: string[] }
 
-/** O endereço oficial do The Growth OS (PD-103): o link público, os e-mails e os retornos saem com ele em produção. */
+/** O endereço oficial da Reven (PD-103): o link público, os e-mails e os retornos saem com ele em produção. */
 export const ENDERECO_OFICIAL = "https://os.thegrowthco.com.br"
 
 /**

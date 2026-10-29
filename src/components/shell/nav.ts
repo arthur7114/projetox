@@ -13,7 +13,7 @@ export type NavItem = {
 /** Item raiz com ícone; `children` = submenu do print (abre e fecha). */
 export type NavEntry = NavItem & { icon: LucideIcon; children?: undefined } | { id: string; title: string; icon: LucideIcon; children: NavItem[] }
 
-// Menu do The Growth OS (PD-103 · information-architecture.md › Navegação), que substitui o da PD-065: Agentes (era
+// Menu da Reven (PD-103 · information-architecture.md › Navegação), que substitui o da PD-065: Agentes (era
 // Marketing OS) logo abaixo do Início, o grupo Mercado (Concorrentes e Tendências, era Análise competitiva) e
 // Conhecimento (era Processos). Formações e Serviços saem do menu, da paleta e dos links, e as rotas levam ao Início.
 // Item, submenu, ordem e nome só mudam com decisão; as rotas seguem em inglês por serem identificador técnico.

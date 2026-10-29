@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
-// A caixa de conversa única do The Growth OS (PD-105 · PD-161), sobre o PromptInput do AI Elements: o campo, o
+// A caixa de conversa única da Reven (PD-105 · PD-161), sobre o PromptInput do AI Elements: o campo, o
 // microfone (ditado em português, some onde o navegador não tem), os anexos de imagem (clipe, colar ou arrastar), o
 // contexto fixado (os chips do agente) e as sugestões. É a única caixa de conversa do produto: o Perguntar à IA (painel e
 // expandido), o Início, Agentes (a primeira tela e a conversa), Dashboards (a lista e Criar dashboard), o link público,

@@ -66,11 +66,11 @@ export GOTRUE_SITE_URL=http://$E2E_HOST:$web
 export GOTRUE_URI_ALLOW_LIST="http://$E2E_HOST:$web/**"
 export GOTRUE_JWT_SECRET="$JWT_SECRET" GOTRUE_JWT_EXP=3600 GOTRUE_JWT_AUD=authenticated GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated GOTRUE_JWT_ADMIN_ROLES=service_role
 export GOTRUE_DISABLE_SIGNUP=false GOTRUE_EXTERNAL_EMAIL_ENABLED=true GOTRUE_MAILER_AUTOCONFIRM=false
-export GOTRUE_SMTP_HOST=127.0.0.1 GOTRUE_SMTP_PORT=2525 GOTRUE_SMTP_ADMIN_EMAIL=nao-responda@thegrowth.teste GOTRUE_SMTP_SENDER_NAME="The Growth" GOTRUE_SMTP_MAX_FREQUENCY=1s
+export GOTRUE_SMTP_HOST=127.0.0.1 GOTRUE_SMTP_PORT=2525 GOTRUE_SMTP_ADMIN_EMAIL=nao-responda@thegrowth.teste GOTRUE_SMTP_SENDER_NAME="Reven" GOTRUE_SMTP_MAX_FREQUENCY=1s
 export GOTRUE_MAILER_TEMPLATES_CONFIRMATION=http://127.0.0.1:54321/templates/confirmar.html
 export GOTRUE_MAILER_TEMPLATES_RECOVERY=http://127.0.0.1:54321/templates/senha-nova.html
-export GOTRUE_MAILER_SUBJECTS_CONFIRMATION="Confirme seu e-mail na The Growth"
-export GOTRUE_MAILER_SUBJECTS_RECOVERY="Crie uma senha nova na The Growth"
+export GOTRUE_MAILER_SUBJECTS_CONFIRMATION="Confirme seu e-mail na Reven"
+export GOTRUE_MAILER_SUBJECTS_RECOVERY="Crie uma senha nova na Reven"
 export GOTRUE_PASSWORD_MIN_LENGTH=8
 export GOTRUE_PASSWORD_REQUIRED_CHARACTERS="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789"
 export GOTRUE_RATE_LIMIT_EMAIL_SENT=1000 GOTRUE_RATE_LIMIT_VERIFY=1000 GOTRUE_RATE_LIMIT_TOKEN_REFRESH=1000
@@ -139,7 +139,7 @@ cd "$raiz"
 export PORTA_API=$api
 # A API fala com o gateway em TLS (as miniaturas saem com o endereço https do Storage, como em produção).
 SUPABASE_URL=https://127.0.0.1:54322 NODE_EXTRA_CA_CERTS="$tls/cert.pem" SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" RESEND_API_KEY=resend-de-teste RESEND_API_URL=http://127.0.0.1:54321/resend/emails \
-  EMAIL_REMETENTE="The Growth <convites@thegrowth.teste>" APP_URL=http://$E2E_HOST:$web \
+  EMAIL_REMETENTE="Reven <convites@thegrowth.teste>" APP_URL=http://$E2E_HOST:$web \
   SUPABASE_SECRET_KEY="$SERVICE_KEY" CHAVE_DOS_TOKENS="$CHAVE_DOS_TOKENS" CRON_SECRET="$(cat "$aqui/cron.secret")" \
   META_APP_ID=app-de-teste META_APP_SECRET=segredo-da-meta META_GRAPH_URL=http://127.0.0.1:54321/meta/graph META_DIALOG_URL=http://127.0.0.1:54321/meta/dialog \
   OPENROUTER_BASE_URL=http://127.0.0.1:54321/openrouter/api/v1 OPENROUTER_AUTH_URL=http://127.0.0.1:54321/openrouter/auth OPENROUTER_API_KEY= IA_MODELO_PADRAO= \

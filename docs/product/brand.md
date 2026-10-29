@@ -1,28 +1,28 @@
-# Brand — The Growth (PD-045)
+# Brand — Reven (PD-230)
 
 Fonte: símbolo e logotipo entregues pelo usuário em 2026-09-23 ("Aplica a marca real"). Paleta, tipografia e regras de uso vêm do design system da marca entregue em 2026-09-30 (PD-086 · `.claude/skills/thegrowth-design`). Os arquivos prevalecem em caso de dúvida.
 
 ## Nome e marca
 
-- Nome: **The Growth** (o PRD: "The Growth — Demand Intelligence", da The Growth Group). Na frase, sem artigo: "The Growth pede à Meta…".
-- **Símbolo**: três barras que sobem, brancas, com pontas redondas, alinhadas pela base, num quadrado navy de cantos suaves (raio ≈ 6,4% do lado). Alturas ≈ 1 : 1,6 : 2,3.
-- **Logotipo**: "The Growth" em preto + as mesmas três barras em navy à direita, na linha de base.
+- Nome: **Reven** (PD-230, 2026-10-28; antes The Growth, PD-045). No feminino: "a Reven", "na Reven". **The Growth** segue como o grupo que vende os Serviços (agência e consultoria).
+- **Logotipo (PD-230, 2026-10-28)**: "Reven" em preto + três barras cinza que sobem à direita, na linha de base, com pontas redondas e quase encostadas. Arquivos entregues pelo usuário: `logo-reven-black.svg` e `logo-reven-white.svg`. 
+- **Símbolo**: as mesmas três barras, brancas, centradas num quadrado preto de cantos suaves (raio ≈ 6,4% do lado). Alturas ≈ 1 : 1,7 : 2,5. Não veio no pacote: derivado do logotipo por Claude (PD-230).
 
 ```
 ┌──────────┐
-│     ▐█▌  │    símbolo              The Growth ▗▟█     logotipo
-│  ▐█▌▐█▌  │    (quadrado navy,                         (letras pretas,
-│ ▐█▌▐█▌▐█▌│     barras brancas)                         barras navy)
+│      ▐█▌ │    símbolo              Reven ▗▟█     logotipo
+│   ▐█▌▐█▌ │    (quadrado preto,                   (letras pretas,
+│ ▐█▌▐█▌▐█▌│     barras brancas)                    barras #717171)
 └──────────┘
 ```
 
 Versões na plataforma:
 
 ```
-sobre papel        letras pretas · barras navy                 certificado
-sobre navy         tudo branco (as barras navy sumiriam)       sidebar aberta
-símbolo            quadrado navy · barras brancas              favicon · ícone
-símbolo no navy    quadrado branco a 10% · barras brancas      rail de ícones da sidebar
+sobre papel        letras pretas · barras #717171              login · certificado · link público
+sobre escuro       letras brancas · barras #D3D3D3             sidebar aberta · painel do login
+símbolo            quadrado preto · barras brancas             favicon · ícone
+símbolo no oceano  quadrado branco a 10% · barras brancas      rail de ícones da sidebar
 ```
 
 ## Paleta (PD-086)
@@ -39,8 +39,8 @@ Fonte: design system da marca exportado do Claude Design pelo usuário em 2026-0
 | Violeta 600      | `#7C3AED` | série extra, uso pontual (no pacote, ≤ 5% da peça)                       |
 | Névoa 50 · 100 · 150 · 200 | `#F5F8FD` · `#EEF3FB` · `#E6EDF6` · `#D6E0EE` | canvas · muted · accent · hairline |
 | Névoa 500 · 600  | `#6D7D99` · `#55647F` | série anterior do gráfico · texto secundário (6,0:1)         |
-| Navy do símbolo  | `#023759` | só no logotipo e no favicon (PD-045)                                     |
-| Preto do logotipo | `#000000` | só nas letras do logotipo (`--brand-black`)                             |
+| Preto do logotipo | `#000000` | letras do logotipo e quadrado do símbolo e do favicon (`--brand-black`) |
+| Barras do logotipo | `#717171` · `#D3D3D3` | barras sobre papel · sobre escuro (`--brand-bar` · `--brand-bar-negative`) |
 
 Derivado para contraste: limite de campo `--input #7F8FAA` (3,28:1; o névoa 250 do pacote dá 1,5:1).
 Semântica de dado fora da paleta: positivo `emerald` · risco `amber` · negativo `--destructive #DC2626` (vermelho não é cor da marca).
@@ -71,11 +71,12 @@ DO                                   DON'T
 
 ## Implementação
 
-- Tokens: `src/styles/globals.css` (`--brand-ocean` · `--brand-cobalt` · `--brand-aqua` · névoa · `--brand-navy` e `--brand-black` do logotipo + mapeamento shadcn). Nenhum hex em componente.
-- Marca: `src/components/shell/brand-mark.tsx` (`BrandSymbol` · `BrandWordmark`, com `negative` para fundo navy) · `brand-paths.ts` (vetores gerados dos arquivos: símbolo medido, logotipo traçado com potrace — não editar à mão) · `public/favicon.svg` · `index.html` (título "The Growth", `theme-color`).
+- Tokens: `src/styles/globals.css` (`--brand-ocean` · `--brand-cobalt` · `--brand-aqua` · névoa · `--brand-black`, `--brand-bar` e `--brand-bar-negative` do logotipo + mapeamento shadcn). Nenhum hex em componente.
+- Marca: `src/components/shell/brand-mark.tsx` (`BrandSymbol` · `BrandWordmark`, com `negative` para fundo escuro) · `brand-paths.ts` (vetores copiados dos SVGs entregues; o símbolo sai das mesmas barras — não editar à mão) · `public/favicon.svg` · `index.html` (título "Reven", `theme-color`).
 - Barra lateral no oceano com conteúdo claro; `theme-color` #060B18. Dark mode do app: não decidido.
 
 ## Histórico
 
+- 2026-09-23 · PD-045 — logotipo "The Growth" + barras navy, símbolo num quadrado navy `#023759`. **Logotipo, símbolo e navy substituídos pela PD-230** em 2026-10-28.
 - 2026-09-21 · PD-022 — Growth Co. (Brand Guidelines v1.0, imagem do usuário): nome Growth Co., tagline "IA para crescer melhor.", Navy `#0A1F44`, o ponto cobalto como sistema. **Substituída por PD-045** em 2026-09-23; cobalto, aqua, cloud, slate, Sora/Inter e as regras de IA seguem como herança.
 - 2026-09-30 · PD-086 — design system da marca (Claude Design): oceano, azul, ciano, névoa, Geist e Poppins substituem o que era herdado da Growth Co.; o navy do símbolo fica só no logotipo.

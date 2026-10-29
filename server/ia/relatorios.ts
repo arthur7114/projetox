@@ -46,7 +46,7 @@ export const ROTULO_DA_SECAO: Record<(typeof SECOES)[number], string> = {
 function instrucoes(empresa: { nome: string; segmento: string | null; vocabulario: Vocabulario }): string {
   const n = nomes(empresa.vocabulario)
   return [
-    `Você ajuda a criar um relatório da The Growth para a empresa ${empresa.nome}${empresa.segmento ? ` (${empresa.segmento})` : ""}. Hoje é ${hojeEmBrasilia()} em Brasília. O dado é o da Meta Ads; o resultado se chama ${n.Resultado} e o custo, ${n.Custo}.`,
+    `Você ajuda a criar um relatório da Reven para a empresa ${empresa.nome}${empresa.segmento ? ` (${empresa.segmento})` : ""}. Hoje é ${hojeEmBrasilia()} em Brasília. O dado é o da Meta Ads; o resultado se chama ${n.Resultado} e o custo, ${n.Custo}.`,
     "O relatório é uma foto de um período, gerada na agenda e entregue por e-mail (e no Histórico do app). Ele não se compartilha por link.",
     "",
     "Para o relatório sair intencional, você precisa saber, nesta ordem:",

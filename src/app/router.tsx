@@ -4,7 +4,7 @@ import { CrmRedirect, OcultoRedirect, PlaybookRedirect, RoutinesRedirect, ToolsR
 import { ErroDaTela } from "@/app/erro-da-tela"
 import { AppShell } from "@/components/shell/app-shell"
 
-// Navegação decidida em docs/product/information-architecture.md; o menu é o da PD-103 (The Growth OS).
+// Navegação decidida em docs/product/information-architecture.md; o menu é o da PD-103 (Reven).
 // Ask AI não é rota: vive na shell (src/components/shell/ask-panel.tsx).
 // Toda tela carrega sob demanda: o pacote de entrada leva só a shell, e cada tela (com o Recharts, a tabela e o resto)
 // vem no próprio pedaço quando é aberta. Sem isso, o Entrar baixava o app inteiro antes de aparecer.
@@ -76,7 +76,7 @@ export const router = createBrowserRouter(comErroDaTela([
       { path: "services", Component: OcultoRedirect },
       { path: "integrations", lazy: () => import("@/features/integrations/integrations-screen").then((m) => ({ Component: m.IntegrationsScreen })), HydrateFallback: () => null },
       { path: "settings", lazy: () => import("@/features/settings/settings-screen").then((m) => ({ Component: m.SettingsScreen })), HydrateFallback: () => null },
-      // 21 Conecte a The Growth à sua IA (PD-132): sob demanda.
+      // 21 Conecte a Reven à sua IA (PD-132): sob demanda.
       { path: "conectar-ia", lazy: () => import("@/features/conectar-ia/conectar-ia-screen").then((m) => ({ Component: m.ConectarIaScreen })), HydrateFallback: () => null },
       { path: "onboarding", lazy: () => import("@/features/onboarding/onboarding-screen").then((m) => ({ Component: m.OnboardingScreen })), HydrateFallback: () => null },
     ],

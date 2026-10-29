@@ -258,11 +258,11 @@ otp_expiry = 3600
 # Modelos em português (PD-023 · PD-079). O link volta para a origem de quem pediu (RedirectTo) com o token_hash, que a
 # tela confirma (ADR-002 › Q74 A). No projeto da Supabase, as URLs de retorno precisam aceitar produção e preview.
 [auth.email.template.confirmation]
-subject = "Confirme seu e-mail na The Growth"
+subject = "Confirme seu e-mail na Reven"
 content_path = "./supabase/templates/confirmar.html"
 
 [auth.email.template.recovery]
-subject = "Crie uma senha nova na The Growth"
+subject = "Crie uma senha nova na Reven"
 content_path = "./supabase/templates/senha-nova.html"
 
 [auth.sms]

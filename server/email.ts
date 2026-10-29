@@ -29,13 +29,13 @@ export type DadosDoConvite = { para: string; empresa: string; convidadoPor: stri
 export function enviarConvite(ambiente: Ambiente, d: DadosDoConvite): Promise<boolean> {
   const perfil = d.perfil === "administrador" ? "Administrador" : "Membro"
   const frase = d.convidadoPor ? `${d.convidadoPor} convidou você para a ${d.empresa} como ${perfil}.` : `Há um convite para você entrar na ${d.empresa} como ${perfil}.`
-  const assunto = `Convite para a ${d.empresa} na The Growth`
+  const assunto = `Convite para a ${d.empresa} na Reven`
   const html = `<!doctype html>
 <html lang="pt-BR"><body style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Inter,Arial,sans-serif;color:#0f1f2e">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
-    <p style="margin:0 0 24px;font-weight:600;color:#023759">The Growth</p>
+    <p style="margin:0 0 24px;font-weight:600;color:#000000">Reven</p>
     <p style="margin:0 0 16px;font-size:16px;line-height:1.5">${escapar(frase)}</p>
-    <p style="margin:0 0 24px"><a href="${escapar(d.link)}" style="display:inline-block;background:#023759;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600">Abrir o convite</a></p>
+    <p style="margin:0 0 24px"><a href="${escapar(d.link)}" style="display:inline-block;background:#2563EB;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600">Abrir o convite</a></p>
     <p style="margin:0;font-size:13px;line-height:1.5;color:#5b6b7a">O convite vale por 7 dias e é para ${escapar(d.para)}. Se não esperava por ele, ignore este e-mail.</p>
   </div>
 </body></html>`
@@ -53,7 +53,7 @@ export function enviarPedidoDeCreditos(ambiente: Ambiente, d: DadosDoPedido): Pr
   const html = `<!doctype html>
 <html lang="pt-BR"><body style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Inter,Arial,sans-serif;color:#0f1f2e">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
-    <p style="margin:0 0 24px;font-weight:600;color:#023759">The Growth</p>
+    <p style="margin:0 0 24px;font-weight:600;color:#000000">Reven</p>
     <p style="margin:0 0 16px;font-size:16px;line-height:1.5">${escapar(frase)}</p>
     <p style="margin:0;font-size:13px;line-height:1.5;color:#5b6b7a">Depois do pagamento, lance a recarga no SQL Editor do Supabase:</p>
     <p style="margin:8px 0 0;font-family:monospace;font-size:13px">${escapar(sql)}</p>
@@ -84,7 +84,7 @@ export function enviarPedidoDeServico(ambiente: Ambiente, d: DadosDoPedidoDeServ
   const html = `<!doctype html>
 <html lang="pt-BR"><body style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Inter,Arial,sans-serif;color:#0f1f2e">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
-    <p style="margin:0 0 24px;font-weight:600;color:#023759">The Growth</p>
+    <p style="margin:0 0 24px;font-weight:600;color:#000000">Reven</p>
     <p style="margin:0 0 16px;font-size:16px;line-height:1.5">${escapar(frase)}</p>
     <p style="margin:0 0 8px;font-size:13px;color:#5b6b7a">O que precisa</p>
     ${paragrafos}
@@ -107,7 +107,7 @@ export function enviarAvisoDeFonteParada(ambiente: Ambiente, d: DadosDaFontePara
   const html = `<!doctype html>
 <html lang="pt-BR"><body style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Inter,Arial,sans-serif;color:#0f1f2e">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
-    <p style="margin:0 0 24px;font-weight:600;color:#023759">The Growth</p>
+    <p style="margin:0 0 24px;font-weight:600;color:#000000">Reven</p>
     <p style="margin:0 0 16px;font-size:16px;line-height:1.5">${escapar(frase)}</p>
     <p style="margin:0;font-size:15px;line-height:1.5">${escapar(resto)}</p>
   </div>
@@ -137,7 +137,7 @@ export type DadosDoRelatorio = {
   secoes: SecaoDoEmail[]
   /** "Meta Ads · Conta · 9–15 out". */
   fontes?: string
-  /** Abrir na The Growth (a execução no aplicativo); sem o endereço do app, o e-mail vai sem o botão. */
+  /** Abrir na Reven (a execução no aplicativo); sem o endereço do app, o e-mail vai sem o botão. */
   link?: string
   /** Envio de teste: só para quem pediu. */
   teste?: boolean
@@ -196,7 +196,7 @@ function mensagemDoRelatorio(d: DadosDoRelatorio): MensagemDaLista {
   const teste = d.teste ? `<p style="margin:0 0 16px;font-size:13px;color:${CINZA}">Envio de teste: só você recebeu.</p>` : ""
   const aviso = d.aviso ? `<p style="margin:0 0 16px;font-size:13px;color:${CINZA}">${escapar(d.aviso)}</p>` : ""
   const botao = d.link
-    ? `<p style="margin:24px 0 0"><a href="${escapar(d.link)}" style="display:inline-block;background:#023759;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600">Abrir na The Growth</a></p>`
+    ? `<p style="margin:24px 0 0"><a href="${escapar(d.link)}" style="display:inline-block;background:#2563EB;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600">Abrir na Reven</a></p>`
     : ""
   const fontes = d.fontes ? `<p style="margin:24px 0 0;font-size:12px;color:${CINZA}">Fontes: ${escapar(d.fontes)}</p>` : ""
   const l = d.lista
@@ -210,7 +210,7 @@ function mensagemDoRelatorio(d: DadosDoRelatorio): MensagemDaLista {
   const html = `<!doctype html>
 <html lang="pt-BR"><body style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Inter,Arial,sans-serif;color:#0f1f2e">
   <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
-    <p style="margin:0 0 24px;font-weight:600;color:#023759">The Growth</p>
+    <p style="margin:0 0 24px;font-weight:600;color:#000000">Reven</p>
     <h1 style="margin:0 0 4px;font-size:20px;line-height:1.3">${escapar(d.titulo)}</h1>
     <p style="margin:0 0 16px;font-size:14px;color:${CINZA}">${escapar(d.linha)}</p>
     ${teste}${aviso}${d.secoes.map(secaoEmHtml).join("")}${fontes}${botao}${rodape}
@@ -223,7 +223,7 @@ function mensagemDoRelatorio(d: DadosDoRelatorio): MensagemDaLista {
     d.aviso ?? "",
     ...d.secoes.map(secaoEmTexto),
     d.fontes ? `Fontes: ${d.fontes}` : "",
-    d.link ? `Abrir na The Growth: ${d.link}` : "",
+    d.link ? `Abrir na Reven: ${d.link}` : "",
     l ? `${porque}${comoSair}${l.sair ? ` Sair da lista: ${l.sair}` : ""}` : "",
   ]
     .filter(Boolean)

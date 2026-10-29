@@ -202,7 +202,7 @@ function AbaDasMetricas({ empresa, avisar }: { empresa: EmpresaReal; avisar: (te
       <CardContent className="flex flex-col gap-4">
         <div className="flex max-w-2xl flex-col gap-1">
           <h2 className={TIPO.secao}>Métricas</h2>
-          <p className="text-sm text-muted-foreground">As métricas que a The Growth calcula com a Meta Ads, no vocabulário da {empresa.nome}. As que aceitam meta aparecem em Nova meta.</p>
+          <p className="text-sm text-muted-foreground">As métricas que a Reven calcula com a Meta Ads, no vocabulário da {empresa.nome}. As que aceitam meta aparecem em Nova meta.</p>
         </div>
         <Table aria-label="Métricas da empresa" className="table-fixed">
           <TableHeader>

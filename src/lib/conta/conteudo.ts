@@ -4,7 +4,7 @@ import { useApi } from "@/lib/conta/dados"
 
 // Conteúdo (PD-094): Formações, certificados, o "baixado" de Processos e os pedidos de Serviços, lidos da API
 // (server/rotas/conteudo.ts · server/rotas/servicos.ts). Progresso, posição, anotação e certificado são da pessoa, no
-// banco; o catálogo é escrito pela equipe da The Growth em /learn/editar. Nada aqui vem de `src/mocks`.
+// banco; o catálogo é escrito pela equipe da Reven em /learn/editar. Nada aqui vem de `src/mocks`.
 
 /** Categorias do PRD v2 (§ 4 Formações), na ordem do PRD; as mesmas do banco. */
 export const CATEGORIAS = ["Tráfego Pago", "Tráfego Orgânico", "Growth", "E-commerce", "Gestão de CRM"] as const

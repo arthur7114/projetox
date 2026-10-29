@@ -25,7 +25,7 @@ function ConfiguracaoPendente() {
     <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center gap-3 p-6">
       <h1 className="font-display text-2xl">Configuração pendente</h1>
       <p className="text-sm text-muted-foreground">
-        Este endereço da The Growth ainda não tem o banco ligado. Quem cuida do deploy precisa definir SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY e publicar de novo.
+        Este endereço da Reven ainda não tem o banco ligado. Quem cuida do deploy precisa definir SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY e publicar de novo.
       </p>
     </main>
   )
@@ -148,7 +148,7 @@ export function AppShell() {
  */
 function AppCarregando() {
   return (
-    <div className="flex min-h-svh bg-background" aria-busy="true" aria-label="Abrindo a The Growth">
+    <div className="flex min-h-svh bg-background" aria-busy="true" aria-label="Abrindo a Reven">
       <div className="hidden w-(--sidebar-width,16rem) shrink-0 bg-brand-ocean md:block" />
       <div className="flex flex-1 flex-col">
         <div className="h-14 border-b border-border/70 bg-card" />

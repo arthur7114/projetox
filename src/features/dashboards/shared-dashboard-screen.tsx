@@ -29,7 +29,7 @@ import { TIPO } from "@/styles/tipo"
 //
 // Passada visual (PD-162 · PD-163 · PD-170): a mesma pele do dashboard da plataforma. Barra de cima com o logotipo, o
 // h1 com a frase de dado (os números rolam), a leitura do período, as peças (o dado se move: o gráfico desenha, o número
-// rola), a conversa pela bolinha do canto (PD-208) e o rodapé "Feito com The Growth".
+// rola), a conversa pela bolinha do canto (PD-208) e o rodapé "Feito com Reven".
 
 /** Página de link: fora dos buscadores enquanto aberta (a API também manda `noindex`). */
 function useSemIndice(titulo: string | null) {
@@ -43,7 +43,7 @@ function useSemIndice(titulo: string | null) {
   useEffect(() => {
     if (!titulo) return
     const antes = document.title
-    document.title = `${titulo} · The Growth OS`
+    document.title = `${titulo} · Reven`
     return () => {
       document.title = antes
     }

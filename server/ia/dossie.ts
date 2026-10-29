@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
-// O dossiê da empresa (PD-129 · contrato entre frentes do plano de 20/10): o que a The Growth sabe do negócio. A IA gera
+// O dossiê da empresa (PD-129 · contrato entre frentes do plano de 20/10): o que a Reven sabe do negócio. A IA gera
 // a partir do site, a pessoa revisa (formulário guiado ou conversa) e todos os agentes, o Perguntar à IA, o Mercado e o
 // Monitor de GEO leem daqui.
 //

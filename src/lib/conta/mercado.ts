@@ -272,11 +272,11 @@ export function textoDoErroDoMercado(erro: string | null | undefined, fonte: "se
     case "limite_do_mes":
       return { titulo: "Limite do mês atingido", texto: "As consultas de mercado deste espaço acabaram por este mês. O que já foi consultado continua aqui; consultas novas voltam no dia 1.", tentar: false }
     case "fornecedor_sem_saldo":
-      return { titulo: "Fonte sem saldo", texto: `A conta da plataforma na ${fonte === "seo" ? "DataForSEO, a fonte de SEO e tendências," : "SearchAPI, a fonte dos anúncios,"} ficou sem saldo. Avise a equipe da The Growth.`, tentar: false }
+      return { titulo: "Fonte sem saldo", texto: `A conta da plataforma na ${fonte === "seo" ? "DataForSEO, a fonte de SEO e tendências," : "SearchAPI, a fonte dos anúncios,"} ficou sem saldo. Avise a equipe da Reven.`, tentar: false }
     case "fornecedor_nao_verificado":
-      return { titulo: "Fonte aguardando verificação", texto: "A DataForSEO, a fonte de SEO e tendências, só libera as consultas depois que a conta da plataforma é verificada. Avise a equipe da The Growth.", tentar: false }
+      return { titulo: "Fonte aguardando verificação", texto: "A DataForSEO, a fonte de SEO e tendências, só libera as consultas depois que a conta da plataforma é verificada. Avise a equipe da Reven.", tentar: false }
     case "fornecedor_recusou":
-      return { titulo: "Fonte recusou o acesso", texto: `A ${fonte === "seo" ? "DataForSEO, a fonte de SEO e tendências," : "SearchAPI, a fonte dos anúncios,"} recusou o acesso da plataforma. Avise a equipe da The Growth.`, tentar: false }
+      return { titulo: "Fonte recusou o acesso", texto: `A ${fonte === "seo" ? "DataForSEO, a fonte de SEO e tendências," : "SearchAPI, a fonte dos anúncios,"} recusou o acesso da plataforma. Avise a equipe da Reven.`, tentar: false }
     case "dominio_invalido":
       return { titulo: "Endereço inválido", texto: "Use um domínio, como exemplo.com.br.", tentar: false }
     case "sem_projeto":
@@ -423,7 +423,7 @@ export function textoDaFalha(erro: string): string {
     ja_aberto: "Já há uma auditoria rodando.",
     limite_de_envios: "Já foi feito hoje. Tente de novo amanhã.",
     ia_sem_configuracao: "A IA do espaço não está ligada. Conecte em Integrações › Inteligência artificial.",
-    ia_limite_da_reserva: "A reserva de IA da The Growth acabou este mês. Quem gerencia o espaço conecta a chave em Integrações › Inteligência artificial.",
+    ia_limite_da_reserva: "A reserva de IA da Reven acabou este mês. Quem gerencia o espaço conecta a chave em Integrações › Inteligência artificial.",
     sem_material: "Não deu para ler o site do concorrente nem achar dado de SEO dele.",
   }
   return t[erro] ?? textoDoErroDoMercado(erro).texto

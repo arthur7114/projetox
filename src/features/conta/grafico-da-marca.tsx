@@ -41,10 +41,12 @@ type Geometria = {
 function geometria(largura: number, altura: number): Geometria {
   const margem = 48
   // A escala do símbolo: as barras ocupam ~40% da largura, sem passar de 34% da altura.
-  const k = Math.min((largura * 0.4) / 71.5, (altura * 0.34) / 66.3)
+  const esquerda = SYMBOL_BARS[0].x
+  const vao = SYMBOL_BARS[2].x + SYMBOL_BARS[2].w - esquerda
+  const k = Math.min((largura * 0.4) / vao, (altura * 0.34) / 66.3)
   const base = altura - Math.round(Math.max(96, altura * 0.16))
-  const inicio = largura - margem - 71.5 * k
-  const barras = SYMBOL_BARS.map((b) => ({ x: inicio + (b.x - 14.25) * k, w: b.w * k, h: b.h * k, y: base - b.h * k }))
+  const inicio = largura - margem - vao * k
+  const barras = SYMBOL_BARS.map((b) => ({ x: inicio + (b.x - esquerda) * k, w: b.w * k, h: b.h * k, y: base - b.h * k }))
   const maior = barras[2].h
   const centro = barras.map((b) => b.x + b.w / 2)
   // O ponto de cada barra é o centro da tampa redonda: a linha entra nela.

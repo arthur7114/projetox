@@ -52,7 +52,7 @@ export function CompartilharRelatorioDialog({ empresa, relatorio, nome, onFechar
         <DialogHeader>
           <DialogTitle>Compartilhar o relatório</DialogTitle>
           <DialogDescription>
-            Quem tiver o link vê {nome} sem entrar na The Growth, só leitura. O link mostra sempre a última versão gerada: a cada envio, ele já mostra a nova.
+            Quem tiver o link vê {nome} sem entrar na Reven, só leitura. O link mostra sempre a última versão gerada: a cada envio, ele já mostra a nova.
           </DialogDescription>
         </DialogHeader>
         {url && (

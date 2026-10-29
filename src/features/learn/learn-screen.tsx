@@ -23,7 +23,7 @@ import { useClearLastChange } from "./use-clear-last-change"
 
 const GRADE = "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
 
-// 09 Formações (screen-contracts.md › 09 · PD-035 · PD-094): o catálogo publicado pela equipe da The Growth, do banco,
+// 09 Formações (screen-contracts.md › 09 · PD-035 · PD-094): o catálogo publicado pela equipe da Reven, do banco,
 // com o progresso da pessoa. Começa vazio: nada de formação inventada. Quem é da equipe da plataforma vê também os
 // rascunhos e o "Editar catálogo" (/learn/editar). Playbooks saiu para Processos (PD-072); `?aba=playbooks` vai para lá.
 export function LearnScreen() {
@@ -102,7 +102,7 @@ function Vazio({ equipe }: { equipe: boolean }) {
   return (
     <div className="flex max-w-prose flex-col items-start gap-2 text-sm">
       <p className="font-medium">Nenhuma formação publicada ainda.</p>
-      <p className="text-muted-foreground">As formações da The Growth aparecem aqui quando forem publicadas, com o seu progresso e o certificado de cada uma.</p>
+      <p className="text-muted-foreground">As formações da Reven aparecem aqui quando forem publicadas, com o seu progresso e o certificado de cada uma.</p>
       {equipe && (
         <Link to="/learn/editar/nova" className={cn(buttonVariants({ size: "sm" }), "mt-2")}>
           Criar a primeira formação

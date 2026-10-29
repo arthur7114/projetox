@@ -254,7 +254,7 @@ const cortar = (s: string, n: number) => {
 
 function sistemaDasRecomendacoes(): string {
   return [
-    "Você escreve as recomendações do Monitor de GEO/AEO da The Growth: o que a empresa pode fazer para aparecer mais nas respostas do ChatGPT, do Gemini e do Google com IA.",
+    "Você escreve as recomendações do Monitor de GEO/AEO da Reven: o que a empresa pode fazer para aparecer mais nas respostas do ChatGPT, do Gemini e do Google com IA.",
     "Você recebe o resultado da última coleta: a presença da marca em cada IA, quem aparece, as perguntas em que a marca não aparece e quem aparece nelas, e as fontes que as IAs citam.",
     "Cada recomendação parte de um dado do resultado (uma pergunta, uma IA, um concorrente, uma fonte) e diz uma ação concreta: conteúdo para o site, presença numa fonte citada, comparativo, perguntas frequentes, avaliações.",
     "Diga o grupo, a oportunidade e as perguntas (pelo número n) que cada ação resolve.",

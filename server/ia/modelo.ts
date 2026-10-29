@@ -97,7 +97,7 @@ export function motivoDoOpenRouter(e: unknown): MotivoDoOpenRouter | null {
 
 /**
  * De onde veio a chave que paga: `espaco` (o OpenRouter do espaço), `anthropic` ou `openai` (a chave direta do espaço) ou
- * `plataforma` (a reserva da The Growth). É o que a medição grava (`interno.uso_da_ia.origem`).
+ * `plataforma` (a reserva da Reven). É o que a medição grava (`interno.uso_da_ia.origem`).
  */
 export type OrigemDaIa = "espaco" | ProvedorDireto | "plataforma"
 
@@ -108,7 +108,7 @@ export type IaPronta = {
   origem: OrigemDaIa
   /** Só no teste de ponta a ponta (o OpenRouter de mentira). */
   url?: string
-  /** Endereço do app: o OpenRouter mostra a The Growth como origem das chamadas. */
+  /** Endereço do app: o OpenRouter mostra a Reven como origem das chamadas. */
   appUrl?: string
 }
 
@@ -120,7 +120,7 @@ export function criarModelo(ia: IaPronta) {
   const openrouter = createOpenRouter({
     apiKey: ia.chave,
     ...(ia.url ? { baseURL: ia.url } : {}),
-    headers: { ...(ia.appUrl ? { "HTTP-Referer": ia.appUrl } : {}), "X-Title": "The Growth" },
+    headers: { ...(ia.appUrl ? { "HTTP-Referer": ia.appUrl } : {}), "X-Title": "Reven" },
   })
   // `usage.include` faz o OpenRouter devolver o custo real de cada chamada.
   return openrouter(ia.modelo, { usage: { include: true } })

@@ -643,6 +643,7 @@ prospecting   → prospecção                 pacing       → ritmo
 
 **Explorador** (não "Explorer"), **Achados** (não "Feed"), **Agentes** (não "Hub"), **prévia** (não "preview"), **No aplicativo** (não "No app"), **Exportar texto** (não ".md"). **Copiloto** (PRD v2) não é termo da interface: quem responde sem agente é o **Perguntar à IA**. Revisão 2026-09-22 (PD-028): **Cursos → Formações**, **Biblioteca → Playbooks**, **Conexões → Integrações** (item da nav); o Feed chama-se **Achados** no menu (PD-026); **Rotinas** é o nome da sub-área de prompts agendados (PD-027).
 Revisão 2026-09-23 (PD-045, marca real): a marca do produto é **The Growth**, no lugar de Growth Co., na exceção abaixo e em todo texto; sem artigo na frase ("The Growth pede à Meta…").
+Revisão 2026-10-28 (PD-230): a marca do produto passa a **Reven**, no feminino ("a Reven", "na Reven"); The Growth fica só para o grupo que vende os Serviços (agência e consultoria) e o time que opera.
 Revisão 2026-09-23 (PD-044, menu do print): **Aprender → Formações** (item próprio), **Agentes → Marketing OS**, **Rotinas → Programação** (a área; cada item segue "rotina"), e entram **Dashboards · CRM · Processos · Ferramentas · Serviços · Administração**. **"Dashboards" e "Marketing OS" ficam em inglês por decisão do usuário** (são os nomes do print) — as únicas exceções de navegação; o resto do glossário vale.
 
 Revisão 2026-09-23 (PD-046, limpeza de slop) — um termo por coisa, em tela e seed:
@@ -684,7 +685,7 @@ nesses arquivos.
 
 Ficam como estão, por não serem tradução e sim nome próprio:
 - marcas de terceiros: Meta Ads · Google Ads · GA4 · Shopify · Nuvemshop · WhatsApp
-- a marca do produto: The Growth (PD-045)
+- a marca do produto: Reven (PD-230; antes The Growth, PD-045)
 - siglas que são o nome da coisa no mercado brasileiro de mídia: ROAS · CPL · CPA · CPM · CTR · UTM · SKU (CPA desde 2026-09-23, PD-048)
 - custo do resultado de quem conversa: "Custo por conversa", por extenso, sem sigla (PD-097; "CPC" já é custo por clique)
 
@@ -1262,7 +1263,7 @@ PRD: resolve C19 (PRD Demand Intelligence); reabre C8 · C9 · C12 · C13 e segu
 
 ## PD-045 — Marca real: The Growth
 
-Status: Accepted
+Status: Superseded by PD-230 (2026-10-28: nome, logotipo, símbolo e navy; The Growth fica como o grupo que vende os Serviços)
 Date: 2026-09-23
 
 Decision:
@@ -5998,6 +5999,39 @@ esconder concorrente é pior que mostrar um canal, daí a regra 3 e o "na dúvid
 Impacts:
 `server/geo/extrator.ts` · `server/geo/metricas.ts` · `server/geo/coleta.ts` · `src/features/geo/resposta.tsx` ·
 migration `20261023100000_geo_canais.sql` · contrato 17G.2
+
+---
+
+## PD-230 — Marca nova: Reven (nome e logotipo)
+
+Status: Accepted
+Date: 2026-10-28
+
+Decision:
+```
+logotipo     "Reven" + três barras que sobem, copiados dos arquivos entregues (logo-reven-black.svg e -white.svg)
+             sobre papel   letras #000000 · barras #717171 (--brand-bar)
+             sobre escuro  letras brancas · barras #D3D3D3 (--brand-bar-negative)
+símbolo      as mesmas barras, centradas num quadrado preto de cantos suaves, barras brancas (favicon, ícone);
+             no rail da sidebar o quadrado é branco a 10%
+navy         #023759 sai do app (--brand-navy removido)
+nome         Reven, no feminino ("a Reven", "na Reven"; "The Growth OS" vira "Reven"): telas, título da aba,
+             e-mails, assuntos do Supabase Auth, instruções da IA, conector MCP (nome "reven") e o rótulo no OpenRouter
+fica         "The Growth" só para o grupo que vende os Serviços (agência e consultoria) e o time que opera; o domínio
+             os.thegrowthco.com.br, os documentos de Conhecimento já gerados e as migrations antigas não mudam
+e-mails      cabeçalho em preto, botão no azul primário #2563EB (o navy saiu)
+```
+
+Why:
+Pedido do Arthur em 28/10 ("O produto mudou de logo"), com os dois SVGs, e "Sim, trocar o nome" em seguida. O símbolo não veio no pacote: Claude o
+derivou das barras do logotipo novo, no formato do símbolo anterior, e trocou o navy pelo preto do logotipo, já
+que o navy não está mais na marca. Decidida por Claude a parte do símbolo; o resto é o arquivo entregue.
+
+Impacts:
+`src/components/shell/brand-paths.ts` · `brand-mark.tsx` · `public/favicon.svg` · `globals.css` ·
+`src/features/conta/grafico-da-marca.tsx` · os textos em `src/*`, `server/*` (e-mails, IA, MCP), `supabase/config.toml`,
+`supabase/templates/*`, `index.html` e `scripts/e2e/*` · glossário da PD-023 · brand.md · DESIGN.md · PRODUCT.md · CLAUDE.md ·
+screen-contracts.md (no change: os contratos citam o nome só como histórico) · information-architecture.md (no change)
 
 ---
 

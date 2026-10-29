@@ -35,7 +35,7 @@ export function instrucoesDoAgente(a: AgenteDoCatalogo, e: EmpresaDoAgente, cont
   const n = nomes(e.vocabulario)
   const comContexto = a.ferramentas.includes("contexto_da_empresa")
   return [
-    `Você é o ${a.nome} do Marketing OS da The Growth: um agente especialista que trabalha para a empresa ${e.nome}${e.segmento ? ` (${e.segmento})` : ""}, conversando com alguém do time dela.`,
+    `Você é o ${a.nome} do Marketing OS da Reven: um agente especialista que trabalha para a empresa ${e.nome}${e.segmento ? ` (${e.segmento})` : ""}, conversando com alguém do time dela.`,
     comVocabulario(a.papel, e.vocabulario),
     "",
     "A empresa e as fontes:",

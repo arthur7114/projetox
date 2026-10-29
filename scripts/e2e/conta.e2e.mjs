@@ -651,7 +651,7 @@ try {
 
   // Entrar antes de confirmar
   const e1 = await esperarEmail("arthur@teste.com", antesA)
-  ok(e1.assunto === "Confirme seu e-mail na The Growth", `assunto em português (${e1.assunto})`)
+  ok(e1.assunto === "Confirme seu e-mail na Reven", `assunto em português (${e1.assunto})`)
   const linkConfirma = linkDo(e1)
   ok(Boolean(linkConfirma?.startsWith(`${APP}/confirmar?de=cadastro&token_hash=`)), `link de confirmação volta ao app (${linkConfirma})`)
 
@@ -742,7 +742,7 @@ try {
   await ia.getByRole("button", { name: "Conectar com o OpenRouter" }).click()
   await a.waitForURL(/\/openrouter\/auth\?/)
   const login = (await openrouter()).logins.at(-1)
-  ok(login?.callback_url === `${APP}/api/ia/openrouter/retorno` && login?.code_challenge_method === "S256" && login?.temDesafio && login?.temEstado && login?.key_label === "The Growth", `login no OpenRouter com PKCE (S256) e volta ao app (${JSON.stringify(login)})`)
+  ok(login?.callback_url === `${APP}/api/ia/openrouter/retorno` && login?.code_challenge_method === "S256" && login?.temDesafio && login?.temEstado && login?.key_label === "Reven", `login no OpenRouter com PKCE (S256) e volta ao app (${JSON.stringify(login)})`)
   // O OpenRouter não devolve o `state` a quem nega (a falsa faz igual): a volta diz "cancelada", não "falhou".
   await a.getByRole("link", { name: "Cancelar" }).click()
   await a.waitForURL(/\/integrations/)
@@ -809,7 +809,7 @@ try {
   ok(await a.getByText("2 de 5 pessoas do plano, somando as empresas do espaço e os convites pendentes.").isVisible(), "convite pendente ocupa vaga")
   await a.screenshot({ path: `${FOTOS}/12-usuarios-real.png` })
   const convite = await esperarEmail("helena@teste.com", antesH)
-  ok(convite.via === "resend" && convite.assunto === "Convite para a Loja Teste na The Growth", `e-mail do convite pelo Resend (${convite.assunto})`)
+  ok(convite.via === "resend" && convite.assunto === "Convite para a Loja Teste na Reven", `e-mail do convite pelo Resend (${convite.assunto})`)
   const linkConvite = linkDo(convite)
   ok(Boolean(linkConvite?.startsWith(`${APP}/convite/`)), `link do convite (${linkConvite})`)
 
@@ -866,7 +866,7 @@ try {
   await a.goto(`${APP}/integrations`)
   const meta = linhaMeta(a)
   await meta.getByRole("button", { name: "Conectar Meta Ads" }).click()
-  ok(await visivel(a.getByRole("dialog").getByText("Nada é publicado, pausado ou alterado no Meta Ads.")), "conectar: Autorizar diz o que a The Growth lê")
+  ok(await visivel(a.getByRole("dialog").getByText("Nada é publicado, pausado ou alterado no Meta Ads.")), "conectar: Autorizar diz o que a Reven lê")
   await a.screenshot({ path: `${FOTOS}/14-meta-autorizar.png` })
   await a.getByRole("dialog").getByRole("button", { name: "Continuar com a Meta" }).click()
   await a.waitForURL(/\/meta\/dialog\//)
@@ -928,7 +928,7 @@ try {
   ok(comIa.corpo.leituras >= 3 && comIa.corpo.insights === 1, `job: a leitura dos achados de Precisa de ação e os Insights do dia (${JSON.stringify(comIa.corpo)})`)
   const doJob = (await openrouter()).chamadas.filter((r) => r.ferramentas.includes("escrever_leitura") || r.ferramentas.includes("escrever_insights"))
   const chaveDoEspaco = doJob[0]?.chave
-  ok(doJob.length >= 4 && doJob.every((r) => r.modelo === "openai/gpt-6.1-sol" && r.chave === chaveDoEspaco && r.usoIncluido && r.titulo === "The Growth") && chaveDoEspaco?.startsWith("sk-or-v1-espaco-"), `a IA do job usa a chave do espaço e o modelo padrão, pedindo o custo (${JSON.stringify(doJob.map((r) => [r.modelo, r.usoIncluido]))})`)
+  ok(doJob.length >= 4 && doJob.every((r) => r.modelo === "openai/gpt-6.1-sol" && r.chave === chaveDoEspaco && r.usoIncluido && r.titulo === "Reven") && chaveDoEspaco?.startsWith("sk-or-v1-espaco-"), `a IA do job usa a chave do espaço e o modelo padrão, pedindo o custo (${JSON.stringify(doJob.map((r) => [r.modelo, r.usoIncluido]))})`)
   await a.goto(`${APP}/`)
   // A cabine do Início (PD-185): a saudação, a frase do mês como título com os números, o que pede ação e a fonte numa
   // linha só (a cadeia "·" com dois segmentos).
@@ -1451,7 +1451,7 @@ try {
   await a.screenshot({ path: `${FOTOS}/14-ia-modelo.png` })
   ok(await fotosEm(a, "14-ia"), "Integrações › Inteligência artificial em 1440 e 390 px, sem rolagem lateral")
   await a.goto(`${APP}/conectar-ia`)
-  await a.getByRole("heading", { name: "Conecte a The Growth à sua IA", level: 1 }).waitFor()
+  await a.getByRole("heading", { name: "Conecte a Reven à sua IA", level: 1 }).waitFor()
   ok(await fotosEm(a, "21-conectar-ia"), "Conecte a sua IA em 1440 e 390 px, sem rolagem lateral")
   await a.goto(`${APP}/performance`)
   await a.getByRole("button", { name: "Perguntar à IA" }).click()
@@ -1567,7 +1567,7 @@ try {
   const destinoDoPedido = a.locator('[data-slot="destino-do-pedido"]')
   ok((await pedidoAosAgentes.inputValue()).length > 0 && await visivel(destinoDoPedido.getByText("Analista de mídia paga", { exact: true })), "o exemplo do cartão vai para a caixa, com o agente como destino (PD-167)")
   await destinoDoPedido.getByRole("button", { name: /^Tirar o destino Analista de mídia paga/ }).click()
-  ok(!(await destinoDoPedido.count()), "tirar o destino: a The Growth volta a escolher o agente")
+  ok(!(await destinoDoPedido.count()), "tirar o destino: a Reven volta a escolher o agente")
   await temMicrofone(a, "Pedido para os agentes", "Agentes (primeira tela)")
   await pedidoAosAgentes.fill("analise as minhas campanhas e diga onde pôr a verba")
   // O momento da tela (PD-167), em 1440 × 900: as barras sobem e o nome do agente escolhido entra antes de a conversa abrir.
@@ -1578,7 +1578,7 @@ try {
   if (await visivel(chamando, 5000)) await a.screenshot({ path: `${FOTOS}/06-agentes-encaminhando-1440.png` })
   await a.waitForURL(semPeriodo(/\/agents\/media-plan\?conversa=[\w-]+$/), { timeout: 20000 })
   ok((await openrouter()).chamadas.slice(chamadasDoAgente).some((r) => r.ferramentas.includes("encaminhar_pedido")), "o pedido do centro vai à IA, que escolhe o agente (PD-141)")
-  ok(await visivel(a.getByText("A The Growth chamou o analista de mídia paga para este pedido.")), "a conversa abre no agente certo, com o pedido já enviado")
+  ok(await visivel(a.getByText("A Reven chamou o analista de mídia paga para este pedido.")), "a conversa abre no agente certo, com o pedido já enviado")
   const campoDoAgente = a.getByRole("textbox", { name: "Mensagem para Analista de mídia paga" })
   ok(await visivel(a.getByText(/^Li as campanhas dos últimos 30 dias: (Prospecção e Remarketing|Remarketing e Prospecção)\./), 20000), "o agente lê as campanhas da Meta Ads e diz o que vai entregar")
   ok(await visivel(a.getByText("Os criativos do período", { exact: true })), "a resposta traz os criativos em cartões com miniatura, pela biblioteca de widgets (PD-141)")
@@ -2329,7 +2329,7 @@ try {
   {
     const antes = a.viewportSize()
     await a.setViewportSize({ width: 1440, height: 900 })
-    await a.getByRole("heading", { name: "Entrar no The Growth OS" }).waitFor()
+    await a.getByRole("heading", { name: "Entrar na Reven" }).waitFor()
     await a.evaluate(() => (window.__semRecarga = true))
     // A conta demora um pouco a responder, para o botão "entrando" aparecer na foto.
     const devagar = async (rota) => {
@@ -2365,7 +2365,7 @@ try {
   {
     const { ctx: ctxR, page: r } = await novaAba({ width: 1440, height: 900 }, { reducedMotion: "reduce" })
     await r.goto(`${APP}/entrar`)
-    await r.getByRole("heading", { name: "Entrar no The Growth OS" }).waitFor()
+    await r.getByRole("heading", { name: "Entrar na Reven" }).waitFor()
     await r.locator('[data-slot="painel-da-marca"] rect').first().waitFor({ state: "attached" })
     await r.quadro({ path: `${FOTOS}/20-entrar-reduzido-0000.png` })
     ok(!(await r.locator("[data-desenhando]").count()) && (await barrasNoLugar(r)) === 3, "movimento reduzido: o painel abre direto no quadro final")
@@ -2438,7 +2438,7 @@ try {
   await a.getByText("Se houver conta com arthur@teste.com, o link chega em alguns minutos.").waitFor()
   ok(true, "recuperar: resposta neutra")
   const rec = await esperarEmail("arthur@teste.com", antesR)
-  ok(rec.assunto === "Crie uma senha nova na The Growth", `assunto do recuperar (${rec.assunto})`)
+  ok(rec.assunto === "Crie uma senha nova na Reven", `assunto do recuperar (${rec.assunto})`)
   await a.goto(linkDo(rec))
   await a.getByRole("heading", { name: "Nova senha" }).waitFor()
   await a.getByLabel("Nova senha").waitFor()

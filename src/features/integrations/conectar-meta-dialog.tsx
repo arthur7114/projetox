@@ -110,7 +110,7 @@ export function ConectarMetaDialog({ empresa, passo, trocar, contaAtual, aviso, 
 
         {step === 0 && (
           <div className="flex flex-col gap-3 text-sm">
-            <p>The Growth pede à Meta acesso para ler:</p>
+            <p>Reven pede à Meta acesso para ler:</p>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
               {LE.map((l) => (
                 <li key={l}>{l}</li>

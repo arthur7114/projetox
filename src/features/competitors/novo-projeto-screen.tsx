@@ -324,7 +324,7 @@ function EtapaDoSite({ inicial, falhaInicial, criar }: { inicial: string; falhaI
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6 py-6">
       <div className="flex flex-col items-center gap-2 text-center">
         <h1 className="font-display text-2xl font-semibold text-balance">Seu mercado começa pelo seu site</h1>
-        <p className="text-sm text-pretty text-muted-foreground">A IA lê o site e monta o resumo do negócio. Depois, a The Growth encontra quem disputa o seu público e acompanha o que eles anunciam.</p>
+        <p className="text-sm text-pretty text-muted-foreground">A IA lê o site e monta o resumo do negócio. Depois, a Reven encontra quem disputa o seu público e acompanha o que eles anunciam.</p>
       </div>
       <Card>
         <CardContent>

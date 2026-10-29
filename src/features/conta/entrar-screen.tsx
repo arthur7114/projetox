@@ -87,7 +87,7 @@ export function EntrarScreen() {
 
   return (
     <ContaLayout
-      titulo="Entrar no The Growth OS"
+      titulo="Entrar na Reven"
       antes={
         <>
           {dadosDoConvite && <p className="text-sm">Entre para aceitar o convite da {dadosDoConvite.empresa}.</p>}

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils"
 
 // 17G.4 Ações do Monitor de GEO/AEO (PD-224): a fila do que fazer para aparecer mais, com estado. Cada coleta propõe
 // (pela IA do espaço ou pela regra), sem repetir a ação que já existe; a pessoa faz com o agente, marca como feita ou
-// descarta, com Desfazer. "Pedir à The Growth" fica de fora por decisão do Arthur (22/10).
+// descarta, com Desfazer. "Pedir à Reven" fica de fora por decisão do Arthur (22/10).
 
 export function AcoesDoGeoScreen() {
   return empresaAberta ? <AreaDoGeo empresa={empresaAberta}>{(c) => <AbaAcoes {...c} />}</AreaDoGeo> : null

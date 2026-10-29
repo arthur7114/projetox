@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils"
 
 export type AvisoDaFonte = "negado" | "falhou" | "permissao" | "conta_em_uso" | null
 
-/** O que a The Growth lê de cada fonte (só leitura). */
+/** O que a Reven lê de cada fonte (só leitura). */
 const LE: Record<Exclude<IdDaFonte, "meta_ads">, string[]> = {
   ga4: ["as propriedades do GA4 que o seu login alcança", "sessões, engajamento, conversões e receita por canal, campanha e dia"],
   search_console: ["os sites do Search Console que o seu login alcança", "cliques, impressões e posição por consulta, página e dia"],
@@ -169,7 +169,7 @@ export function ConectarFonteDialog({
 
         {step === 0 && (
           <div className="flex flex-col gap-3 text-sm">
-            <p>The Growth lê {com(fonte, "d")}:</p>
+            <p>Reven lê {com(fonte, "d")}:</p>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
               {LE[fonte.id].map((l) => (
                 <li key={l}>{l}</li>

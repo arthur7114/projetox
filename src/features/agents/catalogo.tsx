@@ -68,7 +68,7 @@ const TEMPO_DO_NOME = 760
 const ERRO_DO_PEDIDO: Record<string, string> = {
   ia_sem_configuracao: "A IA do espaço não está conectada. Quem gerencia o espaço conecta em Integrações.",
   ia_limite_da_reserva: "A IA da plataforma chegou ao limite do mês neste espaço. Conecte a IA do espaço em Integrações para continuar.",
-  sem_conexao: "Sem conexão com a The Growth. Confira a internet e tente de novo.",
+  sem_conexao: "Sem conexão com a Reven. Confira a internet e tente de novo.",
 }
 
 const LINK_CLARO = "font-medium text-brand-aqua underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-brand-aqua focus-visible:outline-none"
@@ -228,7 +228,7 @@ export function NovaConversa() {
           type="button"
           onClick={() => setDestino(null)}
           disabled={!!chamada}
-          aria-label={`Tirar o destino ${destino.nome}: a The Growth escolhe o agente`}
+          aria-label={`Tirar o destino ${destino.nome}: a Reven escolhe o agente`}
           className="rounded-sm text-primary-hover/70 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <X className="size-3" />
@@ -253,7 +253,7 @@ export function NovaConversa() {
                   O que vamos resolver hoje?
                 </m.h2>
                 <m.p {...entrada(0.08)} className="max-w-2xl text-sm text-pretty text-brand-cloud/80 sm:text-base">
-                  Conte o problema do jeito que falaria com o time. A The Growth chama o agente certo.
+                  Conte o problema do jeito que falaria com o time. A Reven chama o agente certo.
                 </m.p>
               </div>
 

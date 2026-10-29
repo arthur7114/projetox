@@ -24,7 +24,7 @@ import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { TIPO } from "@/styles/tipo"
 
 // O padrão de nomes (PD-213 · Dados da empresa › Padrão de nomes): a agência diz como nomeia as campanhas
-// ("VD_TENIS_REMARKETING") e a The Growth lê o tipo pelo nome, inclusive nas campanhas novas da sincronização. A pessoa
+// ("VD_TENIS_REMARKETING") e a Reven lê o tipo pelo nome, inclusive nas campanhas novas da sincronização. A pessoa
 // escolhe o separador e o pedaço que tem o tipo; a tela lista os pedaços que as campanhas da conta têm ali, e cada um
 // ganha um tipo (ou fica sem). A tag da Taxonomia vale acima do padrão; sem tag nem termo, vale o objetivo da Meta Ads.
 // Só o Administrador muda; quem é Membro vê. "Copiar de outra empresa" traz o padrão de outra empresa do espaço para o
@@ -120,7 +120,7 @@ export function PadraoDeNomesDaEmpresa({ empresa, avisar }: { empresa: EmpresaRe
           <div className="flex max-w-2xl flex-col gap-1">
             <h2 className={TIPO.secao}>Padrão de nomes</h2>
             <p className="text-sm text-muted-foreground">
-              Como a agência nomeia as campanhas. A The Growth lê o tipo pelo nome, também nas campanhas novas. A tag da taxonomia vale acima do padrão; sem tag nem pedaço conhecido, vale o objetivo da Meta Ads.
+              Como a agência nomeia as campanhas. A Reven lê o tipo pelo nome, também nas campanhas novas. A tag da taxonomia vale acima do padrão; sem tag nem pedaço conhecido, vale o objetivo da Meta Ads.
             </p>
           </div>
           {admin && (

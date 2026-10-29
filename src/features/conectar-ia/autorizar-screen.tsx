@@ -85,13 +85,13 @@ export function AutorizarIaScreen() {
       {detalhes && (
         <div className="flex flex-col gap-4 text-sm">
           <p>
-            <span className="font-medium">{detalhes.cliente}</span> quer ler os dados da The Growth OS com a sua conta
+            <span className="font-medium">{detalhes.cliente}</span> quer ler os dados da Reven com a sua conta
             {conta.modo === "dentro" && conta.usuario.email ? ` (${conta.usuario.email})` : ""}.
           </p>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
             <li>Vê as empresas em que você está, a mídia da Meta Ads, os criativos, as metas, os achados e o dossiê.</li>
             <li>Só lê: não muda campanha, meta, relatório nem configuração.</li>
-            <li>Vale até você remover o conector no app da IA ou desconectar na The Growth OS, em Integrações › Claude e ChatGPT.</li>
+            <li>Vale até você remover o conector no app da IA ou desconectar na Reven, em Integrações › Claude e ChatGPT.</li>
           </ul>
           {detalhes.site && <p className="text-xs text-muted-foreground">Endereço do app: {detalhes.site}</p>}
           <div className="flex flex-wrap gap-2">

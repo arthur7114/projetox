@@ -27,7 +27,7 @@ import { rotasDosServicos } from "./rotas/servicos.js"
 import { rotasDosRelatorios } from "./rotas/relatorios.js"
 import type { AppDaApi } from "./tipos.js"
 
-// API da The Growth (ADR-002): Hono com o servidor do Mastra, tudo sob /api. Na Vercel roda como uma função
+// API da Reven (ADR-002): Hono com o servidor do Mastra, tudo sob /api. Na Vercel roda como uma função
 // (api/index.ts), no mesmo deploy das telas; localmente, `npm run dev:api` (server/dev.ts) e o Vite repassa /api.
 export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<AppDaApi> {
   const app: AppDaApi = new Hono()

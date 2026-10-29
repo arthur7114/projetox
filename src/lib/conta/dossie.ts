@@ -101,7 +101,7 @@ export const ERRO_DO_DOSSIE: Record<string, string> = {
   site_invalido: "Este endereço não parece um site. Confira e tente de novo (ex.: suaempresa.com.br).",
   site_inacessivel: "Não consegui abrir o site. Ele pode estar fora do ar ou bloquear leitura automática. Preencha pela conversa ou à mão.",
   ia_sem_configuracao: "A IA do espaço está desligada. Quem gerencia o espaço conecta a chave em Integrações › Inteligência artificial.",
-  ia_limite_da_reserva: "A reserva de IA da The Growth acabou este mês. Conecte a sua chave em Integrações › Inteligência artificial.",
+  ia_limite_da_reserva: "A reserva de IA da Reven acabou este mês. Conecte a sua chave em Integrações › Inteligência artificial.",
   ia_chave_recusada: "O fornecedor da IA recusou a chave. Quem gerencia o espaço conecta de novo em Integrações › Inteligência artificial.",
   ia_sem_saldo_openrouter: "A conta da IA está sem crédito no fornecedor. Quem gerencia o espaço resolve em Integrações › Inteligência artificial.",
   ia_modelo_indisponivel: "O modelo da IA não está disponível agora. Quem gerencia o espaço troca em Integrações › Inteligência artificial.",

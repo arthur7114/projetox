@@ -186,9 +186,9 @@ function AvisoDaColeta({ dados }: { dados: MonitorDeGeo }) {
 
 /** Quando a DataForSEO recusou pela conta da plataforma: tentar de novo não resolve, e a pessoa sabe a quem avisar. */
 const MOTIVO_DA_FALHA: Record<string, string> = {
-  dataforseo_nao_verificada: "a DataForSEO, a fonte das respostas, só libera a coleta depois que a conta da plataforma é verificada. Avise a equipe da The Growth.",
-  dataforseo_sem_saldo: "a conta da plataforma na DataForSEO, a fonte das respostas, ficou sem saldo. Avise a equipe da The Growth.",
-  dataforseo_recusada: "a DataForSEO, a fonte das respostas, recusou o acesso da plataforma. Avise a equipe da The Growth.",
+  dataforseo_nao_verificada: "a DataForSEO, a fonte das respostas, só libera a coleta depois que a conta da plataforma é verificada. Avise a equipe da Reven.",
+  dataforseo_sem_saldo: "a conta da plataforma na DataForSEO, a fonte das respostas, ficou sem saldo. Avise a equipe da Reven.",
+  dataforseo_recusada: "a DataForSEO, a fonte das respostas, recusou o acesso da plataforma. Avise a equipe da Reven.",
 }
 
 /** A coleta parada do nosso lado com um painel antigo na tela (PD-221): uma linha acima dele, sem alarme. */

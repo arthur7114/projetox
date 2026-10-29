@@ -380,7 +380,7 @@ function decidir(c) {
     if (ultima?.role !== "tool") {
       const texto = textoDo(pergunta)
       if (/vendas da loja/i.test(texto)) {
-        return { chamadas: [["responder", comNulos(c, { dado: "A loja não está conectada: as vendas dela não chegam à The Growth. Conecte a loja em Integrações.", periodo: "", semDado: true, sugestoes: [] }, OPCIONAIS_DA_RESPOSTA)]] }
+        return { chamadas: [["responder", comNulos(c, { dado: "A loja não está conectada: as vendas dela não chegam à Reven. Conecte a loja em Integrações.", periodo: "", semDado: true, sugestoes: [] }, OPCIONAIS_DA_RESPOSTA)]] }
       }
       // Sem a Meta Ads conectada (copiloto.ts), a resposta sai do print, sem consultar a mídia (que viria vazia).
       if (imagens && /Meta Ads ainda não está conectada/.test(sistema)) {
@@ -509,7 +509,7 @@ export function openrouter(req, res, url, corpo) {
     const k = chaveDe(req)
     if (!k || k.includes("invalida")) return json(res, 401, { error: { message: "No auth credentials found", code: 401 } })
     chaves.add(k)
-    return json(res, 200, { data: { label: "The Growth", usage: 0, limit: null, is_free_tier: false } })
+    return json(res, 200, { data: { label: "Reven", usage: 0, limit: null, is_free_tier: false } })
   }
 
   if (caminho === "/api/v1/chat/completions" && req.method === "POST") {

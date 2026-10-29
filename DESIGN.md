@@ -1,9 +1,10 @@
 ---
-name: The Growth
+name: Reven
 description: Command center de growth e loja no design system da marca, tinta oceano sobre névoa clara e azul só onde há ação ou sinal.
 colors:
-  the-growth-navy: "#023759"
   logo-black: "#000000"
+  logo-bar: "#717171"
+  logo-bar-negative: "#D3D3D3"
   ocean-ink: "#060B18"
   ocean-raised: "#121C36"
   brand-blue: "#2563EB"
@@ -264,7 +265,7 @@ Fora da paleta de marca (PD-086). Tom é sempre cor + forma (Goal Mark ✓ ● �
 | Sem conclusão | `--muted-foreground` | `--neutral-mark` #7F8FAA (3,3:1) | `--muted` |
 
 Utilitários `text-good`, `bg-warn-subtle`, `fill-bad-mark`…; nos widgets, `TOM_TEXTO`, `TOM_MARCA`, `TOM_FUNDO` e `TOM_SUAVE` de `src/components/widgets/estilo.ts`. O `amber-500` e o `amber-600` do Tailwind apontam para a marca e o texto de atenção no tema, para tela antiga não voltar a 2,2:1.
-- **The Growth Navy** (`brand-navy`) e **preto do logotipo** (`brand-black`): só no logotipo e no favicon (PD-045). Nunca em superfície, texto de interface ou gráfico. A `theme-color` do navegador é o oceano.
+- **Preto do logotipo** (`brand-black`) e **cinza das barras** (`brand-bar` #717171 · `brand-bar-negative` #D3D3D3): só no logotipo, no símbolo e no favicon (PD-230). Nunca em superfície, texto de interface ou gráfico. A `theme-color` do navegador é o oceano.
 
 ### Named Rules
 **The Blue Is Signal Rule.** Azul é ação e sinal no papel: botão primário, série atual, link e foco. Sobre o oceano quem sinaliza é o ciano, no foco e no destaque. Violeta só como série extra pontual numa tela do app. Se algo é azul e não é ação, link, foco nem "agora", está errado.

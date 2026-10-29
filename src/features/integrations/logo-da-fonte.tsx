@@ -54,8 +54,8 @@ export function LogoDaFonte({ nome, tamanho = "md", apagado = false, className }
   )
 }
 
-/** O símbolo da The Growth na mesma moldura, para o par "The Growth ⇄ fonte" do conectar. */
-export function LogoDaTheGrowth({ className }: { className?: string }) {
+/** O símbolo da Reven na mesma moldura, para o par "Reven ⇄ fonte" do conectar. */
+export function LogoDaReven({ className }: { className?: string }) {
   return (
     <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-lg bg-card shadow-e1", className)}>
       <BrandSymbol className="size-7" />

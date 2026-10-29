@@ -110,7 +110,7 @@ type Contexto = Record<string, unknown> & { empresa: { nome: string; segmento: s
 
 function sistemaDaLeitura(): string {
   return [
-    "Você escreve a leitura da IA de um achado da The Growth para quem opera a mídia paga da empresa.",
+    "Você escreve a leitura da IA de um achado da Reven para quem opera a mídia paga da empresa.",
     "O achado vem de uma regra determinística (variação de 7 dias, orçamento ou meta) sobre a Meta Ads. Você recebe o achado, a série por dia que a regra leu e o detalhe um nível abaixo (conjuntos da campanha, ou campanhas da conta) nas duas janelas.",
     "Escreva três camadas: interpretação (o que os números mostram juntos), hipótese (o que pode explicar, apontando quem puxa a variação no detalhe) e recomendação (uma ação e o que observar depois).",
     "Entregue chamando a ferramenta escrever_leitura uma vez.",
@@ -120,7 +120,7 @@ function sistemaDaLeitura(): string {
 
 function sistemaDosInsights(): string {
   return [
-    "Você escreve os Insights do Início da The Growth: o que pode melhorar e o que vai bem na mídia paga da empresa, lendo a Meta Ads.",
+    "Você escreve os Insights do Início da Reven: o que pode melhorar e o que vai bem na mídia paga da empresa, lendo a Meta Ads.",
     "Você recebe o mês até ontem, o mês passado, a semana contra a anterior (total e por campanha), as metas do mês e os achados abertos.",
     "Até 2 itens por grupo, só quando o dado sustenta; nenhum é melhor que um item fraco. Não repita o que já é um achado aberto.",
     "Pode melhorar traz o dado e a recomendação; Indo bem traz o dado. Diga a métrica principal de cada item: o Início leva a ela.",

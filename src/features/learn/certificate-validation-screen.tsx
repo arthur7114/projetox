@@ -86,7 +86,7 @@ function Validado({ certificado: c }: { certificado: CertificadoValidado }) {
           <div className="flex flex-col gap-1">
             <h1 className="font-display text-2xl font-semibold">Certificado válido</h1>
             <p className="text-sm text-muted-foreground">
-              Emitido pela The Growth para {c.nome} em {dataCurta(c.emitidoEm)}, ao fim da formação {c.formacao}.
+              Emitido pela Reven para {c.nome} em {dataCurta(c.emitidoEm)}, ao fim da formação {c.formacao}.
             </p>
           </div>
         </div>

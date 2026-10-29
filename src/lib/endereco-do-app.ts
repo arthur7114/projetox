@@ -1,4 +1,4 @@
-// O endereço dos links que a tela monta (PD-103): o oficial do The Growth OS (APP_URL, ou o domínio oficial no build de
+// O endereço dos links que a tela monta (PD-103): o oficial da Reven (APP_URL, ou o domínio oficial no build de
 // produção), nunca a origem da página, que pode ser o domínio velho. Em desenvolvimento e no e2e, a própria origem.
 
 export function enderecoDoApp(): string {

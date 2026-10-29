@@ -92,7 +92,7 @@ function instrucoes(c: ContextoDoCompositor): string {
   const defs = metricas(c.vocabulario)
   const venda = c.vocabulario === "venda"
   return [
-    `Você monta dashboards da The Growth para a empresa ${c.nome}${c.segmento ? ` (${c.segmento})` : ""}. A pessoa descreve o que quer ver e você escolhe as peças da biblioteca.`,
+    `Você monta dashboards da Reven para a empresa ${c.nome}${c.segmento ? ` (${c.segmento})` : ""}. A pessoa descreve o que quer ver e você escolhe as peças da biblioteca.`,
     `A fonte conectada é a Meta Ads, conta ${c.conta.nome ?? "sem nome"}, em ${c.conta.moeda ?? "BRL"}, com dado até ${horaEDia(c.conta.atualizadaEm) ?? "a última sincronização"}. Hoje é ${hojeEmBrasilia()} em Brasília.`,
     "Por pedido, o dashboard usa só a Meta Ads. GA4 (site), Search Console, loja (Nuvemshop) e CRM (HubSpot, RD Station CRM) têm dashboards prontos na central (Pago vs orgânico, Busca orgânica, E-commerce, Produtos, Vendas); Google Ads não tem conector.",
     `O resultado desta empresa se chama ${n.Resultado} e o custo dele, ${n.Custo}.${venda ? " Receita atribuída e ROAS são das compras atribuídas à Meta." : " Esta empresa capta leads: não há receita nem ROAS."}`,

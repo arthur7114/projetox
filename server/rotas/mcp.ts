@@ -11,7 +11,7 @@ import { ferramentasDeLeitura } from "../ia/ferramentas.js"
 import { hojeEmBrasilia, type Vocabulario } from "../ia/textos.js"
 import type { AppDaApi } from "../tipos.js"
 
-// Conector MCP da The Growth (PD-132): a pessoa liga a The Growth OS no Claude ou no ChatGPT/Codex dela e pergunta por
+// Conector MCP da Reven (PD-132): a pessoa liga a Reven no Claude ou no ChatGPT/Codex dela e pergunta por
 // lá, com a assinatura dela. Servidor MCP remoto (HTTP streamable, sem sessão) com ferramentas só de leitura.
 //
 //   POST /api/mcp                                         o servidor MCP (JSON-RPC); sem token válido, 401 com o
@@ -34,7 +34,7 @@ type EmpresaDaPessoa = { id: string; nome: string; segmento: string | null; voca
 const SO_LEITURA = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const
 
 const INSTRUCOES = [
-  "The Growth OS: dados de marketing da empresa da pessoa (mídia paga da Meta Ads, metas, achados e o dossiê do negócio).",
+  "Reven: dados de marketing da empresa da pessoa (mídia paga da Meta Ads, metas, achados e o dossiê do negócio).",
   "Comece por listar_empresas quando não souber a empresa. Datas em AAAA-MM-DD, no horário de Brasília; dinheiro em reais.",
   "Use o nome do resultado que cada empresa usa (conversões, leads ou conversas) e o custo dele (CPA, CPL ou custo por conversa).",
 ].join(" ")
@@ -60,14 +60,14 @@ const erro = (texto: string) => ({ content: [{ type: "text" as const, text: text
 
 /** As ferramentas, com o banco na sessão de quem conectou. Cada uma confere a empresa antes de ler. */
 export function criarServidor(db: SupabaseClient): McpServer {
-  const servidor = new McpServer({ name: "the-growth-os", title: "The Growth OS", version: "1.0.0" }, { instructions: INSTRUCOES })
+  const servidor = new McpServer({ name: "reven", title: "Reven", version: "1.0.0" }, { instructions: INSTRUCOES })
   let empresas: Promise<EmpresaDaPessoa[]> | null = null
   const lista = () => (empresas ??= empresasDaPessoa(db))
 
   /** A empresa pedida (id ou nome, sem diferenciar maiúscula), ou a única que a pessoa tem. */
   const achar = async (pedido?: string): Promise<EmpresaDaPessoa | string> => {
     const todas = await lista()
-    if (!todas.length) return "Esta conta ainda não tem empresa na The Growth OS."
+    if (!todas.length) return "Esta conta ainda não tem empresa na Reven."
     if (!pedido) return todas.length === 1 ? todas[0] : `Diga a empresa: ${todas.map((e) => e.nome).join(", ")}.`
     const t = pedido.trim().toLowerCase()
     return todas.find((e) => e.id === t) ?? todas.find((e) => e.nome.toLowerCase() === t) ?? `Empresa não encontrada. As da conta: ${todas.map((e) => e.nome).join(", ")}.`
@@ -81,7 +81,7 @@ export function criarServidor(db: SupabaseClient): McpServer {
     try {
       const saida = (await (ferramentas[nome].execute as (x: unknown, ctx: unknown) => Promise<unknown>)(entrada, {})) as Record<string, unknown> | null
       if (saida && typeof saida === "object" && "erro" in saida) return erro(String(saida.erro))
-      // O `resumo` é o que a tela da The Growth mostra da consulta; ao app da IA vai o dado inteiro.
+      // O `resumo` é o que a tela da Reven mostra da consulta; ao app da IA vai o dado inteiro.
       const dados = { ...((saida ?? {}) as Record<string, unknown>) }
       delete dados.resumo
       return json({ empresa: e.nome, ...dados })
@@ -93,7 +93,7 @@ export function criarServidor(db: SupabaseClient): McpServer {
 
   servidor.registerTool(
     "listar_empresas",
-    { title: "Empresas", description: "As empresas que a pessoa vê na The Growth OS, com o segmento, o nome do resultado (venda, lead ou conversa) e o perfil dela.", inputSchema: {}, annotations: SO_LEITURA },
+    { title: "Empresas", description: "As empresas que a pessoa vê na Reven, com o segmento, o nome do resultado (venda, lead ou conversa) e o perfil dela.", inputSchema: {}, annotations: SO_LEITURA },
     async () => json({ hoje: hojeEmBrasilia(), empresas: (await lista()).map(({ id, nome, segmento, vocabulario, perfil }) => ({ id, nome, segmento, resultado: vocabulario, perfil })) }),
   )
 
@@ -146,7 +146,7 @@ export function criarServidor(db: SupabaseClient): McpServer {
 
   servidor.registerTool(
     "achados",
-    { title: "Achados", description: "Os achados abertos: variações e alertas que as regras da The Growth encontraram na mídia, com a evidência.", inputSchema: { empresa: Empresa }, annotations: SO_LEITURA },
+    { title: "Achados", description: "Os achados abertos: variações e alertas que as regras da Reven encontraram na mídia, com a evidência.", inputSchema: { empresa: Empresa }, annotations: SO_LEITURA },
     async ({ empresa }) => ler(empresa, "buscar_achados", {}),
   )
 
@@ -171,7 +171,7 @@ export function rotasDoMcp(app: AppDaApi, ambiente: Ambiente) {
       resource: `${base}/api/mcp`,
       authorization_servers: [servidorDeAutorizacao(ambiente)],
       bearer_methods_supported: ["header"],
-      resource_name: "The Growth OS",
+      resource_name: "Reven",
       resource_documentation: `${base}/conectar-ia`,
     })
   }

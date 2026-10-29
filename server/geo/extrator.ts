@@ -116,7 +116,7 @@ const Extracao = z.object({
 
 function sistema(): string {
   return [
-    "Você lê respostas de assistentes de IA (ChatGPT, Gemini e o Google com IA) para o Monitor de GEO/AEO da The Growth.",
+    "Você lê respostas de assistentes de IA (ChatGPT, Gemini e o Google com IA) para o Monitor de GEO/AEO da Reven.",
     "Liste cada marca citada na resposta: empresas, lojas, marcas de produto, aplicativos, plataformas e sites. Não liste categorias genéricas ('lojas de departamento'), pessoas sem marca nem lugares.",
     "Use para as marcas acompanhadas exatamente o nome que vem na lista; para as outras, o nome como a resposta escreve.",
     "Para cada uma diga se a resposta a recomenda (indica, sugere, põe entre as melhores opções) e o tom com que fala dela.",

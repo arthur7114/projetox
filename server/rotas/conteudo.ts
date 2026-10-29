@@ -8,7 +8,7 @@ import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../ba
 import type { AppDaApi } from "../tipos.js"
 
 // Conteúdo (PD-094): Formações, certificados e o "baixado" de Processos, com a sessão da pessoa. O catálogo é escrito
-// pela equipe da The Growth (EQUIPE_DA_PLATAFORMA: ids de pessoa ou e-mails): a API confere quem é pela sessão e só
+// pela equipe da Reven (EQUIPE_DA_PLATAFORMA: ids de pessoa ou e-mails): a API confere quem é pela sessão e só
 // então chama as funções `conteudo_*` com a chave secreta. O catálogo começa vazio.
 //
 //   GET    /api/formacoes                          catálogo publicado com o progresso (a equipe vê os rascunhos também)
@@ -159,7 +159,7 @@ export const SLUGS_RESERVADOS = new Set(["editar", "nova"])
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
-/** A equipe da The Growth (EQUIPE_DA_PLATAFORMA, separados por vírgula): ids de pessoa (o do Supabase Auth) e e-mails. */
+/** A equipe da Reven (EQUIPE_DA_PLATAFORMA, separados por vírgula): ids de pessoa (o do Supabase Auth) e e-mails. */
 export function lerEquipe(valor: string | undefined): { ids: Set<string>; emails: Set<string> } {
   const itens = (valor ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)
   return { ids: new Set(itens.filter((i) => UUID.test(i))), emails: new Set(itens.filter((i) => i.includes("@"))) }

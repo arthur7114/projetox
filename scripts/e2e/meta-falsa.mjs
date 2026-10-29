@@ -120,7 +120,7 @@ function login(res, url) {
   cancelar.searchParams.set("error_reason", "user_denied")
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" })
   res.end(`<!doctype html><meta charset="utf-8"><title>Meta de teste</title><h1>Meta de teste</h1>
-<p>${q.get("client_id") === APP_ID ? "The Growth pede acesso às contas de anúncios." : "app desconhecido"}</p>
+<p>${q.get("client_id") === APP_ID ? "Reven pede acesso às contas de anúncios." : "app desconhecido"}</p>
 <a href="${permitir}">Permitir</a> <a href="${cancelar}">Cancelar</a>`)
 }
 

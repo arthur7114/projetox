@@ -198,7 +198,7 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
   const anuncios = createTool({
     id: "anuncios",
     title: TITULOS.anuncios,
-    description: `Os anúncios da Meta Ads de um período (até 20, do maior investimento para o menor), com o texto do criativo (título, texto e chamada), as métricas (investimento, ${n.resultado}, ${n.custo}, CTR), desde quando está no ar, a avaliação da The Growth (acima da média, na média, abaixo da média ou sem avaliação, comparada dentro da campanha no custo por resultado do objetivo dela, com o motivo) e se está saturando. Uma campanha só com "campanha" (o id). A imagem do criativo não vem para você; "temMiniatura" diz se a tela tem a prévia para mostrar (mostrar_widget com grade_criativos).`,
+    description: `Os anúncios da Meta Ads de um período (até 20, do maior investimento para o menor), com o texto do criativo (título, texto e chamada), as métricas (investimento, ${n.resultado}, ${n.custo}, CTR), desde quando está no ar, a avaliação da Reven (acima da média, na média, abaixo da média ou sem avaliação, comparada dentro da campanha no custo por resultado do objetivo dela, com o motivo) e se está saturando. Uma campanha só com "campanha" (o id). A imagem do criativo não vem para você; "temMiniatura" diz se a tela tem a prévia para mostrar (mostrar_widget com grade_criativos).`,
     inputSchema: z.object({ de: Dia, ate: Dia, campanha: z.string().max(40).optional() }),
     execute: async ({ de, ate, campanha }) => {
       if (!periodoValido(de, ate)) return PERIODO_INVALIDO

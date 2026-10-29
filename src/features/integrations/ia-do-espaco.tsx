@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { diaDoInstante } from "@/features/integrations/conexoes-dados"
 import { GrupoDeFontes } from "@/features/integrations/grupo-de-fontes"
 import { GRADE_DE_CARTOES } from "@/features/integrations/lista"
-import { LogoDaFonte, LogoDaTheGrowth } from "@/features/integrations/logo-da-fonte"
+import { LogoDaFonte, LogoDaReven } from "@/features/integrations/logo-da-fonte"
 import {
   colarChaveDaIa,
   colarChaveDireta,
@@ -30,9 +30,9 @@ import { TIPO } from "@/styles/tipo"
 
 // Integrações › Inteligência artificial (PD-088 · PD-130 · PD-131): a IA do espaço roda pela chave da própria pessoa. Três
 // jeitos, como fontes (PD-043): a chave da Anthropic (modelos Claude), a da OpenAI (modelos GPT) e o OpenRouter (todos os
-// modelos da lista, pelo login ou pela chave colada). Sem nenhuma, a IA usa a reserva da The Growth até um limite por mês.
+// modelos da lista, pelo login ou pela chave colada). Sem nenhuma, a IA usa a reserva da Reven até um limite por mês.
 // Valem para todas as empresas do espaço. Conectar, colar, desconectar e trocar o modelo são de quem gerencia o espaço.
-// A última linha leva ao conector MCP, para usar a The Growth dentro do Claude ou do ChatGPT (PD-132).
+// A última linha leva ao conector MCP, para usar a Reven dentro do Claude ou do ChatGPT (PD-132).
 
 /** Valor do Select para "Padrão da plataforma" (no servidor, `modelo: null`). */
 const PADRAO = "padrao"
@@ -80,8 +80,8 @@ function quemPaga(d: IaDoEspaco): string {
   if (d.origem === "anthropic" || d.origem === "openai") return `Responde agora: ${modelo}, pela chave da ${SOBRE[d.origem].nome} do espaço.`
   if (d.origem === "espaco") return `Responde agora: ${modelo}, pelo OpenRouter do espaço.`
   if (d.origem === "plataforma")
-    return `Responde agora: ${modelo}, pela reserva da The Growth (${dolares(d.reserva.usadoUsd)} de ${dolares(d.reserva.limiteUsd)} usados este mês). Conecte a sua chave para não depender dela.`
-  if (d.motivo === "ia_limite_da_reserva") return `A reserva da The Growth acabou este mês (${dolares(d.reserva.limiteUsd)}). Conecte a sua chave para a IA voltar a responder.`
+    return `Responde agora: ${modelo}, pela reserva da Reven (${dolares(d.reserva.usadoUsd)} de ${dolares(d.reserva.limiteUsd)} usados este mês). Conecte a sua chave para não depender dela.`
+  if (d.motivo === "ia_limite_da_reserva") return `A reserva da Reven acabou este mês (${dolares(d.reserva.limiteUsd)}). Conecte a sua chave para a IA voltar a responder.`
   return "A IA não responde até uma chave ser conectada."
 }
 
@@ -89,7 +89,7 @@ function quemPaga(d: IaDoEspaco): string {
 function depoisDeDesconectar(d: IaDoEspaco, p: Provedor): string {
   const outras = [...d.diretas.map((k) => k.provedor), ...(d.chave ? (["openrouter"] as const) : [])].filter((x) => x !== p)
   if (outras.length) return `A IA passa a usar a chave ${SOBRE[outras[0]].da} ${SOBRE[outras[0]].nome}, em todas as empresas do espaço.`
-  if (d.plataforma) return `A IA passa a usar a reserva da The Growth, até ${dolares(d.reserva.limiteUsd)} por mês, em todas as empresas do espaço.`
+  if (d.plataforma) return `A IA passa a usar a reserva da Reven, até ${dolares(d.reserva.limiteUsd)} por mês, em todas as empresas do espaço.`
   return "A IA para de responder em todas as empresas do espaço até uma nova conexão."
 }
 
@@ -212,7 +212,7 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
           <Card size="sm" className="gap-0 py-0 shadow-e1 ring-0">
             <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-3">
-                {responde ? <LogoDaFonte nome={responde} /> : dados.ligada ? <LogoDaTheGrowth /> : null}
+                {responde ? <LogoDaFonte nome={responde} /> : dados.ligada ? <LogoDaReven /> : null}
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className={cn(TIPO.meta, "text-muted-foreground")}>{dados.ligada ? "Modelo que responde agora" : "IA desligada"}</span>
                   <span className={cn(TIPO.secao, !dados.ligada && "text-muted-foreground")}>{nomeDoModelo(dados, dados.modelo)}</span>
@@ -326,10 +326,10 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
           <Card size="sm" className="shadow-e1 ring-0">
             <div className="flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-3">
-                <LogoDaTheGrowth />
+                <LogoDaReven />
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <h3 className={TIPO.tituloDoCartao}>Claude e ChatGPT</h3>
-                  <span className={cn(TIPO.secundario, "text-muted-foreground")}>Use a sua assinatura do Claude ou do ChatGPT para perguntar sobre os dados da The Growth, pelo conector.</span>
+                  <span className={cn(TIPO.secundario, "text-muted-foreground")}>Use a sua assinatura do Claude ou do ChatGPT para perguntar sobre os dados da Reven, pelo conector.</span>
                 </div>
               </div>
               <Link to="/conectar-ia" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0 self-start sm:self-auto")}>

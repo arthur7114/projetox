@@ -80,7 +80,7 @@ export async function textoDoSite(site: string | null | undefined): Promise<stri
 
 function sistema(): string {
   return [
-    "Você sugere as perguntas que o Monitor de GEO/AEO da The Growth vai fazer ao ChatGPT, ao Gemini e ao Google com IA para medir se a marca da empresa aparece nas respostas.",
+    "Você sugere as perguntas que o Monitor de GEO/AEO da Reven vai fazer ao ChatGPT, ao Gemini e ao Google com IA para medir se a marca da empresa aparece nas respostas.",
     "As perguntas são de quem ainda está escolhendo: um cliente no Brasil, em português, perguntando a uma IA qual comprar, contratar, onde, qual é melhor, quanto custa, como escolher. Escreva como a pessoa digitaria, em uma frase.",
     "Não cite a marca da empresa nas perguntas: o monitor mede se a IA lembra dela sozinha. Pode citar concorrentes em perguntas de comparação (no máximo uma por tema).",
     "Inclua o lugar quando o negócio é local. Varie a intenção dentro do tema: melhor opção, comparação, preço, confiança, problema que o produto resolve.",

@@ -26,7 +26,7 @@ export function ErroDaTela() {
   return (
     <main className="flex min-h-svh items-center justify-center bg-background px-4">
       <div className="flex max-w-sm flex-col items-start gap-3">
-        <h1 className="font-display text-2xl font-semibold tracking-tight">{versao ? "Há uma versão nova da The Growth" : "Esta tela não abriu"}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">{versao ? "Há uma versão nova da Reven" : "Esta tela não abriu"}</h1>
         <p className="text-sm text-ink-2">
           {versao ? "Recarregue a página para abrir a versão mais recente." : "Algo deu errado ao abrir a tela. Recarregue a página para tentar de novo."}
         </p>

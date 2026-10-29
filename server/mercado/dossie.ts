@@ -48,7 +48,7 @@ export async function escreverDossie(m: Mercado, ia: IaPronta, quem: Quem, c: { 
     palavrasQueMaisTrazemVisita: palavras?.palavras.slice(0, 30).map((p) => ({ palavra: p.palavra, posicao: p.posicao, volume: p.volume })) ?? [],
   }
   const sistema = [
-    "Você escreve o dossiê de um concorrente para o time de marketing de uma empresa brasileira, na The Growth.",
+    "Você escreve o dossiê de um concorrente para o time de marketing de uma empresa brasileira, na Reven.",
     `A empresa: ${empresa.nome}${empresa.segmento ? ` (${empresa.segmento})` : ""}. O concorrente é ${c.nome} (${c.dominio}).`,
     "Você recebe o que o site do concorrente diz e os números de SEO dele no Google Brasil. Use só isso: o que não está no material vira 'O site não diz'.",
     "Entregue chamando a ferramenta escrever_dossie uma vez.",

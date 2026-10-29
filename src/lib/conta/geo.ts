@@ -205,7 +205,7 @@ export function textoDoErro(erro: string): string {
     case "ia_sem_configuracao":
       return "A IA do espaço não está configurada."
     case "ia_limite_da_reserva":
-      return "A reserva de IA da The Growth acabou este mês. Quem gerencia o espaço conecta a chave em Integrações › Inteligência artificial."
+      return "A reserva de IA da Reven acabou este mês. Quem gerencia o espaço conecta a chave em Integrações › Inteligência artificial."
     case "ia_chave_recusada":
     case "ia_sem_saldo_openrouter":
     case "ia_modelo_indisponivel":

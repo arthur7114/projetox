@@ -81,7 +81,7 @@ export function FaixaDeRascunho({ formacao: f }: { formacao: Formacao }) {
   return (
     <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-3 text-sm ring-1 ring-foreground/10">
       <span>
-        <span className="font-medium">Rascunho.</span> <span className="text-muted-foreground">Só a equipe da The Growth vê esta formação; na prévia, progresso e anotações não são salvos.</span>
+        <span className="font-medium">Rascunho.</span> <span className="text-muted-foreground">Só a equipe da Reven vê esta formação; na prévia, progresso e anotações não são salvos.</span>
       </span>
       <Link to={`/learn/editar/${f.id}`} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
         Editar formação

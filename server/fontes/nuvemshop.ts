@@ -10,7 +10,7 @@ import { ErroDaFonte } from "./meta.js"
 const AUTORIZAR = "https://www.nuvemshop.com.br/apps"
 const TOKEN = "https://www.tiendanube.com/apps/authorize/token"
 const API = "https://api.nuvemshop.com.br/v1"
-const AGENTE = "The Growth OS (https://os.thegrowthco.com.br)"
+const AGENTE = "Reven (https://os.thegrowthco.com.br)"
 /** As lojas da Nuvemshop no Brasil contam o dia no horário de Brasília. */
 const FUSO = "America/Sao_Paulo"
 

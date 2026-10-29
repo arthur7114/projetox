@@ -18,7 +18,8 @@
     --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
     --color-canvas: var(--canvas);
     --color-link: var(--link);
-    --color-brand-navy: var(--brand-navy);
+    --color-brand-bar: var(--brand-bar);
+    --color-brand-bar-negative: var(--brand-bar-negative);
     --color-brand-ocean: var(--brand-ocean);
     --color-brand-ocean-800: var(--brand-ocean-800);
     --color-brand-black: var(--brand-black);
@@ -116,8 +117,9 @@
     /* The Growth: design system da marca (PD-086 · `.claude/skills/thegrowth-design/tokens/colors.css`), no modo
        claro do pacote (`.light`), com a barra lateral e o cartão de destaque no oceano. O navy do símbolo
        (PD-045) fica só no logotipo. */
-    --brand-navy: #023759;      /* só no logotipo e no favicon */
-    --brand-black: #000000;     /* letras do logotipo */
+    --brand-black: #000000;     /* letras do logotipo e quadrado do símbolo e do favicon */
+    --brand-bar: #717171;       /* barras do logotipo sobre o papel */
+    --brand-bar-negative: #D3D3D3; /* barras do logotipo sobre o escuro */
     --brand-ocean: #060B18;     /* ocean-950: barra lateral, cartão de destaque, player */
     --brand-ocean-800: #121C36;
     --brand-cobalt: #2563EB;    /* blue-600: ação e série atual */

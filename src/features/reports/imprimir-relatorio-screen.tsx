@@ -56,7 +56,7 @@ export function ImprimirRelatorioScreen() {
           </>
         ) : erro ? (
           <p role="alert" className="text-sm">
-            Não foi possível abrir esta versão. Entre na The Growth e abra o relatório de novo.
+            Não foi possível abrir esta versão. Entre na Reven e abra o relatório de novo.
           </p>
         ) : x ? (
           <p className="text-sm">Esta versão não tem retrato para imprimir.</p>

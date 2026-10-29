@@ -42,7 +42,7 @@ const agora = () => performance.now()
 const SEM_LEITURA_DE_IMAGEM = "O modelo que responde neste espaço não lê imagem."
 
 const ERROS: Record<string, string> = {
-  ia_limite_da_reserva: "A reserva de IA da The Growth acabou este mês. Quem gerencia o espaço conecta a chave em Integrações › Inteligência artificial.",
+  ia_limite_da_reserva: "A reserva de IA da Reven acabou este mês. Quem gerencia o espaço conecta a chave em Integrações › Inteligência artificial.",
   dados_invalidos: "A pergunta não pôde ser lida. Encurte o texto e tente de novo.",
 }
 

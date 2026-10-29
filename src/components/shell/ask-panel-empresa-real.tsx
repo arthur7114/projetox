@@ -36,7 +36,7 @@ type Env = { ctx: AskScreenContext; periodo: { rotulo: string; de: string; ate: 
 
 /** O que a API respondeu quando a pergunta não saiu (a tela escolhe o texto). `ia_sem_configuracao` tem estado próprio. */
 const ERROS: Record<string, string> = {
-  ia_limite_da_reserva: "A reserva de IA da The Growth acabou este mês. Quem gerencia o espaço conecta a chave em Integrações › Inteligência artificial.",
+  ia_limite_da_reserva: "A reserva de IA da Reven acabou este mês. Quem gerencia o espaço conecta a chave em Integrações › Inteligência artificial.",
   sem_dado: "A Meta Ads ainda não tem dado para ler.",
   dados_invalidos: "A pergunta não pôde ser lida. Encurte o texto e tente de novo.",
 }

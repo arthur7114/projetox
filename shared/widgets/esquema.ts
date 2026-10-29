@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-// A biblioteca de widgets do The Growth OS (PD-104): um formato só para gráfico e cartão visual, o mesmo no chat (a IA
+// A biblioteca de widgets da Reven (PD-104): um formato só para gráfico e cartão visual, o mesmo no chat (a IA
 // responde com widgets), nos dashboards, nos relatórios e no link público. O servidor monta e valida (`lerWidget`), a
 // tela desenha com um renderizador único (src/components/widgets, sobre o chart do shadcn). Código compartilhado:
 // importado pela API (server/*, Node com ESM, por isso os imports relativos levam ".js") e pela tela (alias @shared).

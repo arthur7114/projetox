@@ -117,7 +117,7 @@ export function rotasDaConfigDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambie
       code_challenge: desafio,
       code_challenge_method: "S256",
       state: cofre.cifrar(JSON.stringify(estado)),
-      key_label: "The Growth",
+      key_label: "Reven",
     })
     return c.json({ url: `${ambiente.ia.urlDeLogin}?${p}` })
   })

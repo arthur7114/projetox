@@ -368,7 +368,7 @@ function ListaDeConcorrentes({ concorrentes, adicionar }: { concorrentes: Concor
               </>
             }
           >
-            A The Growth sugere os sites que disputam as mesmas buscas que o seu. Ou digite o endereço de um concorrente que você já conhece.
+            A Reven sugere os sites que disputam as mesmas buscas que o seu. Ou digite o endereço de um concorrente que você já conhece.
           </EstadoVazio>
         </Card>
       ) : (

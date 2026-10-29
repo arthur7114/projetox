@@ -241,7 +241,7 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
 
   const contexto = useNomesDoContexto(empresa.id, s.contexto)
   const abertura = (location.state ?? null) as EstadoDaAbertura | null
-  // A conversa que a primeira tela encaminhou: a linha "A The Growth chamou…" fica no topo enquanto a sessão dura.
+  // A conversa que a primeira tela encaminhou: a linha "A Reven chamou…" fica no topo enquanto a sessão dura.
   const [encaminhado, setEncaminhado] = useState(false)
   const enviouAbertura = useRef<string | null>(null)
   const aceitaImagem = ia?.modelo?.imagem !== false
@@ -575,7 +575,7 @@ function RespostaDoAgente({ mensagem, enviadaEm, ...props }: Omit<RespostaDaIaPr
 
 /**
  * A conversa que a primeira tela encaminhou (PD-141 · PD-167): no topo, o oceano com a arte do agente, que acende, e "A
- * The Growth chamou o … para este pedido.", com o nome entrando do desfoque. Continua o momento da primeira tela.
+ * Reven chamou o … para este pedido.", com o nome entrando do desfoque. Continua o momento da primeira tela.
  */
 function Encaminhado({ agente }: { agente: AgenteNaTela }) {
   return (
@@ -589,7 +589,7 @@ function Encaminhado({ agente }: { agente: AgenteNaTela }) {
       <p className="flex min-w-0 items-center gap-2.5 text-[13px]/[18px] text-brand-cloud">
         <BarrasDaMarca modo="pronto" className="fill-brand-aqua" />
         <span className="min-w-0">
-          A The Growth chamou o{" "}
+          A Reven chamou o{" "}
           <mo.span
             initial={{ opacity: 0, filter: "blur(6px)" }}
             animate={{ opacity: 1, filter: "blur(0px)" }}

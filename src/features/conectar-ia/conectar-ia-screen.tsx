@@ -7,14 +7,14 @@ import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { LogoDaTheGrowth } from "@/features/integrations/logo-da-fonte"
+import { LogoDaReven } from "@/features/integrations/logo-da-fonte"
 import { supabase } from "@/lib/conta/cliente"
 import { cn } from "@/lib/utils"
 import { TIPO } from "@/styles/tipo"
 
-// 21 Conecte a The Growth à sua IA (PD-132): o passo a passo para ligar o conector MCP da The Growth OS no Claude, no
+// 21 Conecte a Reven à sua IA (PD-132): o passo a passo para ligar o conector MCP da Reven no Claude, no
 // ChatGPT, no Codex e no Claude Code da pessoa, com a assinatura dela. O conector só lê (server/rotas/mcp.ts) e entra pelo
-// login da The Growth (OAuth do Supabase Auth, consentimento em /autorizar-ia). Pelos termos da Anthropic e da OpenAI, a
+// login da Reven (OAuth do Supabase Auth, consentimento em /autorizar-ia). Pelos termos da Anthropic e da OpenAI, a
 // tela diz que funciona com o Claude e o ChatGPT, sem usar a marca nem o logotipo deles como nossos.
 
 const FERRAMENTAS = [
@@ -114,24 +114,24 @@ export function ConectarIaScreen() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
       <CabecalhoDaPagina
         caminho={[{ rotulo: "Integrações", para: "/integrations?categoria=ia" }]}
-        titulo="Conecte a The Growth à sua IA"
-        resumo="Pergunte sobre a mídia, as metas e os achados das suas empresas direto no Claude ou no ChatGPT, com a sua assinatura. A IA lê pela The Growth OS, com o seu login, e só lê."
+        titulo="Conecte a Reven à sua IA"
+        resumo="Pergunte sobre a mídia, as metas e os achados das suas empresas direto no Claude ou no ChatGPT, com a sua assinatura. A IA lê pela Reven, com o seu login, e só lê."
       />
 
       <Card className="shadow-e2 ring-0">
         <CardContent className="flex flex-col gap-3 text-sm">
           <div className="flex items-center gap-3">
-            <LogoDaTheGrowth />
+            <LogoDaReven />
             <div className="flex min-w-0 flex-col">
               <span className={TIPO.tituloDoCartao}>Endereço do conector</span>
-              <span className={cn(TIPO.meta, "text-muted-foreground")}>Só leitura, com o seu login da The Growth OS.</span>
+              <span className={cn(TIPO.meta, "text-muted-foreground")}>Só leitura, com o seu login da Reven.</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <code className="min-w-0 flex-1 truncate rounded-lg bg-muted px-3 py-2 font-mono text-sm">{url}</code>
             <Copiar texto={url} rotulo="Copiar o endereço do conector" tamanho="sm" />
           </div>
-          <span className={cn(TIPO.meta, "text-muted-foreground")}>Ao conectar, o app da IA abre o login da The Growth OS e pede a sua permissão.</span>
+          <span className={cn(TIPO.meta, "text-muted-foreground")}>Ao conectar, o app da IA abre o login da Reven e pede a sua permissão.</span>
         </CardContent>
       </Card>
 
@@ -151,10 +151,10 @@ export function ConectarIaScreen() {
                     No Claude (site ou app), abra <span className="font-medium">Configurações › Conectores</span> e toque em <span className="font-medium">Adicionar conector personalizado</span>.
                   </>,
                   <>
-                    Nome: <span className="font-medium">The Growth OS</span>. Endereço: o do conector acima.
+                    Nome: <span className="font-medium">Reven</span>. Endereço: o do conector acima.
                   </>,
                   <>
-                    Toque em <span className="font-medium">Conectar</span>, entre com o seu e-mail da The Growth OS e toque em <span className="font-medium">Permitir</span>.
+                    Toque em <span className="font-medium">Conectar</span>, entre com o seu e-mail da Reven e toque em <span className="font-medium">Permitir</span>.
                   </>,
                   <>Numa conversa, ligue o conector no menu de ferramentas e pergunte, por exemplo: “Como foi a Meta Ads da minha empresa na última semana?”</>,
                 ]}
@@ -172,10 +172,10 @@ export function ConectarIaScreen() {
                     No ChatGPT, abra <span className="font-medium">Configurações › Apps e conectores › Avançado</span> e ligue o <span className="font-medium">modo de desenvolvedor</span>.
                   </>,
                   <>
-                    Toque em <span className="font-medium">Criar</span>. Nome: <span className="font-medium">The Growth OS</span>. Endereço: o do conector acima. Autenticação: OAuth.
+                    Toque em <span className="font-medium">Criar</span>. Nome: <span className="font-medium">Reven</span>. Endereço: o do conector acima. Autenticação: OAuth.
                   </>,
                   <>
-                    Entre com o seu e-mail da The Growth OS e toque em <span className="font-medium">Permitir</span>.
+                    Entre com o seu e-mail da Reven e toque em <span className="font-medium">Permitir</span>.
                   </>,
                   <>Numa conversa, escolha o conector em “Mais” e pergunte sobre as suas campanhas.</>,
                 ]}
@@ -188,9 +188,9 @@ export function ConectarIaScreen() {
           <Card className="shadow-e1 ring-0">
             <CardContent className="flex flex-col gap-3 text-sm">
               <p>No terminal, com o Codex instalado e logado na sua conta do ChatGPT:</p>
-              <Comando texto={`codex mcp add the-growth --url ${url}`} />
-              <Comando texto="codex mcp login the-growth" />
-              <p className="text-muted-foreground">O login abre no navegador: entre com o seu e-mail da The Growth OS e permita.</p>
+              <Comando texto={`codex mcp add reven --url ${url}`} />
+              <Comando texto="codex mcp login reven" />
+              <p className="text-muted-foreground">O login abre no navegador: entre com o seu e-mail da Reven e permita.</p>
             </CardContent>
           </Card>
         </TabsContent>
@@ -198,9 +198,9 @@ export function ConectarIaScreen() {
           <Card className="shadow-e1 ring-0">
             <CardContent className="flex flex-col gap-3 text-sm">
               <p>No terminal, com o Claude Code instalado:</p>
-              <Comando texto={`claude mcp add --transport http the-growth ${url}`} />
+              <Comando texto={`claude mcp add --transport http reven ${url}`} />
               <p className="text-muted-foreground">
-                Depois, dentro do Claude Code, rode <code className="font-mono text-xs">/mcp</code>, escolha <span className="font-medium">the-growth</span> e entre com o seu e-mail da The Growth OS.
+                Depois, dentro do Claude Code, rode <code className="font-mono text-xs">/mcp</code>, escolha <span className="font-medium">reven</span> e entre com o seu e-mail da Reven.
               </p>
             </CardContent>
           </Card>
@@ -221,7 +221,7 @@ export function ConectarIaScreen() {
             ))}
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">
-            Só leitura: a IA não muda campanha, meta nem configuração. Ela vê as mesmas empresas que você vê. Para a IA dentro da The Growth OS, conecte a sua chave em{" "}
+            Só leitura: a IA não muda campanha, meta nem configuração. Ela vê as mesmas empresas que você vê. Para a IA dentro da Reven, conecte a sua chave em{" "}
             <Link to="/integrations?categoria=ia" className="font-medium text-link underline-offset-4 hover:underline">
               Integrações › Inteligência artificial
             </Link>

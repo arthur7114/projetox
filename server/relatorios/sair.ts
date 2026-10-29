@@ -53,7 +53,7 @@ export function paginaDeSaida(p: { titulo: string; texto: string; acao?: string 
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escapar(p.titulo)}</title></head>
 <body style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Inter,Arial,sans-serif;color:#0f1f2e">
   <main style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
-    <p style="margin:0 0 24px;font-weight:600;color:#023759">The Growth</p>
+    <p style="margin:0 0 24px;font-weight:600;color:#000000">Reven</p>
     <h1 style="margin:0 0 8px;font-size:20px;line-height:1.3">${escapar(p.titulo)}</h1>
     <p style="margin:0;font-size:15px;line-height:1.5">${escapar(p.texto)}</p>
     ${botao}

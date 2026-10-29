@@ -332,7 +332,7 @@ async function gerarTitulo(ia: IaPronta, a: AgenteDoCatalogo, pedido: string): P
     "dar_titulo",
     "Dá o título da conversa.",
     z.object({ titulo: z.string().describe("De 4 a 6 palavras, sem ponto final.") }),
-    ["Você dá títulos curtos a conversas de marketing na barra lateral da The Growth.", "De 4 a 6 palavras, sem ponto final, sem aspas, sem o nome do agente; diga o assunto, não a tarefa genérica.", VOZ].join("\n"),
+    ["Você dá títulos curtos a conversas de marketing na barra lateral da Reven.", "De 4 a 6 palavras, sem ponto final, sem aspas, sem o nome do agente; diga o assunto, não a tarefa genérica.", VOZ].join("\n"),
     `Agente: ${a.nome}.\nPrimeira mensagem da pessoa: ${curto(pedido, 600)}`,
   )
   const t = r.saida?.titulo.replace(/["“”.]+/g, "").replace(/\s+/g, " ").trim()
@@ -379,7 +379,7 @@ async function encaminhar(ia: IaPronta, texto: string, candidatos: readonly Agen
     "Escolhe quem resolve o pedido.",
     Escolha,
     [
-      "Você é a porta de entrada dos agentes da The Growth: lê o pedido da pessoa e escolhe quem resolve.",
+      "Você é a porta de entrada dos agentes da Reven: lê o pedido da pessoa e escolhe quem resolve.",
       "Pedido de trabalho (um plano, uma análise com recomendação, textos, peças, um relatório, uma apresentação, um briefing) vai ao agente cuja entrega resolve o pedido.",
       "Pergunta de número sobre a conta (quanto gastou, como foi a semana, qual campanha teve o menor custo) vai ao copiloto, que responde na hora com o dado.",
       "Na dúvida entre dois agentes, o que entrega exatamente o que a pessoa pediu. Pedido que nenhum agente resolve vai ao copiloto.",

@@ -41,7 +41,7 @@ import {
 } from "@/lib/conta/conteudo"
 import { cn } from "@/lib/utils"
 
-// Edição do catálogo de Formações (PD-094): só a equipe da The Growth (EQUIPE_DA_PLATAFORMA; a API confere quem é e
+// Edição do catálogo de Formações (PD-094): só a equipe da Reven (EQUIPE_DA_PLATAFORMA; a API confere quem é e
 // chama o banco com a chave secreta). Formação nasce rascunho; publicar pede ao menos uma aula e vídeo em todas, e a
 // publicada não aceita aula sem vídeo. O vídeo é a URL do YouTube, do Vimeo, do Panda Video ou de um arquivo .mp4/.webm.
 // Excluir (formação ou aula) pede confirmação. Carrega sob demanda: quem não é da equipe nunca baixa esta tela.
@@ -85,7 +85,7 @@ function SemAcesso({ erro }: { erro: string }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-2">
       <h1 className="font-display text-2xl font-semibold">Editar catálogo</h1>
-      <p className="text-sm text-muted-foreground">{erro === "sem_permissao" ? "Só a equipe da The Growth edita o catálogo de Formações." : textoDoErro(erro)}</p>
+      <p className="text-sm text-muted-foreground">{erro === "sem_permissao" ? "Só a equipe da Reven edita o catálogo de Formações." : textoDoErro(erro)}</p>
       <Link to="/learn" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-2")}>
         Voltar para Formações
       </Link>
@@ -190,7 +190,7 @@ const camposDe = (f: Formacao | null): Campos => ({
   descricao: f?.descricao ?? "",
   categoria: f?.categoria ?? "Tráfego Pago",
   nivel: f?.nivel ?? "Básico",
-  // O PRD (§ 5.2 · § 12) tem um professor só nas formações da The Growth.
+  // O PRD (§ 5.2 · § 12) tem um professor só nas formações da Reven.
   professor: f?.professor ?? "William Brito",
   resultados: (f?.resultados ?? []).join("\n"),
   destaque: f?.destaque ?? false,
