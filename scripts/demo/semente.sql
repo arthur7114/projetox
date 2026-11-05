@@ -68,6 +68,17 @@ create or replace function pg_temp.sazonal(d date) returns numeric language sql 
   end * case extract(isodow from d) when 6 then 0.9 when 7 then 1.08 else 1 end
 $$;
 
+-- O que a coleta de verdade trouxe para o Mercado (as páginas que anunciam, confirmadas na tela, e os acompanhamentos)
+-- não é da semente: rodar de novo guarda e devolve, pelo domínio do concorrente.
+create temporary table demo_paginas_salvas on commit drop as
+select c.dominio, p.anunciante_id, p.confirmada_por, p.criado_em
+from public.concorrente_paginas p join public.concorrentes c on c.id = p.concorrente_id
+where p.empresa_id = 'b415a000-0000-4000-8000-00000000d3e0';
+create temporary table demo_acompanhamentos_salvos on commit drop as
+select c.dominio, a.tipo, a.alvo, a.rotulo, a.itens, a.assinatura, a.mudou_em, a.estado, a.falha, a.verificado_em, a.proxima_em, a.criado_por, a.criado_em
+from public.mercado_acompanhamentos a left join public.concorrentes c on c.id = a.concorrente_id
+where a.empresa_id = 'b415a000-0000-4000-8000-00000000d3e0';
+
 -- ## conta ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 do $$
@@ -802,6 +813,411 @@ begin
     and id in (select id from public.notificacoes where pessoa_id = pg_temp.pessoa() and empresa_id = v_empresa and tipo = 'achado' order by id limit 2);
   update public.notificacoes set criada_em = now() - interval '40 minutes'
   where pessoa_id = pg_temp.pessoa() and empresa_id = v_empresa and tipo = 'achado' and criada_em > now() - interval '1 minute';
+end $$;
+
+
+-- ## fontes ───────────────────────────────────────────────────────────────────────────────────────────────────
+-- Google Ads, GA4, Shopify, Search Console e HubSpot, com os mesmos 13 meses, coerentes com a Meta Ads: as sessões do
+-- GA4 saem dos cliques pagos mais o orgânico, e a receita da Shopify é maior que a atribuída às duas mídias.
+
+do $$
+declare
+  v_empresa uuid := pg_temp.empresa();
+  v_hoje date := pg_temp.hoje();
+  r record;
+begin
+  for r in select * from (values
+    ('google_ads', '123-456-7890', 'Brisa Home', 7),
+    ('ga4', 'properties/345678901', 'Brisa Home · site', 9),
+    ('shopify', 'brisahome.myshopify.com', 'Brisa Home', 12),
+    ('search_console', 'sc-domain:brisahome.com.br', 'brisahome.com.br', 25),
+    ('hubspot', '45678901', 'Brisa Home · Vendas corporativas', 16)
+  ) x(fonte, conta, nome, minutos) loop
+    insert into public.conexoes (empresa_id, fonte, estado, conta_id, conta_nome, moeda, fuso, conectada_por, conectada_em,
+      historico_desde, sincronizada_ate, ultima_sincronizacao_em, proxima_sincronizacao_em, revisada_em)
+    values (v_empresa, r.fonte, 'ativa', r.conta, r.nome, 'BRL', 'America/Sao_Paulo', pg_temp.pessoa(), now() - interval '13 months',
+      (v_hoje - interval '13 months')::date, v_hoje, now() - make_interval(mins => r.minutos), null, null);
+  end loop;
+end $$;
+
+create or replace function pg_temp.conexao(p_fonte text) returns uuid language sql stable as $$
+  select id from public.conexoes where empresa_id = pg_temp.empresa() and fonte = p_fonte
+$$;
+
+-- Os dias da conta (13 meses até hoje), com a parte do dia de hoje e a tendência do ano.
+create temporary table demo_calendario on commit drop as
+select d::date as dia,
+  (d::date - h.inicio)::numeric / (h.hoje - h.inicio) as t,
+  case when d::date = h.hoje then h.parcial else 1 end as parcial
+from (select pg_temp.hoje() as hoje, (pg_temp.hoje() - interval '13 months')::date as inicio,
+        greatest(0.15, extract(hour from now() at time zone 'America/Sao_Paulo')::numeric / 24) as parcial) h
+cross join generate_series(h.inicio, h.hoje, interval '1 day') d;
+
+-- Google Ads: 4 campanhas.
+create temporary table demo_google on commit drop as
+select c.nome, k.dia,
+  round(c.base * pg_temp.sazonal(k.dia) * (0.85 + 0.3 * k.t) * (0.82 + 0.36 * pg_temp.r(c.nome || k.dia || 'i')) * k.parcial, 2) as investimento,
+  c.cpc * (0.85 + 0.3 * pg_temp.r(c.nome || k.dia || 'c')) as cpc,
+  c.ctr * (0.85 + 0.3 * pg_temp.r(c.nome || k.dia || 'r')) as ctr,
+  c.roas * (0.9 + 0.35 * k.t) * (0.75 + 0.5 * pg_temp.r(c.nome || k.dia || 'o')) as roas,
+  255 + 50 * pg_temp.r(c.nome || k.dia || 't') as ticket
+from (values ('Pesquisa · Marca', 160, 0.85, 0.11, 6.2), ('Pesquisa · Sofás e poltronas', 290, 2.1, 0.045, 2.6),
+             ('Shopping · Catálogo', 420, 1.4, 0.012, 3.1), ('Performance Max', 330, 1.6, 0.018, 2.8)) c(nome, base, cpc, ctr, roas)
+cross join demo_calendario k;
+alter table demo_google add column cliques bigint, add column impressoes bigint, add column conversoes integer;
+update demo_google set cliques = round(investimento / cpc), conversoes = pg_temp.sorteia(investimento * roas / ticket, nome || dia);
+update demo_google set impressoes = round(cliques / ctr);
+
+insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+select pg_temp.conexao('google_ads'), '123-456-7890', 'campanha', nome, dia, jsonb_build_object('investimento', investimento,
+  'impressoes', impressoes, 'cliques', cliques, 'conversoes', conversoes, 'receita', round(conversoes * ticket, 2))
+from demo_google;
+insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+select pg_temp.conexao('google_ads'), '123-456-7890', 'total', '', dia, jsonb_build_object('investimento', sum(investimento),
+  'impressoes', sum(impressoes), 'cliques', sum(cliques), 'conversoes', sum(conversoes), 'receita', round(sum(conversoes * ticket), 2))
+from demo_google group by dia;
+
+-- GA4: as sessões por canal, do clique pago da Meta e do Google mais o orgânico, o direto, o e-mail e a referência.
+create temporary table demo_canais on commit drop as
+select k.dia, c.canal,
+  round(case c.canal
+    when 'Social pago' then coalesce((select sum(cliques_no_link) from public.midia_dias m where m.conexao_id = current_setting('demo.meta')::uuid and m.dia = k.dia), 0) * 0.86
+    when 'Busca paga' then coalesce((select sum(cliques) from demo_google g where g.dia = k.dia), 0) * 0.93
+    else c.base * pg_temp.sazonal(k.dia) * (0.8 + 0.5 * k.t) * (0.85 + 0.3 * pg_temp.r(c.canal || k.dia)) * k.parcial end) as sessoes,
+  c.engaj, c.novos, c.conv
+from demo_calendario k
+cross join (values ('Social pago', 0, 0.52, 0.71, 0.0105), ('Busca paga', 0, 0.66, 0.58, 0.021), ('Busca orgânica', 1350, 0.64, 0.49, 0.016),
+                   ('Direto', 620, 0.71, 0.22, 0.024), ('E-mail', 170, 0.78, 0.08, 0.034), ('Social orgânico', 240, 0.48, 0.61, 0.006),
+                   ('Referência', 90, 0.6, 0.5, 0.012)) c(canal, base, engaj, novos, conv);
+alter table demo_canais add column transacoes integer, add column receita numeric;
+update demo_canais set transacoes = pg_temp.sorteia(sessoes * conv, canal || dia || 'tx');
+update demo_canais set receita = round(transacoes * (255 + 50 * pg_temp.r(canal || dia || 'tk')), 2);
+
+insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+select pg_temp.conexao('ga4'), 'properties/345678901', 'canal', canal, dia, jsonb_build_object('sessoes', sessoes,
+  'sessoesEngajadas', round(sessoes * engaj), 'novosUsuarios', round(sessoes * novos), 'conversoes', round(transacoes * 1.15),
+  'receita', receita, 'transacoes', transacoes)
+from demo_canais;
+insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+select pg_temp.conexao('ga4'), 'properties/345678901', 'total', '', dia, jsonb_build_object('sessoes', sum(sessoes),
+  'sessoesEngajadas', sum(round(sessoes * engaj)), 'novosUsuarios', sum(round(sessoes * novos)), 'conversoes', sum(round(transacoes * 1.15)),
+  'receita', sum(receita), 'transacoes', sum(transacoes))
+from demo_canais group by dia;
+-- As campanhas no site (UTM): as da Meta pelo clique, as do Google pelo clique, e a newsletter.
+insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+select pg_temp.conexao('ga4'), 'properties/345678901', 'campanha', x.utm, x.dia, jsonb_build_object('sessoes', x.sessoes,
+  'sessoesEngajadas', round(x.sessoes * 0.6), 'novosUsuarios', round(x.sessoes * 0.6), 'conversoes', round(x.transacoes * 1.15),
+  'receita', round(x.transacoes * 280.0, 2), 'transacoes', x.transacoes)
+from (
+  select lower(replace(replace(translate(e.nome, 'çãáéíóú[]·', 'caaeiou'), '  ', ' '), ' ', '-')) as utm, m.dia,
+    round(sum(m.cliques_no_link) * 0.86) as sessoes, round(sum((m.acoes ->> 'omni_purchase')::numeric) * 0.82) as transacoes
+  from public.midia_dias m
+  join public.midia_entidades e on e.conexao_id = m.conexao_id and e.nivel = 'campanha' and e.id_externo = m.campanha_id
+  where m.conexao_id = current_setting('demo.meta')::uuid
+  group by 1, 2
+  union all
+  select lower(replace(replace(translate(g.nome, 'çãáéíóú·', 'caaeiou'), '  ', ' '), ' ', '-')), g.dia, round(g.cliques * 0.93), round(g.conversoes * 0.88)
+  from demo_google g
+  union all
+  select 'newsletter-semanal', c.dia, c.sessoes, c.transacoes from demo_canais c where c.canal = 'E-mail'
+) x;
+
+-- Shopify: os pedidos de verdade da loja (mais que o GA4 rastreia) e os 12 produtos.
+create temporary table demo_loja on commit drop as
+select c.dia, round(sum(c.transacoes) * 1.09) as pagos
+from demo_canais c group by c.dia;
+-- A receita da loja no ticket médio da conta (perto de R$ 285); os produtos repartem a receita, não os pedidos.
+alter table demo_loja add column receita numeric;
+update demo_loja set receita = round(pagos * (270 + 30 * pg_temp.r(dia || 'tm')), 2);
+
+create temporary table demo_itens (nome text, preco numeric, peso numeric) on commit drop;
+insert into demo_itens values ('Sofá Lina 3 lugares', 3290, 0.16), ('Sofá Mar retrátil', 4190, 0.12), ('Poltrona Ravi', 1490, 0.10),
+  ('Mesa de jantar Tora', 2890, 0.08), ('Cadeira Ondas', 590, 0.08), ('Luminária Sol', 389, 0.10), ('Tapete Areia 2x3', 1190, 0.09),
+  ('Aparador Leve', 1690, 0.05), ('Estante Lua', 1890, 0.04), ('Cama Nuvem casal', 2690, 0.06), ('Kit almofadas Brisa', 189, 0.08),
+  ('Espelho Orla', 690, 0.04);
+
+insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+select pg_temp.conexao('shopify'), 'brisahome.myshopify.com', 'produto', i.nome, l.dia,
+  jsonb_build_object('unidades', u.unidades, 'receita', u.unidades * i.preco * 0.92, 'pedidos', u.unidades)
+from demo_loja l cross join demo_itens i
+cross join lateral (select pg_temp.sorteia(l.receita * i.peso / (i.preco * 0.92), i.nome || l.dia) as unidades) u
+where u.unidades > 0;
+insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+select pg_temp.conexao('shopify'), 'brisahome.myshopify.com', 'total', '', l.dia, jsonb_build_object(
+  'pedidos', round(l.pagos * 1.07), 'pedidosPagos', l.pagos,
+  'receita', l.receita,
+  'unidades', coalesce((select sum((f.valores ->> 'unidades')::numeric) from public.fonte_dias f
+                       where f.conexao_id = pg_temp.conexao('shopify') and f.recorte = 'produto' and f.dia = l.dia), 0),
+  'clientesNovos', round(l.pagos * 0.62))
+from demo_loja l;
+
+-- Search Console: o orgânico do GA4 visto pela busca, com a posição melhorando de 11 para 7 no ano.
+create temporary table demo_consultas (consulta text, pagina text, peso numeric, ctr numeric, posicao numeric) on commit drop;
+insert into demo_consultas values
+  ('brisa home', '/', 0.22, 0.42, 1.1), ('sofá retrátil', '/sofas/sofa-mar-retratil', 0.09, 0.05, 6.5),
+  ('sofá 3 lugares linho', '/sofas/sofa-lina', 0.08, 0.07, 4.2), ('poltrona decorativa', '/poltronas/poltrona-ravi', 0.08, 0.05, 5.8),
+  ('mesa de jantar madeira maciça', '/mesas/mesa-tora', 0.06, 0.04, 7.9), ('luminária de chão', '/iluminacao/luminaria-sol', 0.06, 0.04, 8.8),
+  ('tapete para sala grande', '/tapetes/tapete-areia', 0.05, 0.035, 9.4), ('aparador para sala', '/aparadores/aparador-leve', 0.04, 0.04, 7.1),
+  ('cadeira de jantar madeira', '/cadeiras/cadeira-ondas', 0.05, 0.04, 6.9), ('estante modular', '/estantes/estante-lua', 0.03, 0.03, 11.2),
+  ('decoração de sala pequena', '/blog/decoracao-sala-pequena', 0.09, 0.03, 5.3), ('sofá para sala pequena', '/blog/sofa-para-sala-pequena', 0.07, 0.035, 6.1),
+  ('móveis de design', '/', 0.04, 0.025, 12.4), ('loja de móveis online', '/', 0.04, 0.02, 14.8);
+
+insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+select pg_temp.conexao('search_console'), 'sc-domain:brisahome.com.br', 'consulta', q.consulta, c.dia,
+  jsonb_build_object('cliques', x.cliques, 'impressoes', x.imp, 'posicaoPonderada', round(x.imp * x.pos, 2))
+from demo_canais c cross join demo_consultas q
+cross join lateral (select round(c.sessoes * 0.92 * q.peso) as cliques,
+  q.posicao * (1.45 - 0.45 * (select t from demo_calendario k where k.dia = c.dia)) * (0.9 + 0.2 * pg_temp.r(q.consulta || c.dia)) as pos) y
+cross join lateral (select y.cliques, greatest(y.cliques, round(y.cliques / q.ctr)) as imp, y.pos) x
+where c.canal = 'Busca orgânica';
+insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+select pg_temp.conexao('search_console'), 'sc-domain:brisahome.com.br', 'pagina', 'https://brisahome.com.br' || q.pagina, f.dia,
+  jsonb_build_object('cliques', sum((f.valores ->> 'cliques')::numeric), 'impressoes', sum((f.valores ->> 'impressoes')::numeric),
+    'posicaoPonderada', sum((f.valores ->> 'posicaoPonderada')::numeric))
+from public.fonte_dias f join demo_consultas q on q.consulta = f.chave
+where f.conexao_id = pg_temp.conexao('search_console') and f.recorte = 'consulta'
+group by q.pagina, f.dia;
+insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+select pg_temp.conexao('search_console'), 'sc-domain:brisahome.com.br', 'total', '', f.dia,
+  jsonb_build_object('cliques', sum((f.valores ->> 'cliques')::numeric), 'impressoes', sum((f.valores ->> 'impressoes')::numeric),
+    'posicaoPonderada', sum((f.valores ->> 'posicaoPonderada')::numeric))
+from public.fonte_dias f
+where f.conexao_id = pg_temp.conexao('search_console') and f.recorte = 'consulta'
+group by f.dia;
+
+-- HubSpot: as vendas corporativas (arquitetos e projetos de interiores) e os contatos da newsletter; o retrato de hoje
+-- com os negócios abertos por etapa.
+insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+select pg_temp.conexao('hubspot'), '45678901', 'total', '', k.dia, jsonb_build_object(
+  'negocios', n.negocios, 'valorCriado', n.negocios * round(9000 + 9000 * pg_temp.r(k.dia || 'vc')),
+  'ganhos', n.ganhos, 'valorGanho', n.ganhos * round(8000 + 10000 * pg_temp.r(k.dia || 'vg')),
+  'perdidos', pg_temp.sorteia(0.35 * k.parcial, k.dia || 'pd'),
+  'contatosNovos', round((9 + 10 * k.t) * (0.7 + 0.6 * pg_temp.r(k.dia || 'ct')) * k.parcial))
+from demo_calendario k
+cross join lateral (select pg_temp.sorteia((0.6 + 0.6 * k.t) * k.parcial * case when extract(isodow from k.dia) > 5 then 0.3 else 1 end, k.dia || 'ng') as negocios,
+  pg_temp.sorteia((0.25 + 0.25 * k.t) * k.parcial, k.dia || 'gn') as ganhos) n;
+insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+select pg_temp.conexao('hubspot'), '45678901', 'etapa', e.etapa, pg_temp.hoje(),
+  jsonb_build_object('abertos', e.abertos, 'valorAberto', e.valor, 'ordem', e.ordem)
+from (values ('Contato inicial', 14, 84000, 1), ('Briefing', 9, 96500, 2), ('Proposta enviada', 7, 128400, 3), ('Negociação', 4, 76900, 4)) e(etapa, abertos, valor, ordem);
+
+-- ## mercado ──────────────────────────────────────────────────────────────────────────────────────────────────
+-- O projeto pronto, 4 concorrentes reais do setor (só o que é público sobre eles; os anúncios vêm da coleta de verdade,
+-- depois de alguém confirmar as páginas na tela), as palavras da marca e os termos de Tendências.
+
+do $$
+declare
+  v_empresa uuid := pg_temp.empresa();
+  v_hoje date := pg_temp.hoje();
+begin
+  insert into public.mercado_projetos (empresa_id, dominio, etapa, etapas, segmentacao, avaliacoes, criado_por, criado_em)
+  values (v_empresa, 'brisahome.com.br', 5, '{"resumo": "feita", "concorrentes": "feita", "prompts": "feita", "palavras": "feita"}'::jsonb,
+    '{"para": "marca", "foco": "anuncios"}'::jsonb, '{"sobre": "util", "produtos": "util", "clientesAlvo": "util"}'::jsonb,
+    pg_temp.pessoa(), now() - interval '40 days');
+
+  insert into public.concorrentes (empresa_id, dominio, nome, origem, dossie, dossie_em, criado_por, criado_em) values
+  (v_empresa, 'westwing.com.br', 'Westwing', 'sugerido', jsonb_build_object(
+    'resumo', 'Loja online de casa e decoração com curadoria de design e campanhas por tema.',
+    'publico', 'Quem busca decoração com curadoria e compra pela internet.',
+    'oferta', 'Móveis, decoração, iluminação, cama, mesa e banho, com coleções por tema.',
+    'diferenciais', jsonb_build_array('Curadoria de estilo', 'Campanhas temáticas'), 'canais', jsonb_build_array('Site', 'Aplicativo', 'Instagram', 'E-mail'),
+    'tom', 'Inspiracional', 'pontosFracos', '[]'::jsonb, 'fontes', jsonb_build_array('https://www.westwing.com.br')), now() - interval '20 days', pg_temp.pessoa(), now() - interval '40 days'),
+  (v_empresa, 'mobly.com.br', 'Mobly', 'sugerido', jsonb_build_object(
+    'resumo', 'E-commerce de móveis e decoração com grande sortimento e lojas físicas.',
+    'publico', 'Quem está mobiliando a casa e compara preço e variedade.',
+    'oferta', 'Sofás, camas, mesas, estantes e decoração, em várias faixas de preço.',
+    'diferenciais', jsonb_build_array('Sortimento amplo', 'Lojas físicas'), 'canais', jsonb_build_array('Site', 'Lojas', 'Instagram', 'Google'),
+    'tom', 'Direto, com foco em oferta', 'pontosFracos', '[]'::jsonb, 'fontes', jsonb_build_array('https://www.mobly.com.br')), now() - interval '20 days', pg_temp.pessoa(), now() - interval '40 days'),
+  (v_empresa, 'tokstok.com.br', 'Tok&Stok', 'sugerido', jsonb_build_object(
+    'resumo', 'Rede de lojas de móveis e decoração com e-commerce próprio.',
+    'publico', 'Quem procura móveis de design acessível, na loja ou pelo site.',
+    'oferta', 'Móveis, organização, decoração e utilidades para a casa.',
+    'diferenciais', jsonb_build_array('Marca conhecida', 'Lojas em várias cidades'), 'canais', jsonb_build_array('Site', 'Lojas', 'Instagram'),
+    'tom', 'Jovem e prático', 'pontosFracos', '[]'::jsonb, 'fontes', jsonb_build_array('https://www.tokstok.com.br')), now() - interval '20 days', pg_temp.pessoa(), now() - interval '40 days'),
+  (v_empresa, 'camicado.com.br', 'Camicado', 'manual', jsonb_build_object(
+    'resumo', 'Loja de casa, mesa, cama, banho e decoração, com lojas físicas e site.',
+    'publico', 'Quem compra utilidades e decoração para a casa e presentes.',
+    'oferta', 'Mesa posta, cama e banho, decoração e utilidades domésticas.',
+    'diferenciais', jsonb_build_array('Presentes', 'Lojas em shoppings'), 'canais', jsonb_build_array('Site', 'Lojas', 'Instagram'),
+    'tom', 'Acolhedor', 'pontosFracos', '[]'::jsonb, 'fontes', jsonb_build_array('https://www.camicado.com.br')), now() - interval '18 days', pg_temp.pessoa('ana'), now() - interval '30 days');
+
+  insert into public.mercado_palavras (empresa_id, palavra, posicao, posicao_anterior, url, volume, historico, verificada_em, criado_em)
+  select v_empresa, p.palavra, p.pos, p.pos + p.ganho, 'https://brisahome.com.br' || p.url, p.volume,
+    (select jsonb_agg(jsonb_build_object('dia', v_hoje - 7 * s, 'posicao', least(100, p.pos + round(p.ganho * s / 2.0)::int)) order by s desc)
+       from generate_series(0, 7) s),
+    now() - interval '2 hours', now() - interval '40 days'
+  from (values ('sofá retrátil', 6, 3, '/sofas/sofa-mar-retratil', 74000), ('sofá 3 lugares linho', 4, 2, '/sofas/sofa-lina', 9900),
+               ('poltrona decorativa', 5, 4, '/poltronas/poltrona-ravi', 40500), ('mesa de jantar madeira maciça', 8, 3, '/mesas/mesa-tora', 12100),
+               ('luminária de chão', 9, 2, '/iluminacao/luminaria-sol', 27100), ('tapete para sala grande', 11, 4, '/tapetes/tapete-areia', 8100),
+               ('aparador para sala', 7, 1, '/aparadores/aparador-leve', 18100), ('cadeira de jantar madeira', 7, 3, '/cadeiras/cadeira-ondas', 14800),
+               ('decoração de sala pequena', 5, 6, '/blog/decoracao-sala-pequena', 33100), ('móveis de design', 13, 5, '/', 6600)
+       ) p(palavra, pos, ganho, url, volume);
+
+  insert into public.tendencias_termos (empresa_id, termo, criado_em)
+  select v_empresa, t, now() - interval '35 days' from unnest(array['sofá retrátil', 'mesa de jantar', 'decoração de sala', 'tapete sala', 'luminária pendente']) t;
+
+  -- O que a coleta trouxe nas rodadas anteriores volta; na primeira vez, os acompanhamentos nascem para a coleta diária ler
+  -- os sites dos concorrentes e as notícias dos termos de verdade.
+  insert into public.concorrente_paginas (concorrente_id, empresa_id, anunciante_id, confirmada_por, criado_em)
+  select c.id, v_empresa, s.anunciante_id, s.confirmada_por, s.criado_em
+  from demo_paginas_salvas s join public.concorrentes c on c.empresa_id = v_empresa and c.dominio = s.dominio
+  on conflict do nothing;
+  if exists (select 1 from demo_acompanhamentos_salvos) then
+    insert into public.mercado_acompanhamentos (empresa_id, tipo, concorrente_id, alvo, rotulo, itens, assinatura, mudou_em, estado, falha, verificado_em, proxima_em, criado_por, criado_em)
+    select v_empresa, s.tipo, c.id, s.alvo, s.rotulo, s.itens, s.assinatura, s.mudou_em, s.estado, s.falha, s.verificado_em, s.proxima_em, s.criado_por, s.criado_em
+    from demo_acompanhamentos_salvos s left join public.concorrentes c on c.empresa_id = v_empresa and c.dominio = s.dominio
+    where s.dominio is null or c.id is not null;
+  else
+    insert into public.mercado_acompanhamentos (empresa_id, tipo, concorrente_id, alvo, rotulo, criado_por)
+    select v_empresa, x.tipo, c.id, x.alvo, x.rotulo, pg_temp.pessoa()
+    from (values ('site', 'westwing.com.br', 'https://www.westwing.com.br', 'Página inicial da Westwing'),
+                 ('site', 'mobly.com.br', 'https://www.mobly.com.br', 'Página inicial da Mobly'),
+                 ('noticia', null, 'decoração de casa', 'Notícias de decoração'),
+                 ('noticia', null, 'móveis', 'Notícias de móveis')) x(tipo, dominio, alvo, rotulo)
+    left join public.concorrentes c on c.empresa_id = v_empresa and c.dominio = x.dominio;
+  end if;
+end $$;
+
+-- ## geo ──────────────────────────────────────────────────────────────────────────────────────────────────────
+-- 20 perguntas em 4 temas, nos 4 motores, 4 coletas nas últimas 3 semanas, com a Brisa Home aparecendo cada vez mais
+-- (de cerca de 15% para 40%). As concorrentes aparecem só com descrições neutras do que vendem. A agenda do GEO não
+-- coleta para a demonstração (PD-231), então nada aqui é sobrescrito.
+
+do $$
+declare
+  v_empresa uuid := pg_temp.empresa();
+  v_propria uuid;
+  v_rod uuid[] := '{}';
+  v_id uuid;
+  k integer;
+  v_tema uuid;
+  t record;
+begin
+  insert into public.geo_monitores (empresa_id, ativo, motores, proxima_em)
+  values (v_empresa, true, array['chatgpt', 'gemini', 'google_resumo', 'google_modo_ia'], interno.geo_proxima_coleta(now()));
+  perform interno.geo_sincronizar_marcas(v_empresa);
+  select id into v_propria from public.geo_marcas where empresa_id = v_empresa and tipo = 'propria';
+  if v_propria is null then
+    insert into public.geo_marcas (empresa_id, tipo, nome) values (v_empresa, 'propria', 'Brisa Home') returning id into v_propria;
+  end if;
+  update public.geo_marcas set dominios = array['brisahome.com.br'], apelidos = array['Brisa'] where id = v_propria;
+  update public.geo_marcas m set dominios = array[c.dominio] from public.concorrentes c where c.id = m.concorrente_id;
+
+  for t in select * from (values
+    ('Sofás', array['Qual o melhor sofá retrátil para sala pequena?', 'Onde comprar sofá de linho online?', 'Qual marca de sofá tem boa durabilidade?',
+                    'Sofá de 3 lugares bom e com entrega rápida', 'Vale a pena comprar sofá pela internet?']),
+    ('Móveis para a sala', array['Onde comprar poltrona decorativa de qualidade?', 'Qual a melhor loja de móveis de madeira maciça?',
+                    'Mesa de jantar para 6 lugares: onde comprar?', 'Aparador para sala: melhores lojas online', 'Lojas de móveis de design no Brasil']),
+    ('Decoração', array['Como decorar uma sala pequena gastando pouco?', 'Onde comprar tapete para sala grande?', 'Luminária de chão bonita: onde encontrar?',
+                    'Lojas de decoração com estilo escandinavo', 'Que loja vende kit de almofadas bonito?']),
+    ('Comprar móveis online', array['Qual a loja de móveis online mais confiável?', 'Loja de móveis com entrega rápida em São Paulo',
+                    'Onde comprar móveis com frete grátis?', 'Loja de móveis que aceita devolução', 'Melhores e-commerces de casa e decoração'])
+  ) x(tema, perguntas) loop
+    insert into public.geo_temas (empresa_id, nome, criado_em) values (v_empresa, t.tema, now() - interval '30 days') returning id into v_tema;
+    insert into public.geo_perguntas (empresa_id, tema_id, texto, origem, criado_por, criado_em)
+    select v_empresa, v_tema, q, 'sugerida', pg_temp.pessoa(), now() - interval '30 days' from unnest(t.perguntas) q;
+  end loop;
+
+  for k in 1..4 loop
+    insert into public.geo_rodadas (empresa_id, por, estado, criada_em, coleta_em, concluida_em)
+    values (v_empresa, 'agenda', 'pronta', now() - make_interval(days => 28 - 7 * k), now() - make_interval(days => 28 - 7 * k),
+      now() - make_interval(days => 28 - 7 * k) + interval '40 minutes')
+    returning id into v_id;
+    v_rod := v_rod || v_id;
+  end loop;
+end $$;
+
+-- As respostas: quem aparece em cada uma sai do sorteio fixo (a Brisa Home com chance maior a cada coleta).
+create temporary table demo_geo_marcas on commit drop as
+select m.id, m.nome, m.tipo, coalesce(m.dominios[1], '') as dominio,
+  case m.nome when 'Mobly' then 0.62 when 'Tok&Stok' then 0.55 when 'Westwing' then 0.5 when 'Camicado' then 0.28 else 0 end as chance,
+  case m.nome
+    when 'Brisa Home' then 'sofás e móveis de design autoral em linho e madeira certificada, com entrega em até 10 dias úteis e 100 dias para devolver.'
+    when 'Mobly' then 'grande variedade de móveis em várias faixas de preço, com entrega para todo o Brasil.'
+    when 'Tok&Stok' then 'móveis e decoração com design acessível, em lojas físicas e no site.'
+    when 'Westwing' then 'curadoria de decoração e móveis, com coleções por tema.'
+    when 'Camicado' then 'decoração, mesa posta e utilidades para a casa.'
+  end as descricao
+from public.geo_marcas m where m.empresa_id = pg_temp.empresa();
+
+create temporary table demo_geo_respostas on commit drop as
+select r.id as rodada_id, r.n, q.id as pergunta_id, q.texto as pergunta, t.nome as tema, mo.motor, r.concluida_em,
+  gen_random_uuid() as id
+from (select id, concluida_em, row_number() over (order by criada_em) as n from public.geo_rodadas where empresa_id = pg_temp.empresa()) r
+cross join public.geo_perguntas q
+join public.geo_temas t on t.id = q.tema_id
+cross join unnest(array['chatgpt', 'gemini', 'google_resumo', 'google_modo_ia']) mo(motor)
+where q.empresa_id = pg_temp.empresa();
+
+create temporary table demo_geo_mencoes on commit drop as
+select a.id as resposta_id, m.id as marca_id, m.nome, m.tipo, m.dominio, m.descricao,
+  row_number() over (partition by a.id order by pg_temp.r(a.pergunta_id || a.motor || m.nome)) as ordem
+from demo_geo_respostas a
+cross join demo_geo_marcas m
+where pg_temp.r(a.pergunta_id || a.motor || m.nome || a.n) < case when m.tipo = 'propria' then 0.08 + 0.09 * a.n + case when a.tema = 'Sofás' then 0.12 else 0 end else m.chance end;
+
+insert into public.geo_respostas (id, rodada_id, empresa_id, pergunta_id, pergunta, tema, motor, estado, preparada_em, enviada_em,
+  recebida_em, texto, modelo, extrator, extraida_em)
+select a.id, a.rodada_id, pg_temp.empresa(), a.pergunta_id, a.pergunta, a.tema, a.motor, 'extraida', a.concluida_em - interval '40 minutes',
+  a.concluida_em - interval '39 minutes', a.concluida_em - interval '30 minutes',
+  case when exists (select 1 from demo_geo_mencoes x where x.resposta_id = a.id)
+    then 'Algumas opções que costumam aparecer para quem procura isso no Brasil:' || chr(10) || chr(10) ||
+      (select string_agg('- **' || x.nome || '**: ' || x.descricao, chr(10) order by x.ordem) from demo_geo_mencoes x where x.resposta_id = a.id)
+      || chr(10) || chr(10) || 'Vale comparar o prazo de entrega, a política de troca e as avaliações de quem já comprou.'
+    else 'Não há uma resposta única. O melhor é comparar materiais, medidas e prazos de entrega em lojas com boa reputação, e ler as avaliações de quem já comprou.'
+  end,
+  case a.motor when 'chatgpt' then 'gpt' when 'gemini' then 'gemini' else 'google' end,
+  'geo-2026-10-23b', a.concluida_em - interval '20 minutes'
+from demo_geo_respostas a;
+
+insert into public.geo_mencoes (resposta_id, empresa_id, marca_id, nome, recomendada, tom, trecho, tipo)
+select x.resposta_id, pg_temp.empresa(), x.marca_id, x.nome, x.ordem <= 2, case when x.tipo = 'propria' then 'positivo' else 'neutro' end,
+  x.nome || ': ' || x.descricao, 'marca'
+from demo_geo_mencoes x;
+-- Os canais que as respostas citam (o site e o Instagram das lojas).
+insert into public.geo_mencoes (resposta_id, empresa_id, marca_id, nome, recomendada, tom, trecho, tipo)
+select a.id, pg_temp.empresa(), null, c.canal, false, 'neutro', null, 'canal'
+from demo_geo_respostas a
+cross join (values ('Instagram'), ('Google'), ('WhatsApp')) c(canal)
+where pg_temp.r(a.id::text || c.canal) < 0.25 and exists (select 1 from demo_geo_mencoes x where x.resposta_id = a.id);
+
+insert into public.geo_citacoes (resposta_id, empresa_id, url, dominio, titulo, marca_id)
+select x.resposta_id, pg_temp.empresa(), 'https://' || case when x.tipo = 'propria' then 'brisahome.com.br/sofas' else 'www.' || x.dominio end,
+  x.dominio, x.nome, x.marca_id
+from demo_geo_mencoes x
+where x.dominio <> '' and pg_temp.r(x.resposta_id::text || x.nome || 'cit') < 0.45;
+
+do $$
+declare
+  v_empresa uuid := pg_temp.empresa();
+  v_ultima uuid := (select id from public.geo_rodadas where empresa_id = pg_temp.empresa() order by criada_em desc limit 1);
+  v_q uuid := (select id from public.geo_perguntas where empresa_id = pg_temp.empresa() and texto = 'Qual a loja de móveis online mais confiável?');
+  v_q2 uuid := (select id from public.geo_perguntas where empresa_id = pg_temp.empresa() and texto = 'Mesa de jantar para 6 lugares: onde comprar?');
+begin
+  perform public.geo_gravar_acoes(v_ultima, jsonb_build_array(
+    jsonb_build_object('chave', 'pergunta:' || v_q, 'grupo', 'conteudo', 'oportunidade', 'alta', 'titulo', 'Página "Por que comprar na Brisa Home"',
+      'porque', 'As IAs listam lojas confiáveis nessa pergunta e a Brisa Home quase não aparece.',
+      'acao', 'Publique uma página com a política de 100 dias para devolver, o prazo de entrega e as avaliações de clientes.',
+      'perguntas', jsonb_build_array(v_q), 'origem', 'ia'),
+    jsonb_build_object('chave', 'pergunta:' || v_q2, 'grupo', 'conteudo', 'oportunidade', 'alta', 'titulo', 'Guia de mesas de jantar no blog',
+      'porque', 'A Mesa Tora não aparece quando perguntam onde comprar mesa para 6 lugares.',
+      'acao', 'Escreva um guia de medidas e materiais de mesa de jantar, com a Mesa Tora como exemplo.',
+      'perguntas', jsonb_build_array(v_q2), 'origem', 'ia'),
+    jsonb_build_object('chave', 'fonte:avaliacoes', 'grupo', 'fontes', 'oportunidade', 'media', 'titulo', 'Mais avaliações de clientes em sites de reputação',
+      'porque', 'As respostas sobre confiança citam avaliações de quem já comprou.', 'acao', 'Peça avaliação no e-mail de pós-venda, 15 dias depois da entrega.', 'origem', 'regra'),
+    jsonb_build_object('chave', 'tecnico:dados-estruturados', 'grupo', 'tecnico', 'oportunidade', 'media', 'titulo', 'Dados estruturados de produto nas páginas',
+      'porque', 'Preço, avaliação e estoque marcados ajudam o Google a mostrar os produtos nos resumos com IA.', 'acao', 'Adicione o schema de Product e de Review nas páginas de produto.', 'origem', 'regra'),
+    jsonb_build_object('chave', 'fato:entrega', 'grupo', 'fato', 'oportunidade', 'baixa', 'titulo', 'Prazo de entrega igual em todas as páginas',
+      'porque', 'Algumas respostas não citam o prazo da Brisa Home.', 'acao', 'Use "até 10 dias úteis" na página inicial, nos produtos e na central de ajuda.', 'origem', 'regra'),
+    jsonb_build_object('chave', 'conteudo:sofa-linho', 'grupo', 'conteudo', 'oportunidade', 'media', 'titulo', 'Comparativo de tecidos de sofá',
+      'porque', 'A pergunta sobre sofá de linho é onde a Brisa Home mais cresceu: vale reforçar.', 'acao', 'Publique um comparativo de linho, veludo e suede com cuidados e durabilidade.', 'origem', 'ia')
+  ));
+  update public.geo_acoes set estado = 'feita', mudada_em = now() - interval '9 days' where empresa_id = v_empresa and chave = 'fato:entrega';
+  update public.geo_acoes set estado = 'andamento', mudada_em = now() - interval '3 days' where empresa_id = v_empresa and chave = 'pergunta:' || v_q;
+
+  insert into public.notificacoes (pessoa_id, empresa_id, tipo, titulo, texto, link, chave, criada_em)
+  values (pg_temp.pessoa(), v_empresa, 'geo', 'Nova coleta do Monitor de GEO/AEO', 'A Brisa Home apareceu em mais respostas das IAs que na semana passada.',
+    '/geo', 'geo:demo', now() - interval '1 day');
 end $$;
 
 commit;

@@ -88,8 +88,10 @@ export function fonteDaPeca(p: Pick<Peca, "metricas">): string {
   const m = p.metricas[0] ?? ""
   if (m.startsWith("site_")) return "GA4"
   if (m.startsWith("busca_")) return "Search Console"
-  if (m.startsWith("loja_")) return "Nuvemshop"
+  // A loja pode ser a Nuvemshop ou a Shopify (PD-231): o rodapé diz só "Loja".
+  if (m.startsWith("loja_")) return "Loja"
   if (m.startsWith("crm_")) return "CRM"
+  if (m.startsWith("google_")) return "Google Ads"
   return "Meta Ads"
 }
 

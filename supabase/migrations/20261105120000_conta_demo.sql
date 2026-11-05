@@ -192,3 +192,66 @@ begin
   return v_out;
 end;
 $$;
+
+-- ─── O GEO não coleta para a demonstração (o resto igual a 20261020150300_geo_monitor.sql) ──────────────────
+-- As coletas da semente são inventadas; uma coleta de verdade para a marca inventada gastaria e mostraria 0%.
+
+create or replace function public.geo_rodadas_para_enviar(p_limite integer default 200)
+returns jsonb
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  v record;
+  v_out jsonb;
+begin
+  update public.geo_respostas set estado = 'erro', erro = 'sem_retorno'
+    where estado = 'aguardando' and enviada_em < now() - interval '24 hours';
+  perform interno.geo_fechar_coletas();
+
+  -- Agenda: monitor ligado, vencido, de empresa ativa e com pergunta ativa; nunca duas rodadas abertas.
+  for v in
+    update public.geo_monitores g set proxima_em = interno.geo_proxima_coleta(now()), atualizado_em = now()
+    from public.empresas e
+    where e.id = g.empresa_id and g.ativo and g.proxima_em <= now() and e.arquivada_em is null and not e.demonstracao
+    returning g.empresa_id
+  loop
+    if exists (select 1 from public.geo_perguntas where empresa_id = v.empresa_id and ativa)
+       and not exists (select 1 from public.geo_rodadas where empresa_id = v.empresa_id and estado in ('pedida', 'coletando')) then
+      insert into public.geo_rodadas (empresa_id, por) values (v.empresa_id, 'agenda');
+    end if;
+  end loop;
+
+  for v in
+    select r.id, r.empresa_id from public.geo_rodadas r where r.estado = 'pedida'
+      and not exists (select 1 from public.empresas e where e.id = r.empresa_id and e.demonstracao)
+    order by r.criada_em for update of r skip locked
+  loop
+    insert into public.geo_respostas (rodada_id, empresa_id, pergunta_id, pergunta, tema, motor)
+      select v.id, v.empresa_id, q.id, q.texto, t.nome, m.motor
+      from public.geo_perguntas q
+      left join public.geo_temas t on t.id = q.tema_id
+      cross join lateral unnest((select g.motores from public.geo_monitores g where g.empresa_id = v.empresa_id)) as m(motor)
+      where q.empresa_id = v.empresa_id and q.ativa
+      on conflict do nothing;
+    update public.geo_rodadas set estado = case when exists (select 1 from public.geo_respostas where rodada_id = v.id) then 'coletando' else 'erro' end,
+                                  erro = case when exists (select 1 from public.geo_respostas where rodada_id = v.id) then null else 'sem_perguntas' end,
+                                  coleta_em = now()
+      where id = v.id;
+  end loop;
+
+  with fila as (
+    select a.id from public.geo_respostas a
+    where a.estado = 'preparada' and (a.consultada_em is null or a.consultada_em < now() - interval '15 minutes')
+    order by a.preparada_em
+    limit greatest(1, least(coalesce(p_limite, 200), 1000))
+    for update skip locked
+  ), marcadas as (
+    -- `consultada_em` marca a entrega ao servidor: a mesma resposta só volta se ele não registrou o envio em 15 minutos.
+    update public.geo_respostas a set consultada_em = now() from fila where a.id = fila.id
+    returning a.id, a.empresa_id, a.rodada_id, a.motor, a.pergunta
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('resposta', id, 'empresa', empresa_id, 'rodada', rodada_id, 'motor', motor, 'pergunta', pergunta)), '[]'::jsonb)
+    into v_out from marcadas;
+  return v_out;
+end;
+$$;

@@ -143,6 +143,29 @@ begin
 end $$;
 reset role;
 
+-- ─── A agenda do GEO não coleta para a demonstração ──────────────────────────────────────────────────────────
+
+do $$
+declare
+  v_demo uuid := teste.valor('demo')::uuid;
+begin
+  insert into public.geo_monitores (empresa_id, ativo, proxima_em) values (v_demo, true, now() - interval '1 hour');
+  insert into public.geo_perguntas (empresa_id, texto, origem) values (v_demo, 'Onde comprar sofá retrátil?', 'sugerida');
+end $$;
+
+set role service_role;
+do $$
+declare
+  v_demo uuid := teste.valor('demo')::uuid;
+begin
+  perform public.geo_rodadas_para_enviar(50);
+  perform teste.igual((select count(*)::integer from public.geo_rodadas where empresa_id = v_demo), 0, 'a agenda do GEO não abre coleta na demonstração');
+  insert into public.geo_rodadas (empresa_id, por) values (v_demo, 'pessoa');
+  perform public.geo_rodadas_para_enviar(50);
+  perform teste.igual((select count(*)::integer from public.geo_respostas where empresa_id = v_demo), 0, 'nem a coleta pedida na tela vira pergunta paga');
+end $$;
+reset role;
+
 -- ─── Arruma para os testes seguintes ─────────────────────────────────────────────────────────────────────────
 
 delete from public.empresas where id = teste.valor('demo')::uuid;
