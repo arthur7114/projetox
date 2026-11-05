@@ -255,3 +255,20 @@ begin
   return v_out;
 end;
 $$;
+
+-- ─── O Mercado não reconfere as palavras da demonstração (o resto igual a 20261020141000) ──────────────────
+-- A marca é inventada: a DataForSEO cobraria e trocaria as posições por "fora do top 100".
+
+create or replace function public.mercado_palavras_a_verificar(p_limite integer default 50, p_empresa uuid default null) returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'empresa', p.empresa_id, 'palavra', p.palavra, 'dominio', pr.dominio) order by p.verificada_em nulls first), '[]'::jsonb)
+  from (
+    select * from public.mercado_palavras x
+    where (p_empresa is null or x.empresa_id = p_empresa)
+      and (x.verificada_em is null or x.verificada_em < now() - case when p_empresa is null then interval '7 days' else interval '20 hours' end)
+    order by x.verificada_em nulls first limit least(greatest(coalesce(p_limite, 50), 1), 500)
+  ) p
+  join public.mercado_projetos pr on pr.empresa_id = p.empresa_id
+  join public.empresas e on e.id = p.empresa_id and not e.demonstracao
+$$;

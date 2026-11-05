@@ -166,6 +166,27 @@ begin
 end $$;
 reset role;
 
+-- ─── O Mercado não reconfere as palavras da marca inventada ──────────────────────────────────────────────────
+
+do $$
+declare
+  v_demo uuid := teste.valor('demo')::uuid;
+begin
+  insert into public.mercado_projetos (empresa_id, dominio, etapa) values (v_demo, 'brisahome.com.br', 5);
+  insert into public.mercado_palavras (empresa_id, palavra, posicao, verificada_em) values (v_demo, 'sofá retrátil', 6, now() - interval '30 days');
+end $$;
+
+set role service_role;
+do $$
+declare
+  v_demo uuid := teste.valor('demo')::uuid;
+begin
+  perform teste.igual((select count(*)::integer from jsonb_array_elements(public.mercado_palavras_a_verificar(500)) x where x ->> 'empresa' = v_demo::text), 0,
+    'a fila diária de palavras ignora a demonstração');
+  perform teste.igual(jsonb_array_length(public.mercado_palavras_a_verificar(50, v_demo)), 0, 'nem o conferir da tela pega as palavras dela');
+end $$;
+reset role;
+
 -- ─── Arruma para os testes seguintes ─────────────────────────────────────────────────────────────────────────
 
 delete from public.empresas where id = teste.valor('demo')::uuid;

@@ -23,7 +23,7 @@ export const TITULOS: Record<string, string> = {
   buscar_achados: "Achados",
   contexto_da_empresa: "Contexto da empresa",
   anuncios: "Anúncios",
-  consultar_fontes: "Site, busca, loja e CRM",
+  consultar_fontes: "Site, busca, loja, CRM e Google Ads",
 }
 
 /** O que `consultar_fontes` lê de cada família (PD-127): as métricas e os detalhes que ela tem. */
@@ -256,9 +256,9 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
     id: "consultar_fontes",
     title: TITULOS.consultar_fontes,
     description:
-      'Totais de uma fonte além da mídia num período, com a comparação: site (GA4: sessões, engajamento, novos usuários, conversões, receita), busca (Search Console: cliques, impressões, CTR, posição), loja (Nuvemshop: pedidos, receita, ticket, unidades, clientes novos) ou crm (HubSpot ou RD Station CRM: negócios, vendas, valor, taxa de ganho, contatos). Com "detalhe", as 15 maiores linhas: canal ou campanha (site), consulta ou pagina (busca), produto (loja), etapa (crm: o funil aberto hoje). Sem a fonte conectada, volta dizendo isso.',
+      'Totais de uma fonte além da mídia num período, com a comparação: site (GA4: sessões, engajamento, novos usuários, conversões, receita), busca (Search Console: cliques, impressões, CTR, posição), loja (Nuvemshop ou Shopify: pedidos, receita, ticket, unidades, clientes novos), crm (HubSpot ou RD Station CRM: negócios, vendas, valor, taxa de ganho, contatos) ou anuncios_google (Google Ads: investimento, impressões, cliques, CTR, conversões, receita, CPA e ROAS). Com "detalhe", as 15 maiores linhas: canal ou campanha (site), consulta ou pagina (busca), produto (loja), etapa (crm: o funil aberto hoje), campanha (anuncios_google). Sem a fonte conectada, volta dizendo isso.',
     inputSchema: z.object({
-      fonte: z.enum(["site", "busca", "loja", "crm"]),
+      fonte: z.enum(["site", "busca", "loja", "crm", "anuncios_google"]),
       de: Dia,
       ate: Dia,
       comparar: Comparar,
@@ -276,7 +276,7 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
       let linhas: Record<string, unknown>[] | undefined
       if (recorte) {
         const retrato = recorte === "etapa"
-        const r = await somasDa(fonte, recorte, de, ate, retrato ? "retrato" : "chave", retrato ? "ordem" : fonte === "busca" ? "cliques" : fonte === "loja" ? "receita" : "sessoes")
+        const r = await somasDa(fonte, recorte, de, ate, retrato ? "retrato" : "chave", retrato ? "ordem" : fonte === "busca" ? "cliques" : fonte === "loja" ? "receita" : fonte === "anuncios_google" ? "investimento" : "sessoes")
         const ms: MetricaDeFonte[] = retrato ? ["crm_abertos", "crm_valor_aberto"] : f.metricas
         linhas = r.linhas.map((l) => ({ nome: l.chave, ...metricasDe(ms, l.valores) }))
       }

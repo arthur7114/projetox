@@ -24,6 +24,8 @@ const NOME_DA_FONTE: Record<string, string> = {
   nuvemshop: "Nuvemshop",
   rd_station_crm: "RD Station CRM",
   hubspot: "HubSpot",
+  google_ads: "Google Ads",
+  shopify: "Shopify",
 }
 const nomeDaFonte = (f: string) => NOME_DA_FONTE[f] ?? f.replace(/_/g, " ").replace(/^./, (x) => x.toUpperCase())
 

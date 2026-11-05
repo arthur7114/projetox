@@ -93,6 +93,13 @@ begin
   if exists (select 1 from public.empresas where id = v_empresa and not demonstracao) then
     raise exception 'o id da demonstração está numa empresa comum: nada foi mudado';
   end if;
+  -- DEMO_EMAIL tem que ser uma conta só da demonstração: nunca de quem está numa empresa de verdade.
+  if exists (select 1 from public.membros m join public.empresas e on e.id = m.empresa_id
+             where m.pessoa_id = v_pessoa and not e.demonstracao)
+     or exists (select 1 from public.espacos s join public.empresas e on e.espaco_id = s.id
+                where s.criado_por = v_pessoa and not e.demonstracao) then
+    raise exception 'DEMO_EMAIL (%) é de uma pessoa com empresa de verdade: use um e-mail só para a demonstração', current_setting('demo.email');
+  end if;
 
   -- O espaço da pessoa da demonstração (o mesmo de antes, se houver).
   select id into v_espaco from public.espacos where criado_por = v_pessoa order by criado_em limit 1;
@@ -239,6 +246,11 @@ select current_setting('demo.meta')::uuid, 'act_900000000000001', 'anuncio', a.i
   'cr_' || a.id, 'https://images.unsplash.com/photo-' || a.foto || '?w=720&q=80', a.formato, now()
 from demo_anuncios a;
 
+-- O conjunto pausado na decisão do mês passado (e os anúncios dele).
+update public.midia_entidades set status = 'PAUSED'
+where conexao_id = current_setting('demo.meta')::uuid
+  and (id_externo = '12021000000000010102' or (nivel = 'anuncio' and pai_externo = '12021000000000010102'));
+
 -- ## midia_dias ───────────────────────────────────────────────────────────────────────────────────────────────
 -- Por anúncio e dia, de 13 meses atrás até hoje (hoje pela parte do dia que passou). ROAS da conta subindo de 2,4
 -- para 3,6 no ano. A história dos últimos 7 dias: a Prospecção · Interesses perde 26% das compras com o mesmo
@@ -259,6 +271,8 @@ from (
       * case
           when c.id = '120210000000000103' and d::date >= h.hoje - 7 then 0.74
           when c.id = '120210000000000102' and d::date >= h.hoje - 7 then 1.28
+          -- A alta de CPA de 5 a 6 semanas atrás, que a decisão do Lookalike 3% resolveu.
+          when c.id = '120210000000000101' and d::date between h.hoje - 41 and h.hoje - 35 then 0.76
           else 1 end as roas,
     255 + 50 * pg_temp.r(a.id || d::date || 't') as ticket,
     24 * (0.85 + 0.3 * pg_temp.r(a.id || d::date || 'm')) * case when pg_temp.sazonal(d::date) > 2 then 1.3 else 1 end as cpm
@@ -268,6 +282,8 @@ from (
                 greatest(0.15, extract(hour from now() at time zone 'America/Sao_Paulo')::numeric / 24) as parcial) h
   cross join generate_series(h.inicio, h.hoje, interval '1 day') d
   where pg_temp.ativa(a.janela, d::date)
+    -- O Lookalike 3% foi pausado na decisão de 33 dias atrás.
+    and not (a.conjunto_id = '12021000000000010102' and d::date >= h.hoje - 33)
 ) x;
 
 alter table demo_dias add column cli bigint, add column link bigint, add column lpv bigint, add column vc bigint,
@@ -443,38 +459,47 @@ update public.achados set estado = 'visto',
   historico = historico || jsonb_build_array(jsonb_build_object('em', now() - interval '3 hours', 'texto', 'Marcado como visto', 'pessoa', 'Ana Ribeiro'))
 where empresa_id = pg_temp.empresa() and regra = 'D3';
 
--- A decisão de outubro: CPA alto na Coleção Verão, a Ana pausou um conjunto e a regra parou de disparar.
+-- A decisão do mês passado: o CPA da Prospecção por lookalike subiu 5 a 6 semanas atrás (o dado tem essa queda), a Ana
+-- pausou o conjunto Lookalike 3% e a regra parou de disparar. Os números saem do dado.
 do $$
 declare
   v_hoje date := pg_temp.hoje();
   v_id uuid;
+  a record; b record;
+  v_cpa numeric; v_ref numeric;
+  v_dec text := 'Pausar o conjunto Lookalike 3% compradores 180d e concentrar a verba no Lookalike 1%.';
 begin
+  select * into a from pg_temp.somas(v_hoje - 41, v_hoje - 35, '120210000000000101');
+  select * into b from pg_temp.somas(v_hoje - 48, v_hoje - 42, '120210000000000101');
+  v_cpa := a.inv / nullif(a.compras, 0);
+  v_ref := b.inv / nullif(b.compras, 0);
   insert into public.achados (empresa_id, regra, entidade_nivel, entidade_id, entidade_nome, metrica, grupo, severidade, titulo,
     evidencia, estado, decisao, historico, ocorrencias, aberto_em, detectado_em, resolvido_em, leitura, leitura_em)
-  values (pg_temp.empresa(), 'D2', 'campanha', '120210000000000104', '[VENDAS] Coleção Verão', 'cpl', 'action', 'medium',
-    'CPA +31% na [VENDAS] Coleção Verão',
-    jsonb_build_object('metrica', 'cpl', 'unidade', 'brl', 'atual', 118.4, 'referencia', 90.4, 'delta', 0.31, 'limite', 0.20,
+  values (pg_temp.empresa(), 'D2', 'campanha', '120210000000000101', '[VENDAS] Prospecção · Lookalike compradores', 'cpl', 'action',
+    case when v_cpa / v_ref - 1 >= 0.35 then 'high' else 'medium' end,
+    'CPA ' || pg_temp.pct(v_cpa / v_ref - 1) || ' na [VENDAS] Prospecção · Lookalike compradores',
+    jsonb_build_object('metrica', 'cpl', 'unidade', 'brl', 'atual', round(v_cpa, 2), 'referencia', round(v_ref, 2), 'delta', round(v_cpa / v_ref - 1, 4), 'limite', 0.20,
       'janela', jsonb_build_object('de', v_hoje - 41, 'ate', v_hoje - 35), 'anterior', jsonb_build_object('de', v_hoje - 48, 'ate', v_hoje - 42),
-      'campanha', '120210000000000104'),
+      'campanha', '120210000000000101'),
     'resolvido',
-    jsonb_build_object('texto', 'Pausar o conjunto Lookalike visitantes 30d e mover a verba para o Amplo da Coleção Verão.',
-      'criterio', 'CPA da Coleção Verão abaixo de R$ 95 nos 7 dias seguintes.', 'verificarEm', v_hoje - 26, 'em', now() - interval '33 days'),
+    jsonb_build_object('texto', v_dec,
+      'criterio', 'CPA da Prospecção por lookalike de volta abaixo de ' || pg_temp.brl(v_ref * 1.05) || ' em 7 dias.', 'verificarEm', v_hoje - 26, 'em', now() - interval '33 days'),
     jsonb_build_array(
       jsonb_build_object('em', now() - interval '34 days', 'texto', 'Marcado como visto', 'pessoa', 'Ana Ribeiro'),
-      jsonb_build_object('em', now() - interval '33 days', 'texto', 'Decisão: Pausar o conjunto Lookalike visitantes 30d e mover a verba para o Amplo da Coleção Verão.', 'pessoa', 'Ana Ribeiro'),
+      jsonb_build_object('em', now() - interval '33 days', 'texto', 'Decisão: ' || v_dec, 'pessoa', 'Ana Ribeiro'),
       jsonb_build_object('em', now() - interval '26 days', 'texto',
-        'Verificação em ' || pg_temp.dm(v_hoje - 26) || ': a regra parou de disparar, resolvido. Decisão: Pausar o conjunto Lookalike visitantes 30d e mover a verba para o Amplo da Coleção Verão.')),
+        'Verificação em ' || pg_temp.dm(v_hoje - 26) || ': a regra parou de disparar, resolvido. Decisão: ' || v_dec)),
     1, now() - interval '34 days', now() - interval '34 days', now() - interval '26 days',
     jsonb_build_object(
-      'interpretacao', 'O CPA da Coleção Verão subiu de R$ 90,40 para R$ 118,40 na semana. O conjunto de lookalike de visitantes respondeu por quase toda a alta.',
-      'hipotese', 'O público de visitantes de 30 dias ficou pequeno depois do fim da coleção de inverno e passou a ver os mesmos anúncios várias vezes.',
-      'recomendacao', 'Pausar o conjunto Lookalike visitantes 30d e concentrar a verba no Amplo, que vendia com CPA perto de R$ 85.'),
+      'interpretacao', format('O CPA da Prospecção por lookalike subiu de %s para %s na semana, com o mesmo investimento. O conjunto Lookalike 3%% puxou quase toda a alta.',
+        pg_temp.brl(v_ref), pg_temp.brl(v_cpa)),
+      'hipotese', 'O público de 3% é mais amplo e menos parecido com quem compra: com os criativos repetindo, ele respondeu pior que o de 1%.',
+      'recomendacao', 'Pausar o conjunto Lookalike 3% e concentrar a verba no Lookalike 1%, que vendia com CPA menor no mesmo período.'),
     now() - interval '34 days')
   returning id into v_id;
   -- O aviso que o gatilho criou é de um achado de um mês atrás: sai do sino.
   delete from public.notificacoes where chave = 'achado:' || v_id;
 end $$;
-
 -- ## ia ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 do $$

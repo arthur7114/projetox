@@ -69,11 +69,34 @@ async function garantirPessoas(admin: SupabaseClient, email: string, senha: stri
   }
 }
 
-/** A semente com o e-mail no topo. Sem psql (execute_sql), sai sem os comandos de barra. */
+/** O texto entre aspas para o SQL. */
+const literal = (s: string) => `'${s.replace(/'/g, "''")}'`
+
+/**
+ * A semente com o e-mail logo depois do `begin`, na mesma transação (com o pooler de transação, uma linha antes dela
+ * poderia ir para outra conexão). Sem psql (execute_sql), sai sem os comandos de barra.
+ */
 function semente(email: string, paraPsql: boolean): string {
-  const sql = readFileSync(join(aqui, "semente.sql"), "utf8")
-  const topo = `select set_config('demo.email', '${email.replace(/'/g, "''")}', false);\n`
-  return paraPsql ? topo + sql : topo + sql.split("\n").filter((l) => !l.startsWith("\\")).join("\n")
+  const bruta = readFileSync(join(aqui, "semente.sql"), "utf8").replace(/\r\n/g, "\n")
+  const sql = bruta.replace("\nbegin;\n", `\nbegin;\nselect set_config('demo.email', ${literal(email)}, false);\n`)
+  if (sql === bruta) throw new Error("a semente não tem a linha begin;")
+  return paraPsql ? sql : sql.split("\n").filter((l) => !l.startsWith("\\")).join("\n")
+}
+
+/**
+ * Nenhum dos 4 e-mails da demonstração pode ser de quem está numa empresa de verdade: trocar a senha, mexer no espaço
+ * ou apagar a pessoa seria com alguém real. Para antes de tocar no Auth.
+ */
+function conferirQueEhDaDemonstracao(email: string) {
+  const emails = EQUIPE.map((p) => literal(mais(email, p.mais).toLowerCase())).join(", ")
+  psql(`do $$ begin
+    if exists (select 1 from public.pessoas p join public.membros m on m.pessoa_id = p.id join public.empresas e on e.id = m.empresa_id
+               where lower(p.email) in (${emails}) and not e.demonstracao)
+       or exists (select 1 from public.pessoas p join public.espacos s on s.criado_por = p.id join public.empresas e on e.espaco_id = s.id
+               where lower(p.email) in (${emails}) and not e.demonstracao) then
+      raise exception 'DEMO_EMAIL é de uma pessoa com empresa de verdade: use um e-mail só para a demonstração';
+    end if;
+  end $$;`)
 }
 
 function psql(sql: string) {
@@ -90,6 +113,7 @@ async function main() {
     return
   }
   const admin = createClient(exigir("SUPABASE_URL"), exigir("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } })
+  if (comando === "criar" || comando === "atualizar" || comando === "apagar") conferirQueEhDaDemonstracao(email)
   if (comando === "criar" || comando === "atualizar") {
     await garantirPessoas(admin, email, exigir("DEMO_SENHA"), comando === "criar")
     psql(semente(email, true))
@@ -101,7 +125,7 @@ async function main() {
       delete from public.notificacoes where empresa_id = '${EMPRESA}';
       delete from public.empresas where id = '${EMPRESA}' and demonstracao;
       delete from public.espacos s where not exists (select 1 from public.empresas e where e.espaco_id = s.id)
-        and s.criado_por = (select id from public.pessoas where lower(email) = lower('${email.replace(/'/g, "''")}'));
+        and s.criado_por = (select id from public.pessoas where lower(email) = lower(${literal(email)}));
       commit;`)
     const existentes = await todas(admin)
     for (const p of EQUIPE) {
