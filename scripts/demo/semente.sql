@@ -207,7 +207,9 @@ create temporary table demo_anuncios on commit drop as
 select j.campanha_id, j.id as conjunto_id, j.id || a as id, j.parte, j.janela,
   p.nome as produto, p.foto, p.titulo, p.texto,
   case when (j.n + a) % 7 = 0 then 'video' when (j.n + a) % 11 = 0 then 'carrossel' else 'imagem' end as formato,
-  (0.6 + 0.8 * pg_temp.r(j.id || a)) as peso
+  (0.6 + 0.8 * pg_temp.r(j.id || a)) as peso,
+  -- Cada anúncio vende melhor ou pior que a média da campanha, sempre igual (Melhores criativos e a avaliação).
+  (0.68 + 0.7 * pg_temp.r(j.id || a || 'q')) as qualidade
 from demo_conjuntos j
 cross join generate_series(1, 3) a
 join demo_produtos p on p.i = (j.n * 5 + a * 3) % 16
@@ -241,7 +243,7 @@ from (
       * (0.8 + 0.4 * ((d::date - h.inicio)::numeric / (h.hoje - h.inicio)))
       * (0.82 + 0.36 * pg_temp.r(a.id || d::date || 'i'))
       * case when d::date = h.hoje then h.parcial else 1 end, 2) as inv,
-    (2.35 + 1.25 * ((d::date - h.inicio)::numeric / (h.hoje - h.inicio))) * c.roas
+    (2.35 + 1.25 * ((d::date - h.inicio)::numeric / (h.hoje - h.inicio))) * c.roas * a.qualidade
       * (0.72 + 0.56 * pg_temp.r(a.id || d::date || 'r'))
       * case
           when c.id = '120210000000000103' and d::date >= h.hoje - 7 then 0.74
@@ -420,6 +422,11 @@ update public.achados a set leitura = jsonb_build_object(
     'recomendacao', 'Subir 15% os orçamentos do Remarketing e da Prospecção por lookalike nesta semana, que são as campanhas com o melhor ROAS.'),
   leitura_em = now()
 where a.empresa_id = pg_temp.empresa() and a.regra = 'B2';
+
+-- Abertos nos últimos dias, não todos hoje (a tela diz desde quando).
+update public.achados set aberto_em = now() - case regra when 'D2' then interval '2 days' when 'D1' then interval '2 days'
+    when 'G2' then interval '1 day' when 'B2' then interval '3 days' else interval '2 days' end
+where empresa_id = pg_temp.empresa() and estado <> 'resolvido';
 
 update public.achados set estado = 'visto',
   historico = historico || jsonb_build_array(jsonb_build_object('em', now() - interval '3 hours', 'texto', 'Marcado como visto', 'pessoa', 'Ana Ribeiro'))
@@ -680,7 +687,7 @@ values (sha256(convert_to('brisaHome_demo_visaoGeral_k3Jq9ZtR2mWx7LpQa', 'UTF8')
   '[{"nivel": "dia", "nome": null, "ativas": false}, {"nivel": "campanha", "nome": null, "ativas": false}]'::jsonb, pg_temp.pessoa(), false, 0);
 
 -- ## relatorios ───────────────────────────────────────────────────────────────────────────────────────────────
--- 3 relatórios com agenda (sem e-mail e com a próxima vez em 2100: o job nunca os roda) e as execuções passadas, com
+-- 3 relatórios com agenda (sem e-mail; a agenda não roda os da demonstração, PD-231) e as execuções passadas, com
 -- o corpo montado do dado acima.
 
 create or replace function pg_temp.corpo(p_titulo text, p_de date, p_ate date, p_rotulo text, p_leitura text, p_destaques jsonb)
@@ -733,15 +740,15 @@ declare
 begin
   insert into public.relatorios (empresa_id, tipo, nome, escopo, secoes, periodo, agenda, ativo, proxima_em, emails, criado_por, criado_em)
   values (v_empresa, 'relatorio', 'Semanal da diretoria', 'midia', array['resumo_executivo', 'campanhas', 'recomendacoes'],
-    '{"tipo": "7d"}'::jsonb, '{"freq": "semanal", "dia": 1, "hora": "08:00"}'::jsonb, true, '2100-01-01', '{}', pg_temp.pessoa(), now() - interval '60 days')
+    '{"tipo": "7d"}'::jsonb, '{"freq": "semanal", "dia": 1, "hora": "08:00"}'::jsonb, true, interno.proxima_execucao('{"freq": "semanal", "dia": 1, "hora": "08:00"}'::jsonb, now()), '{}', pg_temp.pessoa(), now() - interval '60 days')
   returning id into v_sem;
   insert into public.relatorios (empresa_id, tipo, nome, escopo, secoes, periodo, agenda, ativo, proxima_em, emails, criado_por, criado_em)
   values (v_empresa, 'relatorio', 'Mídia do mês', 'midia', array['resumo_executivo', 'campanhas', 'recomendacoes'],
-    '{"tipo": "mes_anterior"}'::jsonb, '{"freq": "mensal", "dia": 1, "hora": "09:00"}'::jsonb, true, '2100-01-01', '{}', pg_temp.pessoa('ana'), now() - interval '90 days')
+    '{"tipo": "mes_anterior"}'::jsonb, '{"freq": "mensal", "dia": 1, "hora": "09:00"}'::jsonb, true, interno.proxima_execucao('{"freq": "mensal", "dia": 1, "hora": "09:00"}'::jsonb, now()), '{}', pg_temp.pessoa('ana'), now() - interval '90 days')
   returning id into v_men;
   insert into public.relatorios (empresa_id, tipo, nome, escopo, secoes, periodo, agenda, ativo, proxima_em, emails, criado_por, criado_em)
   values (v_empresa, 'relatorio', 'Resumo do dia', 'midia', array['resumo_executivo', 'campanhas'],
-    '{"tipo": "ontem"}'::jsonb, '{"freq": "diaria", "hora": "07:30"}'::jsonb, true, '2100-01-01', '{}', pg_temp.pessoa('ana'), now() - interval '30 days')
+    '{"tipo": "ontem"}'::jsonb, '{"freq": "diaria", "hora": "07:30"}'::jsonb, true, interno.proxima_execucao('{"freq": "diaria", "hora": "07:30"}'::jsonb, now()), '{}', pg_temp.pessoa('ana'), now() - interval '30 days')
   returning id into v_dia;
 
   insert into public.relatorios_leitor (relatorio_id, empresa_id, publico, objetivo, foco, atualizado_por) values

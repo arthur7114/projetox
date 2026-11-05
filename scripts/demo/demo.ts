@@ -43,7 +43,8 @@ async function todas(admin: SupabaseClient): Promise<User[]> {
   }
 }
 
-async function garantirPessoas(admin: SupabaseClient, email: string, senha: string) {
+/** `trocarSenha`: só no criar. No atualizar (manhã da gravação), trocar a senha derrubaria a sessão aberta. */
+async function garantirPessoas(admin: SupabaseClient, email: string, senha: string, trocarSenha: boolean) {
   const existentes = await todas(admin)
   for (const p of EQUIPE) {
     const e = mais(email, p.mais)
@@ -51,7 +52,7 @@ async function garantirPessoas(admin: SupabaseClient, email: string, senha: stri
     // Só a pessoa principal entra; as da equipe ficam com uma senha que ninguém sabe.
     const password = p.mais ? crypto.randomUUID() + crypto.randomUUID() : senha
     if (achada) {
-      if (!p.mais) {
+      if (!p.mais && trocarSenha) {
         const { error } = await admin.auth.admin.updateUserById(achada.id, { password })
         if (error) throw error
       }
@@ -90,7 +91,7 @@ async function main() {
   }
   const admin = createClient(exigir("SUPABASE_URL"), exigir("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } })
   if (comando === "criar" || comando === "atualizar") {
-    await garantirPessoas(admin, email, exigir("DEMO_SENHA"))
+    await garantirPessoas(admin, email, exigir("DEMO_SENHA"), comando === "criar")
     psql(semente(email, true))
     console.log("demonstração pronta: dado até hoje")
     return

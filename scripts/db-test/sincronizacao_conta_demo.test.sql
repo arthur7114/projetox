@@ -89,6 +89,31 @@ begin
 end $$;
 reset role;
 
+-- ─── A agenda dos relatórios não roda os da demonstração ─────────────────────────────────────────────────────
+
+do $$
+declare
+  v_demo uuid := teste.valor('demo')::uuid;
+  v_rel uuid;
+begin
+  insert into public.relatorios (empresa_id, tipo, nome, escopo, secoes, agenda, ativo, proxima_em, criado_por)
+  values (v_demo, 'relatorio', 'Semanal', 'midia', array['resumo_executivo'], '{"freq": "diaria", "hora": "07:00"}'::jsonb, true,
+    now() - interval '1 hour', teste.id('arthur'))
+  returning id into v_rel;
+  perform teste.guarda('rel_demo', v_rel::text);
+end $$;
+
+set role service_role;
+do $$
+declare
+  v_rel uuid := teste.valor('rel_demo')::uuid;
+begin
+  perform public.relatorios_a_rodar(50);
+  perform teste.igual((select proxima_em < now() from public.relatorios where id = v_rel), true, 'a agenda não pega o relatório da demonstração');
+  perform teste.igual((select count(*)::integer from public.relatorio_execucoes where relatorio_id = v_rel), 0, 'nenhuma execução da demonstração');
+end $$;
+reset role;
+
 -- ─── Arruma para os testes seguintes ─────────────────────────────────────────────────────────────────────────
 
 delete from public.empresas where id = teste.valor('demo')::uuid;
