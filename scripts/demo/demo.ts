@@ -113,6 +113,12 @@ async function main() {
     return
   }
   const admin = createClient(exigir("SUPABASE_URL"), exigir("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } })
+  // Sem DEMO_DB_URL: só cria as pessoas no Auth (nunca troca a senha de quem já existe); a semente vai pelo execute_sql.
+  if (comando === "pessoas") {
+    await garantirPessoas(admin, email, exigir("DEMO_SENHA"), false)
+    console.log("pessoas da demonstração no Auth")
+    return
+  }
   if (comando === "criar" || comando === "atualizar" || comando === "apagar") conferirQueEhDaDemonstracao(email)
   if (comando === "criar" || comando === "atualizar") {
     await garantirPessoas(admin, email, exigir("DEMO_SENHA"), comando === "criar")
@@ -137,7 +143,7 @@ async function main() {
     console.log("demonstração apagada")
     return
   }
-  throw new Error("uso: demo.ts criar | atualizar | apagar | sql")
+  throw new Error("uso: demo.ts criar | atualizar | apagar | pessoas | sql")
 }
 
 main().catch((e) => {

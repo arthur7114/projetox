@@ -49,8 +49,13 @@ npm run demo:apagar
 
 O `apagar` tira a empresa, o espaço e as 4 pessoas.
 
-Sem `DEMO_DB_URL`, imprima a semente com `node --env-file-if-exists=.env.local --import tsx scripts/demo/demo.ts sql`, rode o
-SQL no `execute_sql` do Supabase e crie as pessoas no Auth antes.
+**Em produção, sem `DEMO_DB_URL` (como foi feito em 05/11):**
+- As 4 pessoas foram criadas direto em `auth.users`, com a senha cifrada em bcrypt na máquina; só o hash foi ao banco.
+  Com a `SUPABASE_SECRET_KEY` no `.env.local`, o caminho é `node --env-file=.env.local --import tsx scripts/demo/demo.ts pessoas`.
+- A semente fica guardada no banco, em `demo_carga.partes`, um esquema sem acesso pela API. Para atualizar na manhã da
+  gravação, basta rodar `select demo_carga.rodar();` no SQL Editor do Supabase (ou pelo `execute_sql`).
+- Mudou a `semente.sql`? Gere de novo com `demo.ts sql` e troque as partes em `demo_carga.partes`. Senão, o banco continua
+  rodando a versão antiga.
 
 No banco local do e2e (`scripts/e2e/subir.sh`), exporte as variáveis apontando para ele (gateway `http://127.0.0.1:54321`,
 Postgres `postgresql://postgres@127.0.0.1:54329/postgres`) e rode `node --import tsx scripts/demo/demo.ts criar`. **Não use
