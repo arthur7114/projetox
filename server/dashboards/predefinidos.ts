@@ -28,10 +28,10 @@ export const NOME_DA_FONTE: Record<Fonte, string> = { meta_ads: "Meta Ads", goog
 /** As conexões que atendem cada fonte de dashboard (a loja e o CRM podem vir de mais de uma). */
 export const CONEXOES_DA_FONTE: Record<Fonte, string[]> = {
   meta_ads: ["meta_ads"],
-  google_ads: [],
+  google_ads: ["google_ads"],
   ga4: ["ga4"],
   search_console: ["search_console"],
-  loja: ["nuvemshop"],
+  loja: ["nuvemshop", "shopify"],
   crm: ["hubspot", "rd_station_crm"],
 }
 
@@ -526,8 +526,15 @@ export function predefinidos(v: Vocabulario): Predefinido[] {
       perguntas: ["meta ou google?", "comparar as plataformas", "google ads contra meta ads"],
       fontes: midia,
       exige: ["meta_ads", "google_ads"],
-      numeros: [],
-      pecas: [],
+      numeros: ["google_investimento", venda ? "google_roas" : "google_cpa"],
+      pecas: pecas("meta-google", [
+        numeros("Meta Ads no período", venda ? ["investimento", "resultados", "custo", "roas"] : ["investimento", "resultados", "custo", "ctr"]),
+        numeros("Google Ads no período", venda ? ["google_investimento", "google_conversoes", "google_cpa", "google_roas"] : ["google_investimento", "google_conversoes", "google_cpa", "google_ctr"]),
+        serie("Investimento na Meta Ads por dia", "investimento"),
+        serie("Investimento no Google Ads por dia", "google_investimento"),
+        tabela("Campanhas da Meta Ads", "campanha", venda ? ["investimento", "resultados", "custo", "roas"] : ["investimento", "resultados", "custo"], 10),
+        tabela("Campanhas do Google Ads", "campanha_google", venda ? ["google_investimento", "google_conversoes", "google_cpa", "google_roas"] : ["google_investimento", "google_conversoes", "google_cpa"], 10),
+      ]),
       mostra: `Por plataforma: investimento, ${r}, ${C}${venda ? ", ROAS" : ""}, CTR e CPM; investimento e ${C} por campanha.`,
     },
     {

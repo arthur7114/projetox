@@ -36,6 +36,11 @@ const DA_FAMILIA: Record<Familia, { nome: string; metricas: MetricaDeFonte[]; de
   busca: { nome: "Search Console", metricas: ["busca_cliques", "busca_impressoes", "busca_ctr", "busca_posicao"], detalhes: { consulta: "consulta", pagina: "pagina" } },
   loja: { nome: "loja", metricas: ["loja_pedidos", "loja_pedidos_pagos", "loja_receita", "loja_ticket", "loja_unidades", "loja_clientes_novos"], detalhes: { produto: "produto" } },
   crm: { nome: "CRM", metricas: ["crm_negocios", "crm_valor_criado", "crm_ganhos", "crm_perdidos", "crm_valor_ganho", "crm_taxa_ganho", "crm_contatos_novos"], detalhes: { etapa: "etapa" } },
+  anuncios_google: {
+    nome: "Google Ads",
+    metricas: ["google_investimento", "google_impressoes", "google_cliques", "google_ctr", "google_conversoes", "google_receita", "google_cpa", "google_roas"],
+    detalhes: { campanha: "campanha" },
+  },
 }
 
 /** O resumo que a tela mostra da consulta (chave → valor, `ToolResult`): dinheiro já em reais. */

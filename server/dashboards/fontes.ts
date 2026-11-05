@@ -37,20 +37,30 @@ export const METRICAS_DE_FONTE = [
   "crm_contatos_novos",
   "crm_abertos",
   "crm_valor_aberto",
+  "google_investimento",
+  "google_impressoes",
+  "google_cliques",
+  "google_ctr",
+  "google_conversoes",
+  "google_receita",
+  "google_cpa",
+  "google_roas",
 ] as const
 export type MetricaDeFonte = (typeof METRICAS_DE_FONTE)[number]
 
-export const DIMENSOES_DE_FONTE = ["canal", "campanha_site", "consulta", "pagina", "produto", "etapa"] as const
+export const DIMENSOES_DE_FONTE = ["canal", "campanha_site", "consulta", "pagina", "produto", "etapa", "campanha_google"] as const
 export type DimensaoDeFonte = (typeof DIMENSOES_DE_FONTE)[number]
 
-export type Familia = "site" | "busca" | "loja" | "crm"
+export type Familia = "site" | "busca" | "loja" | "crm" | "anuncios_google"
 
 /** De onde vem cada família (a primeira com dado: o CRM pode ser HubSpot ou RD Station CRM) e as dimensões dela. */
 export const FAMILIAS: Record<Familia, { fontes: string[]; dimensoes: Partial<Record<DimensaoDeFonte, string>> }> = {
   site: { fontes: ["ga4"], dimensoes: { canal: "canal", campanha_site: "campanha" } },
   busca: { fontes: ["search_console"], dimensoes: { consulta: "consulta", pagina: "pagina" } },
-  loja: { fontes: ["nuvemshop"], dimensoes: { produto: "produto" } },
+  loja: { fontes: ["nuvemshop", "shopify"], dimensoes: { produto: "produto" } },
   crm: { fontes: ["hubspot", "rd_station_crm"], dimensoes: { etapa: "etapa" } },
+  // Google Ads sem conector ainda (PD-095): só a conta de demonstração tem a conexão (PD-231).
+  anuncios_google: { fontes: ["google_ads"], dimensoes: { campanha_google: "campanha" } },
 }
 
 export const ROTULO_DA_DIMENSAO_DE_FONTE: Record<DimensaoDeFonte, string> = {
@@ -60,6 +70,7 @@ export const ROTULO_DA_DIMENSAO_DE_FONTE: Record<DimensaoDeFonte, string> = {
   pagina: "Página",
   produto: "Produto",
   etapa: "Etapa",
+  campanha_google: "Campanha do Google",
 }
 
 type Somas = Record<string, number>
@@ -96,6 +107,14 @@ export const DEF_DE_FONTE: Record<MetricaDeFonte, Def> = {
   crm_contatos_novos: { rotulo: "Contatos novos", unidade: "int", maiorMelhor: true, descricao: "contatos criados no CRM (HubSpot)", familia: "crm", valor: (s) => v(s, "contatosNovos") },
   crm_abertos: { rotulo: "Negócios em andamento", unidade: "int", maiorMelhor: true, descricao: "negociações abertas hoje, por etapa", familia: "crm", retrato: true, valor: (s) => v(s, "abertos") },
   crm_valor_aberto: { rotulo: "Valor em andamento", unidade: "brl", maiorMelhor: true, descricao: "valor das negociações abertas hoje", familia: "crm", retrato: true, valor: (s) => v(s, "valorAberto") },
+  google_investimento: { rotulo: "Investimento no Google", unidade: "brl", maiorMelhor: false, descricao: "valor investido no Google Ads", familia: "anuncios_google", valor: (s) => v(s, "investimento") },
+  google_impressoes: { rotulo: "Impressões no Google", unidade: "int", maiorMelhor: true, descricao: "vezes que os anúncios do Google apareceram", familia: "anuncios_google", valor: (s) => v(s, "impressoes") },
+  google_cliques: { rotulo: "Cliques no Google", unidade: "int", maiorMelhor: true, descricao: "cliques nos anúncios do Google", familia: "anuncios_google", valor: (s) => v(s, "cliques") },
+  google_ctr: { rotulo: "CTR no Google", unidade: "pct", maiorMelhor: true, descricao: "cliques divididos pelas impressões no Google Ads", familia: "anuncios_google", valor: (s) => razao(v(s, "cliques"), v(s, "impressoes"), 100) },
+  google_conversoes: { rotulo: "Conversões no Google", unidade: "int", maiorMelhor: true, descricao: "conversões que o Google Ads atribui", familia: "anuncios_google", valor: (s) => v(s, "conversoes") },
+  google_receita: { rotulo: "Receita no Google", unidade: "brl", maiorMelhor: true, descricao: "valor das conversões que o Google Ads atribui", familia: "anuncios_google", valor: (s) => v(s, "receita") },
+  google_cpa: { rotulo: "CPA no Google", unidade: "brl", maiorMelhor: false, descricao: "investimento dividido pelas conversões no Google Ads", familia: "anuncios_google", valor: (s) => razao(v(s, "investimento"), v(s, "conversoes")) },
+  google_roas: { rotulo: "ROAS no Google", unidade: "x", maiorMelhor: true, descricao: "receita dividida pelo investimento no Google Ads", familia: "anuncios_google", valor: (s) => razao(v(s, "receita"), v(s, "investimento")) },
 }
 
 export const ehMetricaDeFonte = (m: string): m is MetricaDeFonte => m in DEF_DE_FONTE
@@ -104,6 +123,8 @@ export const familiaDa = (m: MetricaDeFonte): Familia => DEF_DE_FONTE[m].familia
 
 /** A chave de soma que ordena cada recorte (a mais importante dele). */
 const ORDEM_DO_RECORTE: Record<string, string> = { total: "sessoes", canal: "sessoes", campanha: "sessoes", consulta: "cliques", pagina: "cliques", produto: "receita", etapa: "ordem" }
+/** A família que ordena diferente do recorte (as campanhas do Google, pelo investimento). */
+const ORDEM_DA_FAMILIA: Partial<Record<Familia, string>> = { anuncios_google: "investimento" }
 
 // ─── Leitura ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -128,7 +149,7 @@ export function leitorDeFontes(db: SupabaseClient, empresa: string): LeitorDeFon
             p_de: de,
             p_ate: ate,
             p_por: por,
-            p_ordem: ORDEM_DO_RECORTE[recorte] ?? null,
+            p_ordem: ORDEM_DA_FAMILIA[f] ?? ORDEM_DO_RECORTE[recorte] ?? null,
             p_limite: limite,
           })
           if (error) throw error

@@ -149,7 +149,7 @@ function disponibilidade(exige: Fonte[], meta: Meta | null, conexoes: ConexaoDaE
 }
 
 /** A família de cada peça de fonte → a fonte de dashboard que ela exige. */
-const FONTE_DA_FAMILIA: Record<Familia, Fonte> = { site: "ga4", busca: "search_console", loja: "loja", crm: "crm" }
+const FONTE_DA_FAMILIA: Record<Familia, Fonte> = { site: "ga4", busca: "search_console", loja: "loja", crm: "crm", anuncios_google: "google_ads" }
 
 /** O dashboard pronto de cada fonte que o criar por prompt ainda não lê (o pedido que depende dela vai para ele). */
 const PRONTO_DA_FONTE: Partial<Record<Fonte, { id: string; titulo: string }>> = {

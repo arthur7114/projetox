@@ -25,8 +25,8 @@ import { cn } from "@/lib/utils"
 
 export type AvisoDaFonte = "negado" | "falhou" | "permissao" | "conta_em_uso" | null
 
-/** O que a Reven lê de cada fonte (só leitura). */
-const LE: Record<Exclude<IdDaFonte, "meta_ads">, string[]> = {
+/** O que a Reven lê de cada fonte (só leitura). Google Ads e Shopify não conectam ainda (PD-095). */
+const LE: Partial<Record<Exclude<IdDaFonte, "meta_ads">, string[]>> = {
   ga4: ["as propriedades do GA4 que o seu login alcança", "sessões, engajamento, conversões e receita por canal, campanha e dia"],
   search_console: ["os sites do Search Console que o seu login alcança", "cliques, impressões e posição por consulta, página e dia"],
   nuvemshop: ["o nome e a moeda da loja", "pedidos, produtos vendidos e clientes novos"],
@@ -171,7 +171,7 @@ export function ConectarFonteDialog({
           <div className="flex flex-col gap-3 text-sm">
             <p>Reven lê {com(fonte, "d")}:</p>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
-              {LE[fonte.id].map((l) => (
+              {(LE[fonte.id] ?? []).map((l) => (
                 <li key={l}>{l}</li>
               ))}
             </ul>

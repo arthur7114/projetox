@@ -354,6 +354,9 @@ const PRINCIPAL: Record<string, { familia: Familia; metrica: MetricaDeFonte }> =
   nuvemshop: { familia: "loja", metrica: "loja_receita" },
   rd_station_crm: { familia: "crm", metrica: "crm_negocios" },
   hubspot: { familia: "crm", metrica: "crm_negocios" },
+  // Sem conector (PD-095); só a conta de demonstração tem estas conexões (PD-231).
+  google_ads: { familia: "anuncios_google", metrica: "google_investimento" },
+  shopify: { familia: "loja", metrica: "loja_receita" },
 }
 
 type Resumo = { rotulo: string; unidade: string; valor: number; serie: number[] }

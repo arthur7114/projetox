@@ -4,7 +4,7 @@ import { ErroDaFonte, type TipoDeFalha } from "./meta.js"
 // lê uma janela de dias e devolve linhas de `fonte_dias` (recorte, chave, dia e valores somáveis); a fila, a janela, a
 // rodada e a falha são as da Meta Ads (server/fontes/sincronizar.ts). Só leitura: nada aqui escreve na fonte.
 
-export type IdDaFonte = "meta_ads" | "ga4" | "search_console" | "nuvemshop" | "rd_station_crm" | "hubspot"
+export type IdDaFonte = "meta_ads" | "ga4" | "search_console" | "nuvemshop" | "rd_station_crm" | "hubspot" | "google_ads" | "shopify"
 export type FonteNova = Exclude<IdDaFonte, "meta_ads">
 export const FONTES_NOVAS: readonly FonteNova[] = ["ga4", "search_console", "nuvemshop", "rd_station_crm", "hubspot"]
 

@@ -2,7 +2,7 @@
 // áreas. As que conectam de verdade dependem do app configurado no deploy (`disponiveis` da API); as outras aparecem
 // "Em breve". Constantes fora dos componentes por causa do Fast Refresh.
 
-export type IdDaFonte = "meta_ads" | "ga4" | "search_console" | "nuvemshop" | "rd_station_crm" | "hubspot"
+export type IdDaFonte = "meta_ads" | "ga4" | "search_console" | "nuvemshop" | "rd_station_crm" | "hubspot" | "google_ads" | "shopify"
 export type Categoria = "midia" | "site" | "ecommerce" | "crm"
 
 /** Como a fonte conecta: o diálogo da Meta, o login no Google (com a escolha da propriedade ou do site), o login da
@@ -39,11 +39,13 @@ export const GRUPOS: { id: Categoria; titulo: string; descricao: string; adicion
 
 export const CATALOGO: FonteDoCatalogo[] = [
   { id: "meta_ads", nome: "Meta Ads", feminino: true, categoria: "midia", como: "meta", conta: "conta de anúncios", traz: "Campanhas, conjuntos, anúncios e o resultado de cada um, por dia.", liga: "Início, Desempenho, Metas, Achados, Dashboards, Relatórios e os Agentes." },
-  { nome: "Google Ads", categoria: "midia", traz: "Campanhas, investimento e conversões do Google.", liga: "O comparativo Meta Ads vs Google Ads." },
+  // Google Ads e Shopify têm id mas não têm conector nem app (PD-095): "Em breve" para todos, menos quem tem a conexão
+  // no banco, a conta de demonstração (PD-231).
+  { id: "google_ads", nome: "Google Ads", categoria: "midia", traz: "Campanhas, investimento e conversões do Google.", liga: "O comparativo Meta Ads vs Google Ads." },
   { id: "ga4", nome: "GA4", categoria: "site", como: "google", conta: "propriedade", traz: "Sessões, engajamento, conversões e receita por canal e por campanha.", liga: "O dashboard Pago vs orgânico e os agentes de funil e de rastreamento." },
   { id: "search_console", nome: "Search Console", categoria: "site", como: "google", conta: "site", traz: "Cliques, impressões, CTR e posição por consulta e por página.", liga: "O dashboard Busca orgânica e a leitura da IA." },
   { id: "nuvemshop", nome: "Nuvemshop", feminino: true, categoria: "ecommerce", como: "oauth", conta: "loja", traz: "Pedidos, receita, ticket médio, produtos vendidos e clientes novos.", liga: "Os dashboards E-commerce e Produtos e o Analista de e-commerce." },
-  { nome: "Shopify", categoria: "ecommerce", traz: "Pedidos, receita e produtos da loja.", liga: "Os dashboards E-commerce e Produtos." },
+  { id: "shopify", nome: "Shopify", categoria: "ecommerce", traz: "Pedidos, receita e produtos da loja.", liga: "Os dashboards E-commerce e Produtos." },
   { id: "rd_station_crm", nome: "RD Station CRM", categoria: "crm", como: "token", conta: "conta", traz: "Negociações, etapas do funil, vendas e valor vendido.", liga: "O dashboard Vendas e o Gestor de CRM." },
   { id: "hubspot", nome: "HubSpot", categoria: "crm", como: "oauth", conta: "portal", traz: "Negócios, etapas do funil, vendas e contatos novos.", liga: "O dashboard Vendas e o Gestor de CRM." },
   { nome: "Pipedrive", categoria: "crm", traz: "Negócios e etapas do funil.", liga: "O dashboard Vendas." },
@@ -55,4 +57,4 @@ export const fonteDoCatalogo = (id: string | null | undefined): (FonteDoCatalogo
   CATALOGO.find((f) => f.id === id) as (FonteDoCatalogo & { id: IdDaFonte }) | undefined
 
 /** A volta de um login (`?conectar=<fonte>`) é de uma fonte que conecta pela API (as que não são a Meta). */
-export const ehFonteNova = (v: string | null): v is Exclude<IdDaFonte, "meta_ads"> => !!v && v !== "meta_ads" && !!fonteDoCatalogo(v)
+export const ehFonteNova = (v: string | null): v is Exclude<IdDaFonte, "meta_ads"> => !!v && v !== "meta_ads" && !!fonteDoCatalogo(v)?.como

@@ -89,6 +89,35 @@ begin
 end $$;
 reset role;
 
+-- ─── Google Ads e Shopify somam como as outras fontes ────────────────────────────────────────────────────────
+
+do $$
+declare
+  v_demo uuid := teste.valor('demo')::uuid;
+begin
+  update public.conexoes set sincronizada_ate = current_date where empresa_id = v_demo and fonte in ('google_ads', 'shopify');
+  insert into public.fonte_dias (conexao_id, conta_id, recorte, chave, dia, valores)
+  select c.id, c.conta_id, 'total', '', current_date - g, case c.fonte
+    when 'google_ads' then jsonb_build_object('investimento', 100, 'conversoes', 2, 'receita', 500)
+    else jsonb_build_object('pedidos', 3, 'pedidosPagos', 3, 'receita', 900) end
+  from public.conexoes c cross join generate_series(1, 3) g
+  where c.empresa_id = v_demo and c.fonte in ('google_ads', 'shopify');
+end $$;
+
+set role authenticated;
+select teste.como('arthur');
+do $$
+declare
+  v_demo uuid := teste.valor('demo')::uuid;
+  v jsonb;
+begin
+  v := public.fonte_somas(v_demo, array['google_ads'], 'total', current_date - 10, current_date, 'dia');
+  perform teste.igual(jsonb_array_length(v -> 'linhas'), 3, 'o Google Ads soma por dia');
+  v := public.fonte_somas(v_demo, array['nuvemshop', 'shopify'], 'total', current_date - 10, current_date, 'dia');
+  perform teste.igual(v ->> 'fonte', 'shopify', 'a loja lê a Shopify quando é ela que tem dado');
+end $$;
+reset role;
+
 -- ─── A agenda dos relatórios não roda os da demonstração ─────────────────────────────────────────────────────
 
 do $$

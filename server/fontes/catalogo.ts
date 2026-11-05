@@ -13,6 +13,8 @@ export const FONTES: Record<IdDaFonte, { nome: string; categoria: Categoria }> =
   nuvemshop: { nome: "Nuvemshop", categoria: "ecommerce" },
   rd_station_crm: { nome: "RD Station CRM", categoria: "crm" },
   hubspot: { nome: "HubSpot", categoria: "crm" },
+  google_ads: { nome: "Google Ads", categoria: "midia" },
+  shopify: { nome: "Shopify", categoria: "ecommerce" },
 }
 
 export const ehFonte = (f: string): f is IdDaFonte => f in FONTES
