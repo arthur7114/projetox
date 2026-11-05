@@ -14,11 +14,10 @@ gravar o produto. Só quem entra com o login da demonstração a vê. A empresa 
 | Outras fontes | Google Ads, GA4, Shopify, Search Console e HubSpot (vendas corporativas), coerentes com a Meta |
 | Achados | Saem da detecção de verdade sobre o dado: CPA subindo na Prospecção por interesses, CPA acima da meta, Remarketing em alta, orçamento abaixo do ritmo. Cada um com a leitura escrita e uma decisão do mês passado que deu certo |
 | IA, conversas e relatórios | Metas do mês e do anterior, Insights, 3 conversas no Perguntar à IA e 3 nos Agentes, 2 dashboards próprios com link público, 3 relatórios com agenda (sem e-mail) e o histórico, avisos no sino |
-| Mercado | 4 concorrentes reais (Westwing, Mobly, Tok&Stok, Camicado), só com o que é público, as palavras da marca e 5 termos de Tendências |
+| Mercado | 4 concorrentes inventados (Ninho Móveis, Moradia Nórdica, Vila Madeira Móveis, Estúdio Linho), com dossiê, contas na Meta, no Google e no LinkedIn, 48 anúncios, blogs, Instagram, auditoria do site, as palavras da marca e 5 termos de Tendências. Tráfego, palavras, backlinks, sites semelhantes, ideias e Google Trends saem de `server/mercado/demonstracao.ts`, que responde no lugar da DataForSEO só para esta empresa, para qualquer domínio ou termo que se busque |
 | GEO | 20 perguntas, 4 IAs e 4 coletas inventadas, com a Brisa Home subindo de cerca de 19% para 46% de presença |
 
-Os anúncios dos concorrentes e os acompanhamentos (sites e notícias) vêm da coleta de verdade e sobrevivem ao
-`atualizar`.
+Nada do Mercado é coletado de verdade: as contas e os acompanhamentos ficam com a próxima coleta em 2100.
 
 ## Rodar
 
@@ -66,8 +65,6 @@ Postgres `postgresql://postgres@127.0.0.1:54329/postgres`) e rode `node --import
 1. `npm run demo:atualizar` de manhã.
 2. Entrar com o login da demonstração e conectar a IA em Integrações › Inteligência artificial (a chave do OpenRouter, da
    Anthropic ou da OpenAI). Sem ela, a reserva da plataforma cobre US$ 3 no mês.
-3. Uma vez, em Concorrentes, confirmar as páginas que anunciam de cada concorrente: a coleta diária traz os anúncios
-   reais. Tendências e as seções do Google leem a DataForSEO na hora.
 
 ## O que não clicar na gravação
 

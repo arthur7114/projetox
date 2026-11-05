@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Ambiente } from "../ambiente.js"
 import { bancoDoJob } from "../banco.js"
 import { criarDataForSeo, ErroDaDataForSeo, type DataForSeo } from "../dataforseo/cliente.js"
+import { EMPRESA_DA_DEMONSTRACAO, respostaDaDemonstracao } from "./demonstracao.js"
 import { CUSTO_DA_BUSCA, criarSearchApi, ErroDaSearchApi, semResultado, type Parametros, type SearchApi } from "./searchapi.js"
 
 // Toda consulta paga do Mercado passa por aqui (PD-115): o cache compartilhado entre espaços (`interno.mercado_cache`,
@@ -125,6 +126,8 @@ export function criarMercado(ambiente: Ambiente) {
 
     /** Uma tarefa live da DataForSEO; devolve o `result` da tarefa (lista). */
     async seo<T = Record<string, unknown>>(endpoint: string, tarefa: Record<string, unknown>, validadeDias: number, quem: Quem): Promise<T[]> {
+      // A conta de demonstração (PD-231) não chama a DataForSEO: a resposta inventada sai no mesmo formato, sem custo.
+      if (quem.empresa === EMPRESA_DA_DEMONSTRACAO) return respostaDaDemonstracao(endpoint, tarefa) as T[]
       if (!dataforseo) throw new ErroDoMercado("mercado_sem_configuracao")
       return comCache<T[]>("dataforseo", endpoint, tarefa, validadeDias, quem, async () => {
         const [t] = await dataforseo.postar<T>(endpoint, [tarefa])

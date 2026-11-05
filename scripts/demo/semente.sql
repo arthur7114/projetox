@@ -1027,8 +1027,27 @@ select pg_temp.conexao('hubspot'), '45678901', 'etapa', e.etapa, pg_temp.hoje(),
 from (values ('Contato inicial', 14, 84000, 1), ('Briefing', 9, 96500, 2), ('Proposta enviada', 7, 128400, 3), ('Negociação', 4, 76900, 4)) e(etapa, abertos, valor, ordem);
 
 -- ## mercado ──────────────────────────────────────────────────────────────────────────────────────────────────
--- O projeto pronto, 4 concorrentes reais do setor (só o que é público sobre eles; os anúncios vêm da coleta de verdade,
--- depois de alguém confirmar as páginas na tela), as palavras da marca e os termos de Tendências.
+-- O projeto pronto e 4 concorrentes inventados (marcas e domínios fictícios, livres no registro.br em 05/11), com o
+-- dossiê, as contas que anunciam (Meta e Google), os anúncios, os blogs, a auditoria do site, as palavras da marca e os
+-- termos de Tendências. Os números de tráfego, palavras, backlinks e Google Trends saem de server/mercado/demonstracao.ts,
+-- que responde no lugar da DataForSEO para esta empresa. Nada aqui é coletado pelo job: as contas e os
+-- acompanhamentos ficam com a próxima coleta em 2100.
+
+create temporary table demo_concorrentes (n integer, dominio text, nome text, slug text, resumo text, publico text, oferta text,
+  diferenciais text[], temas text[], tom text) on commit drop;
+insert into demo_concorrentes values
+  (1, 'ninhoemoveis.com.br', 'Ninho Móveis', 'ninho', 'E-commerce de móveis com grande sortimento e preço de entrada, forte em sofás, camas e racks.',
+    'Casais jovens montando o primeiro apartamento, que comparam preço e parcelamento.', 'Sofás, camas, racks, mesas e colchões, com parcelamento em até 12x e frete grátis acima de R$ 499.',
+    array['Preço de entrada', 'Parcelamento longo', 'Entrega em todo o Brasil'], array['primeiro apartamento', 'móveis baratos', 'parcelamento', 'sofá retrátil', 'quarto de casal'], 'Direto, com foco em oferta e prazo'),
+  (2, 'moradianordica.com.br', 'Moradia Nórdica', 'nordica', 'Loja on-line de design escandinavo, com curadoria de móveis e decoração em tons claros.',
+    'Quem busca decoração minimalista, mora em apartamento e compra pelo Instagram.', 'Móveis de madeira clara, luminárias, tapetes e acessórios, em coleções por estação.',
+    array['Curadoria de estilo', 'Coleções por estação', 'Conteúdo forte no Instagram'], array['estilo escandinavo', 'decoração minimalista', 'madeira clara', 'apartamento pequeno', 'japandi'], 'Inspiracional e calmo'),
+  (3, 'vilamadeiramoveis.com.br', 'Vila Madeira Móveis', 'vila', 'Fabricante de móveis em madeira maciça que vende direto pelo site, com peças sob medida.',
+    'Famílias de 35 a 55 anos que querem móveis duráveis e aceitam esperar a produção.', 'Mesas de jantar, aparadores, estantes e camas em madeira maciça, com prazo de 30 a 45 dias.',
+    array['Madeira maciça', 'Sob medida', 'Garantia de 10 anos'], array['madeira maciça', 'mesa de jantar', 'móveis duráveis', 'sob medida', 'marcenaria'], 'Artesanal e confiável'),
+  (4, 'estudiolinho.com.br', 'Estúdio Linho', 'linho', 'Marca de estofados em tecidos naturais, com sofás e poltronas de design autoral.',
+    'Quem quer um sofá de design e pesquisa tecido, conforto e acabamento antes de comprar.', 'Sofás, poltronas e pufes em linho e algodão, com amostras de tecido enviadas para casa.',
+    array['Tecidos naturais', 'Amostra de tecido grátis', 'Design autoral'], array['sofá de linho', 'tecidos naturais', 'poltrona de design', 'conforto', 'sala de estar'], 'Sofisticado e próximo');
 
 do $$
 declare
@@ -1040,31 +1059,140 @@ begin
     '{"para": "marca", "foco": "anuncios"}'::jsonb, '{"sobre": "util", "produtos": "util", "clientesAlvo": "util"}'::jsonb,
     pg_temp.pessoa(), now() - interval '40 days');
 
-  insert into public.concorrentes (empresa_id, dominio, nome, origem, dossie, dossie_em, criado_por, criado_em) values
-  (v_empresa, 'westwing.com.br', 'Westwing', 'sugerido', jsonb_build_object(
-    'resumo', 'Loja online de casa e decoração com curadoria de design e campanhas por tema.',
-    'publico', 'Quem busca decoração com curadoria e compra pela internet.',
-    'oferta', 'Móveis, decoração, iluminação, cama, mesa e banho, com coleções por tema.',
-    'diferenciais', jsonb_build_array('Curadoria de estilo', 'Campanhas temáticas'), 'canais', jsonb_build_array('Site', 'Aplicativo', 'Instagram', 'E-mail'),
-    'tom', 'Inspiracional', 'pontosFracos', '[]'::jsonb, 'fontes', jsonb_build_array('https://www.westwing.com.br')), now() - interval '20 days', pg_temp.pessoa(), now() - interval '40 days'),
-  (v_empresa, 'mobly.com.br', 'Mobly', 'sugerido', jsonb_build_object(
-    'resumo', 'E-commerce de móveis e decoração com grande sortimento e lojas físicas.',
-    'publico', 'Quem está mobiliando a casa e compara preço e variedade.',
-    'oferta', 'Sofás, camas, mesas, estantes e decoração, em várias faixas de preço.',
-    'diferenciais', jsonb_build_array('Sortimento amplo', 'Lojas físicas'), 'canais', jsonb_build_array('Site', 'Lojas', 'Instagram', 'Google'),
-    'tom', 'Direto, com foco em oferta', 'pontosFracos', '[]'::jsonb, 'fontes', jsonb_build_array('https://www.mobly.com.br')), now() - interval '20 days', pg_temp.pessoa(), now() - interval '40 days'),
-  (v_empresa, 'tokstok.com.br', 'Tok&Stok', 'sugerido', jsonb_build_object(
-    'resumo', 'Rede de lojas de móveis e decoração com e-commerce próprio.',
-    'publico', 'Quem procura móveis de design acessível, na loja ou pelo site.',
-    'oferta', 'Móveis, organização, decoração e utilidades para a casa.',
-    'diferenciais', jsonb_build_array('Marca conhecida', 'Lojas em várias cidades'), 'canais', jsonb_build_array('Site', 'Lojas', 'Instagram'),
-    'tom', 'Jovem e prático', 'pontosFracos', '[]'::jsonb, 'fontes', jsonb_build_array('https://www.tokstok.com.br')), now() - interval '20 days', pg_temp.pessoa(), now() - interval '40 days'),
-  (v_empresa, 'camicado.com.br', 'Camicado', 'manual', jsonb_build_object(
-    'resumo', 'Loja de casa, mesa, cama, banho e decoração, com lojas físicas e site.',
-    'publico', 'Quem compra utilidades e decoração para a casa e presentes.',
-    'oferta', 'Mesa posta, cama e banho, decoração e utilidades domésticas.',
-    'diferenciais', jsonb_build_array('Presentes', 'Lojas em shoppings'), 'canais', jsonb_build_array('Site', 'Lojas', 'Instagram'),
-    'tom', 'Acolhedor', 'pontosFracos', '[]'::jsonb, 'fontes', jsonb_build_array('https://www.camicado.com.br')), now() - interval '18 days', pg_temp.pessoa('ana'), now() - interval '30 days');
+  -- A ordem de criação define a ordem na tela (e as chaves do Mercado): cada um com a sua data.
+  insert into public.concorrentes (empresa_id, dominio, nome, origem, dossie, dossie_em, criado_por, criado_em)
+  select v_empresa, c.dominio, c.nome, case when c.n = 4 then 'manual' else 'sugerido' end,
+    jsonb_build_object('resumo', c.resumo, 'publico', c.publico, 'oferta', c.oferta, 'diferenciais', to_jsonb(c.diferenciais),
+      'temas', to_jsonb(c.temas), 'tom', c.tom, 'pontosFracos', jsonb_build_array('Pouca informação de prazo nas páginas de produto', 'Avaliações de clientes pouco visíveis'),
+      'fontes', jsonb_build_array('site', 'Google')),
+    now() - make_interval(days => 20 - c.n), pg_temp.pessoa(), now() - make_interval(days => 40 - c.n)
+  from demo_concorrentes c;
+
+  -- As contas que anunciam: globais (a coleta é por conta, não por empresa), com ids da demonstração e sem coleta.
+  insert into public.anunciantes (plataforma, id_externo, nome, extra, coletado_em, proxima_coleta_em, falha)
+  select x.plataforma, 'demo_' || x.plataforma || '_' || c.slug, c.nome,
+    jsonb_build_object('categoria', 'Loja de móveis', 'curtidas', 18000 + c.n * 23500, 'instagram', '@' || replace(c.slug, ' ', ''), 'verificada', c.n <> 4),
+    now() - interval '6 hours', '2100-01-01', null
+  from demo_concorrentes c cross join (values ('meta'), ('google'), ('linkedin')) x(plataforma)
+  on conflict (plataforma, id_externo) do update set nome = excluded.nome, extra = excluded.extra, coletado_em = excluded.coletado_em,
+    proxima_coleta_em = excluded.proxima_coleta_em, falha = null;
+
+  insert into public.concorrente_paginas (concorrente_id, empresa_id, anunciante_id, confirmada_por, criado_em)
+  select k.id, v_empresa, a.id, pg_temp.pessoa('ana'), now() - interval '30 days'
+  from demo_concorrentes c
+  join public.concorrentes k on k.empresa_id = v_empresa and k.dominio = c.dominio
+  join public.anunciantes a on a.id_externo in ('demo_meta_' || c.slug, 'demo_google_' || c.slug, 'demo_linkedin_' || c.slug);
+
+  -- Os anúncios: os de antes saem (são das contas da demonstração) e entram de novo, com as datas a partir de hoje.
+  delete from public.anuncios_do_mercado where anunciante_id in (select id from public.anunciantes where id_externo like 'demo\_%');
+  insert into public.anuncios_do_mercado (anunciante_id, id_externo, formato, ativo, plataformas, titulo, texto, chamada, link, midia_url,
+    inicio, fim, primeira_vez, ultima_vez, saiu_em)
+  select a.id, 'demo_ad_' || c.slug || '_' || a.plataforma || '_' || g.k,
+    case when a.plataforma = 'google' then case when g.k % 3 = 0 then 'texto' else 'imagem' end
+         when g.k % 4 = 0 then 'video' when g.k % 5 = 0 then 'carrossel' else 'imagem' end,
+    g.k <= 6,
+    case a.plataforma when 'google' then array['google'] when 'linkedin' then array['linkedin'] else array['facebook', 'instagram'] end,
+    (array['Black Friday antecipada', 'Até 40% off na sala', 'Frete grátis para todo o Brasil', 'Coleção nova chegou', 'Seu sofá em 10x sem juros',
+           'A mesa que reúne a família', 'Luz quente para noites longas', 'Monte o quarto dos sonhos'])[g.k] || ' · ' || c.nome,
+    (array['Os mais vendidos com desconto por tempo limitado.', 'Sofás, poltronas e tapetes com preço especial nesta semana.',
+           'Compre hoje e receba em casa sem pagar frete.', 'Peças novas em madeira, linho e tons naturais.', 'Parcele sem juros e receba em até 10 dias.',
+           'Mesas para 4, 6 e 8 lugares, com garantia.', 'Luminárias que transformam o ambiente.', 'Camas, cabeceiras e criados com entrega rápida.'])[g.k],
+    (array['Comprar agora', 'Ver ofertas', 'Saiba mais', 'Ver coleção', 'Comprar agora', 'Ver mesas', 'Ver luminárias', 'Comprar agora'])[g.k],
+    'https://' || c.dominio || '/ofertas',
+    'https://images.unsplash.com/photo-' || (array['1555041469-a586c61ea9bc', '1586023492125-27b2c045efd7', '1493663284031-b7e3aefcae8e',
+      '1556228453-efd6c1ff04f6', '1540574163026-643ea20ade25', '1618220179428-22790b461013', '1507089947368-19c1da9775ae', '1505693416388-ac5ce068fe85',
+      '1567016432779-094069958ea5', '1550581190-9c1c48d21d6c', '1513694203232-719a280e022f', '1616486338812-3dadae4b4ace'])[1 + ((c.n * 3 + g.k) % 12)] || '?w=720&q=80',
+    v_hoje - (g.k * 3 + c.n - 2), case when g.k > 6 then v_hoje - (g.k + c.n) end,
+    now() - make_interval(days => g.k * 3 + c.n - 2), case when g.k > 6 then now() - make_interval(days => g.k + c.n) else now() - interval '6 hours' end,
+    case when g.k > 6 then now() - make_interval(days => g.k + c.n - 1) end
+  from demo_concorrentes c
+  join public.anunciantes a on a.id_externo in ('demo_meta_' || c.slug, 'demo_google_' || c.slug, 'demo_linkedin_' || c.slug)
+  cross join generate_series(1, 8) g(k)
+  where a.plataforma = 'meta' or (a.plataforma = 'google' and g.k <= 4) or (a.plataforma = 'linkedin' and g.k <= 2);
+
+  -- O blog de cada concorrente e o site de dois deles, já lidos (sem nova leitura: a página é inventada).
+  insert into public.mercado_acompanhamentos (empresa_id, tipo, concorrente_id, alvo, rotulo, itens, assinatura, mudou_em, estado, verificado_em, proxima_em, criado_por, criado_em)
+  select v_empresa, 'blog', k.id, 'https://' || c.dominio || '/blog', 'Blog da ' || c.nome,
+    (select jsonb_agg(jsonb_build_object('titulo', t.titulo, 'url', 'https://' || c.dominio || '/blog/' || t.slug, 'data', v_hoje - t.dias) order by t.dias)
+       from (values (c.temas[1] || ': o guia completo', 'guia-' || c.n, 3 + c.n), ('5 erros ao escolher ' || c.temas[2], 'erros-' || c.n, 9 + c.n),
+                    ('Como cuidar de ' || c.temas[3], 'cuidados-' || c.n, 16 + c.n), ('Tendências para ' || c.temas[4], 'tendencias-' || c.n, 24 + c.n),
+                    ('Antes e depois: ' || c.temas[5], 'antes-e-depois-' || c.n, 33 + c.n)) t(titulo, slug, dias)),
+    'demo', now() - make_interval(days => 3 + c.n), 'ok', now() - interval '5 hours', '2100-01-01', pg_temp.pessoa('ana'), now() - interval '30 days'
+  from demo_concorrentes c join public.concorrentes k on k.empresa_id = v_empresa and k.dominio = c.dominio;
+
+  insert into public.mercado_acompanhamentos (empresa_id, tipo, concorrente_id, alvo, rotulo, itens, assinatura, mudou_em, estado, verificado_em, proxima_em, criado_por, criado_em)
+  select v_empresa, 'site', k.id, 'https://' || c.dominio, 'Página inicial da ' || c.nome,
+    jsonb_build_array(
+      jsonb_build_object('titulo', c.nome || ' · ' || c.oferta, 'url', 'https://' || c.dominio, 'data', v_hoje - 2),
+      jsonb_build_object('titulo', 'Black Friday antecipada: até 40% off em sofás e mesas', 'url', 'https://' || c.dominio || '/black-friday', 'data', v_hoje - 2),
+      jsonb_build_object('titulo', 'Coleção de verão com entrega em até 10 dias', 'url', 'https://' || c.dominio || '/colecao-verao', 'data', v_hoje - 2)),
+    'demo', now() - interval '2 days', 'ok', now() - interval '5 hours', '2100-01-01', pg_temp.pessoa(), now() - interval '28 days'
+  from demo_concorrentes c join public.concorrentes k on k.empresa_id = v_empresa and k.dominio = c.dominio
+  where c.n in (1, 2);
+
+  insert into public.mercado_acompanhamentos (empresa_id, tipo, concorrente_id, alvo, rotulo, itens, assinatura, mudou_em, estado, verificado_em, proxima_em, criado_por, criado_em)
+  select v_empresa, 'perfil', k.id, 'https://www.instagram.com/' || c.slug || 'casa', 'Instagram da ' || c.nome,
+    jsonb_build_array(
+      jsonb_build_object('titulo', c.nome || ' (@' || c.slug || 'casa) · ' || (18 + c.n * 23)::text || ' mil seguidores', 'url', 'https://www.instagram.com/' || c.slug || 'casa', 'data', v_hoje - 1),
+      jsonb_build_object('titulo', 'Nova coleção no ar: ' || c.temas[1], 'url', 'https://www.instagram.com/' || c.slug || 'casa/p/novo-1', 'data', v_hoje - 1),
+      jsonb_build_object('titulo', 'Contagem para a Black Friday', 'url', 'https://www.instagram.com/' || c.slug || 'casa/p/novo-2', 'data', v_hoje - 3)),
+    'demo', now() - interval '1 day', 'ok', now() - interval '6 hours', '2100-01-01', pg_temp.pessoa('ana'), now() - interval '20 days'
+  from demo_concorrentes c join public.concorrentes k on k.empresa_id = v_empresa and k.dominio = c.dominio
+  where c.n in (2, 4);
+
+  insert into public.mercado_acompanhamentos (empresa_id, tipo, alvo, rotulo, itens, estado, verificado_em, proxima_em, criado_por, criado_em)
+  select v_empresa, 'noticia', x.termo, 'Notícias de ' || x.termo,
+    (select jsonb_agg(jsonb_build_object('titulo', n.titulo, 'url', 'https://' || n.fonte || '/noticias/' || x.termo_slug || '-' || n.i, 'fonte', n.fonte,
+        'data', v_hoje - n.i, 'trecho', n.trecho) order by n.i)
+       from (values (1, 'Vendas de móveis on-line crescem antes da Black Friday', 'revistacasaviva.com.br', 'Levantamento aponta alta de 18% nas buscas por móveis em novembro.'),
+                    (2, 'Decoração em tons naturais segue em alta para o verão', 'decorandoacasa.com.br', 'Madeira clara, linho e fibras naturais lideram as escolhas.'),
+                    (4, 'Frete grátis vira o principal motivo de compra de móveis pela internet', 'guiadoape.com.br', 'Pesquisa com 2 mil compradores mostra o peso da entrega.'),
+                    (6, 'Como os apartamentos menores mudaram o tamanho dos sofás', 'arquiteturaemcasa.com.br', 'Sofás de 2 e 3 lugares retráteis ganham espaço nas vendas.')) n(i, titulo, fonte, trecho)),
+    'ok', now() - interval '4 hours', '2100-01-01', pg_temp.pessoa(), now() - interval '25 days'
+  from (values ('decoração de casa', 'decoracao'), ('móveis', 'moveis')) x(termo, termo_slug);
+
+  -- A auditoria do site, pronta.
+  insert into public.mercado_auditorias (empresa_id, dominio, tarefa, estado, resumo, paginas, pedida_por, iniciada_em, concluida_em)
+  values (v_empresa, 'brisahome.com.br', 'demo', 'ok',
+    jsonb_build_object('nota', 78, 'paginas', 312,
+      'status', jsonb_build_object('validas', 287, 'redirecionadas', 18, 'quebradas', 4, 'bloqueadas', 3),
+      'problemas', jsonb_build_array(
+        jsonb_build_object('id', 'is_4xx_code', 'rotulo', 'Páginas com erro 4xx', 'gravidade', 'critico', 'como', 'Corrija ou redirecione os endereços que não existem mais.', 'quantas', 4),
+        jsonb_build_object('id', 'no_description', 'rotulo', 'Páginas sem meta descrição', 'gravidade', 'aviso', 'como', 'Escreva uma descrição de até 160 caracteres que convide ao clique.', 'quantas', 23),
+        jsonb_build_object('id', 'duplicate_title_tag', 'rotulo', 'Títulos duplicados', 'gravidade', 'aviso', 'como', 'Cada página precisa de um título próprio.', 'quantas', 11),
+        jsonb_build_object('id', 'no_h1_tag', 'rotulo', 'Páginas sem H1', 'gravidade', 'aviso', 'como', 'Dê a cada página um título principal (H1) com o assunto dela.', 'quantas', 6),
+        jsonb_build_object('id', 'high_loading_time', 'rotulo', 'Páginas lentas', 'gravidade', 'aviso', 'como', 'Imagens menores e menos scripts encurtam o carregamento.', 'quantas', 9),
+        jsonb_build_object('id', 'no_image_alt', 'rotulo', 'Imagens sem texto alternativo', 'gravidade', 'aviso_leve', 'como', 'Descreva as imagens no atributo alt (ajuda o Google e a acessibilidade).', 'quantas', 48),
+        jsonb_build_object('id', 'title_too_long', 'rotulo', 'Títulos longos demais', 'gravidade', 'aviso_leve', 'como', 'Até uns 60 caracteres, para o Google não cortar.', 'quantas', 17),
+        jsonb_build_object('id', 'has_render_blocking_resources', 'rotulo', 'Recursos que travam o carregamento', 'gravidade', 'aviso_leve', 'como', 'Adie scripts e estilos que não são do primeiro quadro.', 'quantas', 5),
+        jsonb_build_object('id', 'is_5xx_code', 'rotulo', 'Páginas com erro 5xx', 'gravidade', 'critico', 'como', 'O servidor falhou ao abrir a página: confira com quem cuida da hospedagem.', 'quantas', 0),
+        jsonb_build_object('id', 'is_broken', 'rotulo', 'Páginas quebradas', 'gravidade', 'critico', 'como', 'Tire os links para essas páginas ou faça elas voltarem a abrir.', 'quantas', 0),
+        jsonb_build_object('id', 'no_title', 'rotulo', 'Páginas sem título', 'gravidade', 'critico', 'como', 'Escreva um título único, com a palavra-chave, em cada página.', 'quantas', 0),
+        jsonb_build_object('id', 'is_http', 'rotulo', 'Páginas sem HTTPS', 'gravidade', 'critico', 'como', 'Redirecione tudo para https.', 'quantas', 0),
+        jsonb_build_object('id', 'canonical_to_broken', 'rotulo', 'Canônica apontando para página quebrada', 'gravidade', 'critico', 'como', 'A canônica precisa apontar para uma página que abre.', 'quantas', 0),
+        jsonb_build_object('id', 'duplicate_meta_tags', 'rotulo', 'Meta tags duplicadas', 'gravidade', 'aviso', 'como', 'Deixe uma só de cada tipo por página.', 'quantas', 0),
+        jsonb_build_object('id', 'https_to_http_links', 'rotulo', 'Links de HTTPS para HTTP', 'gravidade', 'aviso', 'como', 'Troque os links para a versão https.', 'quantas', 0),
+        jsonb_build_object('id', 'redirect_chain', 'rotulo', 'Cadeias de redirecionamento', 'gravidade', 'aviso', 'como', 'Aponte o link direto para o endereço final.', 'quantas', 2),
+        jsonb_build_object('id', 'canonical_to_redirect', 'rotulo', 'Canônica apontando para redirecionamento', 'gravidade', 'aviso', 'como', 'Aponte a canônica para o endereço final.', 'quantas', 0),
+        jsonb_build_object('id', 'title_too_short', 'rotulo', 'Títulos curtos demais', 'gravidade', 'aviso_leve', 'como', 'Use o título para dizer o assunto e a palavra-chave.', 'quantas', 0),
+        jsonb_build_object('id', 'low_content_rate', 'rotulo', 'Pouco texto na página', 'gravidade', 'aviso_leve', 'como', 'Páginas com pouco conteúdo tendem a ranquear pior.', 'quantas', 12),
+        jsonb_build_object('id', 'has_links_to_redirects', 'rotulo', 'Links para redirecionamentos', 'gravidade', 'aviso_leve', 'como', 'Atualize os links para o endereço final.', 'quantas', 0),
+        jsonb_build_object('id', 'is_orphan_page', 'rotulo', 'Páginas órfãs (sem link interno)', 'gravidade', 'aviso_leve', 'como', 'Ligue a página a partir de outra do site.', 'quantas', 3),
+        jsonb_build_object('id', 'no_favicon', 'rotulo', 'Sem favicon', 'gravidade', 'aviso_leve', 'como', 'Ponha o ícone do site.', 'quantas', 0),
+        jsonb_build_object('id', 'large_page_size', 'rotulo', 'Páginas pesadas', 'gravidade', 'aviso_leve', 'como', 'Reduza o tamanho do HTML e das imagens.', 'quantas', 0)),
+      'velocidade', jsonb_build_object(
+        'celular', jsonb_build_object('nota', 64, 'carregamento', 3.8, 'interatividade', 240, 'estabilidade', 0.08),
+        'computador', jsonb_build_object('nota', 91, 'carregamento', 1.4, 'interatividade', 60, 'estabilidade', 0.02)),
+      'sitemap', true, 'robots', true, 'https', true),
+    jsonb_build_array(
+      jsonb_build_object('url', 'https://brisahome.com.br/sofas/sofa-antigo-verde', 'status', 404, 'nota', 0, 'problemas', jsonb_build_array('is_4xx_code')),
+      jsonb_build_object('url', 'https://brisahome.com.br/colecao-inverno-2025', 'status', 404, 'nota', 0, 'problemas', jsonb_build_array('is_4xx_code')),
+      jsonb_build_object('url', 'https://brisahome.com.br/mesas/mesa-tora', 'status', 200, 'nota', 72, 'problemas', jsonb_build_array('no_description', 'no_image_alt')),
+      jsonb_build_object('url', 'https://brisahome.com.br/poltronas/poltrona-ravi', 'status', 200, 'nota', 74, 'problemas', jsonb_build_array('duplicate_title_tag', 'no_image_alt')),
+      jsonb_build_object('url', 'https://brisahome.com.br/blog/decoracao-sala-pequena', 'status', 200, 'nota', 81, 'problemas', jsonb_build_array('title_too_long')),
+      jsonb_build_object('url', 'https://brisahome.com.br/sofas', 'status', 200, 'nota', 69, 'problemas', jsonb_build_array('high_loading_time', 'has_render_blocking_resources')),
+      jsonb_build_object('url', 'https://brisahome.com.br/tapetes/tapete-areia', 'status', 200, 'nota', 77, 'problemas', jsonb_build_array('no_h1_tag', 'no_description'))),
+    pg_temp.pessoa('lucas'), now() - interval '3 days', now() - interval '3 days' + interval '25 minutes');
 
   insert into public.mercado_palavras (empresa_id, palavra, posicao, posicao_anterior, url, volume, historico, verificada_em, criado_em)
   select v_empresa, p.palavra, p.pos, p.pos + p.ganho, 'https://brisahome.com.br' || p.url, p.volume,
@@ -1079,34 +1207,14 @@ begin
        ) p(palavra, pos, ganho, url, volume);
 
   insert into public.tendencias_termos (empresa_id, termo, criado_em)
-  select v_empresa, t, now() - interval '35 days' from unnest(array['sofá retrátil', 'mesa de jantar', 'decoração de sala', 'tapete sala', 'luminária pendente']) t;
-
-  -- O que a coleta trouxe nas rodadas anteriores volta; na primeira vez, os acompanhamentos nascem para a coleta diária ler
-  -- os sites dos concorrentes e as notícias dos termos de verdade.
-  insert into public.concorrente_paginas (concorrente_id, empresa_id, anunciante_id, confirmada_por, criado_em)
-  select c.id, v_empresa, s.anunciante_id, s.confirmada_por, s.criado_em
-  from demo_paginas_salvas s join public.concorrentes c on c.empresa_id = v_empresa and c.dominio = s.dominio
-  on conflict do nothing;
-  if exists (select 1 from demo_acompanhamentos_salvos) then
-    insert into public.mercado_acompanhamentos (empresa_id, tipo, concorrente_id, alvo, rotulo, itens, assinatura, mudou_em, estado, falha, verificado_em, proxima_em, criado_por, criado_em)
-    select v_empresa, s.tipo, c.id, s.alvo, s.rotulo, s.itens, s.assinatura, s.mudou_em, s.estado, s.falha, s.verificado_em, s.proxima_em, s.criado_por, s.criado_em
-    from demo_acompanhamentos_salvos s left join public.concorrentes c on c.empresa_id = v_empresa and c.dominio = s.dominio
-    where s.dominio is null or c.id is not null;
-  else
-    insert into public.mercado_acompanhamentos (empresa_id, tipo, concorrente_id, alvo, rotulo, criado_por)
-    select v_empresa, x.tipo, c.id, x.alvo, x.rotulo, pg_temp.pessoa()
-    from (values ('site', 'westwing.com.br', 'https://www.westwing.com.br', 'Página inicial da Westwing'),
-                 ('site', 'mobly.com.br', 'https://www.mobly.com.br', 'Página inicial da Mobly'),
-                 ('noticia', null, 'decoração de casa', 'Notícias de decoração'),
-                 ('noticia', null, 'móveis', 'Notícias de móveis')) x(tipo, dominio, alvo, rotulo)
-    left join public.concorrentes c on c.empresa_id = v_empresa and c.dominio = x.dominio;
-  end if;
+  select v_empresa, t.termo, now() - make_interval(days => 40 - t.n::int)
+  from unnest(array['sofá retrátil', 'mesa de jantar', 'decoração de sala', 'tapete sala', 'luminária pendente']) with ordinality t(termo, n);
 end $$;
 
 -- ## geo ──────────────────────────────────────────────────────────────────────────────────────────────────────
 -- 20 perguntas em 4 temas, nos 4 motores, 4 coletas nas últimas 3 semanas, com a Brisa Home aparecendo cada vez mais
--- (de cerca de 15% para 40%). As concorrentes aparecem só com descrições neutras do que vendem. A agenda do GEO não
--- coleta para a demonstração (PD-231), então nada aqui é sobrescrito.
+-- (de cerca de 15% para 40%). As concorrentes são as do Mercado (inventadas). A agenda do GEO não coleta para a
+-- demonstração (PD-231), então nada aqui é sobrescrito.
 
 do $$
 declare
@@ -1155,13 +1263,13 @@ end $$;
 -- As respostas: quem aparece em cada uma sai do sorteio fixo (a Brisa Home com chance maior a cada coleta).
 create temporary table demo_geo_marcas on commit drop as
 select m.id, m.nome, m.tipo, coalesce(m.dominios[1], '') as dominio,
-  case m.nome when 'Mobly' then 0.62 when 'Tok&Stok' then 0.55 when 'Westwing' then 0.5 when 'Camicado' then 0.28 else 0 end as chance,
+  case m.nome when 'Ninho Móveis' then 0.62 when 'Moradia Nórdica' then 0.55 when 'Vila Madeira Móveis' then 0.5 when 'Estúdio Linho' then 0.34 else 0 end as chance,
   case m.nome
     when 'Brisa Home' then 'sofás e móveis de design autoral em linho e madeira certificada, com entrega em até 10 dias úteis e 100 dias para devolver.'
-    when 'Mobly' then 'grande variedade de móveis em várias faixas de preço, com entrega para todo o Brasil.'
-    when 'Tok&Stok' then 'móveis e decoração com design acessível, em lojas físicas e no site.'
-    when 'Westwing' then 'curadoria de decoração e móveis, com coleções por tema.'
-    when 'Camicado' then 'decoração, mesa posta e utilidades para a casa.'
+    when 'Ninho Móveis' then 'grande variedade de móveis com preço de entrada e parcelamento longo, com entrega para todo o Brasil.'
+    when 'Moradia Nórdica' then 'curadoria de móveis e decoração em estilo escandinavo, com coleções por estação.'
+    when 'Vila Madeira Móveis' then 'móveis em madeira maciça feitos sob medida, com garantia de 10 anos.'
+    when 'Estúdio Linho' then 'sofás e poltronas em tecidos naturais, com amostra de tecido enviada para casa.'
   end as descricao
 from public.geo_marcas m where m.empresa_id = pg_temp.empresa();
 

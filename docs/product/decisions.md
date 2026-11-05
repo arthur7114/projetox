@@ -6078,8 +6078,9 @@ as fontes   google_ads e shopify entram no CHECK das conexões e no catálogo, s
             quem tem a conexão no banco. Google Ads ganha a família de métricas anuncios_google (dashboards, cartão de
             Integrações e o predefinido Meta Ads vs Google Ads); a Shopify entra na família loja
 Integrações na demonstração, os cartões sem conexão nem conector ("Em breve") somem
-Mercado     concorrentes reais do setor, com o que é público; os anúncios e os acompanhamentos vêm da coleta de verdade e
-            sobrevivem ao atualizar
+Mercado     concorrentes inventados, com anúncios, blogs, auditoria e acompanhamentos na semente; tráfego, palavras,
+            backlinks e Google Trends saem de server/mercado/demonstracao.ts no lugar da DataForSEO, só para esta empresa
+            (Arthur, 05/11: "tudo do sistema que eu for acessar é pra estar bem preenchido")
 ```
 
 Why:

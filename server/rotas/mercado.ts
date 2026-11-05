@@ -13,6 +13,7 @@ import { coletarEGravar, urlDoCriativo, type Plataforma } from "../mercado/anunc
 import { buscarNaMeta, buscarNoGoogle, buscarNoLinkedin, ErroDoLink, lerLinkDaPagina, resolverLink } from "../mercado/paginas.js"
 import { comecarAuditoria } from "../mercado/auditoria.js"
 import { criarMercado, ErroDoMercado, type Quem } from "../mercado/consulta.js"
+import { EMPRESA_DA_DEMONSTRACAO } from "../mercado/demonstracao.js"
 import { escreverDossie } from "../mercado/dossie.js"
 import {
   backlinksDoDominio,
@@ -167,7 +168,9 @@ export function rotasDoMercado(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
     const dados = r.dados as { projeto: Record<string, unknown> | null }
     // Sem a migration do andamento (deploy antes do banco), o projeto segue com o andamento vazio.
     const projeto = dados.projeto ? { ...dados.projeto, ...SEM_ANDAMENTO, ...((andamento.error ? null : andamento.data) ?? {}) } : null
-    return c.json({ configurado: m.configurado, ...dados, projeto })
+    // A demonstração (PD-231) responde o Mercado sem fornecedor: sempre configurada.
+    const configurado = empresa.data === EMPRESA_DA_DEMONSTRACAO ? { seo: true, anuncios: true } : m.configurado
+    return c.json({ configurado, ...dados, projeto })
   })
 
   app.patch("/api/empresas/:empresa/mercado/andamento", autenticado, async (c) => {
@@ -542,7 +545,7 @@ export function rotasDoMercado(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
     if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
     const r = await rpc(c, "tendencias_da_empresa", { p_empresa: empresa.data })
     if (r instanceof Response) return r
-    return c.json({ configurado: m.configurado.seo, ...(r.dados as object) })
+    return c.json({ configurado: empresa.data === EMPRESA_DA_DEMONSTRACAO || m.configurado.seo, ...(r.dados as object) })
   })
 
   app.post("/api/empresas/:empresa/tendencias/termos", autenticado, async (c) => {
