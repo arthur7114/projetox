@@ -66,14 +66,14 @@ export function variacao(atual: number | null | undefined, anterior: number | nu
 export type PassoDaCascata = { rotulo: string; valor: number; inicio: number; fim: number; tipo: "total" | "sobe" | "desce" }
 
 /**
- * Os passos da cascata da meta (notas/c-v4-00-11.md, o exemplo do William: atual 200, meta 300, MTD −100, tendência
- * 280, previsão −20):
- *   Atual      o que o mês tem até agora
- *   Meta       o alvo do mês, como subtotal
- *   MTD        quanto falta (ou sobra) hoje para estar no ritmo da meta: atual − meta × dia ÷ dias do mês
- *   Tendência  onde o mês fecha no ritmo atual: atual ÷ dia × dias do mês
- *   Previsão   a diferença entre a tendência e a meta no fim do mês
- * Nas métricas de custo (melhor "menor") a leitura é a mesma; só a cor da previsão inverte.
+ * As barras da meta do mês, na ordem em que se lê (Arthur, 05/11, no lugar da cascata Atual · Meta · MTD · Tendência ·
+ * Previsão do William): todas partem do zero, para comparar alturas.
+ *   Até hoje       o que o mês tem até agora
+ *   Esperado hoje  onde o mês deveria estar hoje no ritmo da meta: meta × dia ÷ dias do mês
+ *   Meta do mês    o alvo do mês
+ *   Projeção       onde o mês fecha no ritmo atual: atual ÷ dia × dias do mês
+ * As diferenças (mtd: até hoje − esperado; previsao: projeção − meta) vão para a frase embaixo do gráfico. Nas métricas
+ * de custo (melhor "menor") a leitura é a mesma; só o tom da previsão inverte.
  */
 export function cascataDaMeta(d: WidgetDo<"cascata_meta">["dados"]): { passos: PassoDaCascata[]; esperadoHoje: number; tendencia: number; mtd: number; previsao: number; tom: Tom } {
   const esperadoHoje = (d.meta * d.diaDoMes) / d.diasNoMes
@@ -83,12 +83,10 @@ export function cascataDaMeta(d: WidgetDo<"cascata_meta">["dados"]): { passos: P
   const melhor = d.melhor ?? "maior"
   const tom: Tom = melhor === "neutro" || Math.round(previsao) === 0 ? "neutro" : (melhor === "maior" ? previsao > 0 : previsao < 0) ? "bom" : "ruim"
   const passos: PassoDaCascata[] = [
-    { rotulo: "Atual", valor: d.atual, inicio: 0, fim: d.atual, tipo: "total" },
-    { rotulo: "Meta", valor: d.meta, inicio: 0, fim: d.meta, tipo: "total" },
-    // O degrau do MTD vai de onde o mês deveria estar hoje até onde está: vermelho quando falta, verde quando sobra.
-    { rotulo: "MTD", valor: mtd, inicio: esperadoHoje, fim: d.atual, tipo: mtd >= 0 ? "sobe" : "desce" },
-    { rotulo: "Tendência", valor: tendencia, inicio: 0, fim: tendencia, tipo: "total" },
-    { rotulo: "Previsão", valor: previsao, inicio: d.meta, fim: d.meta + previsao, tipo: previsao >= 0 ? "sobe" : "desce" },
+    { rotulo: "Até hoje", valor: d.atual, inicio: 0, fim: d.atual, tipo: "total" },
+    { rotulo: "Esperado hoje", valor: esperadoHoje, inicio: 0, fim: esperadoHoje, tipo: "total" },
+    { rotulo: "Meta do mês", valor: d.meta, inicio: 0, fim: d.meta, tipo: "total" },
+    { rotulo: "Projeção", valor: tendencia, inicio: 0, fim: tendencia, tipo: "total" },
   ]
   return { passos, esperadoHoje, tendencia, mtd, previsao, tom }
 }

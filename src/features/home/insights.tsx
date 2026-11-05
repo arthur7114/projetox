@@ -118,10 +118,11 @@ function Coluna({ g, moeda, achados }: { g: Grupo; moeda: string; achados: "lido
         </p>
       ) : (
         // As linhas-link do widget `insights` (PD-104): a coluna já diz o tom, então sem a marca em cada linha.
-        <div className="@container p-1.5 [&_.line-clamp-3]:line-clamp-2">
+        // Os itens e o "Ver mais" na mesma margem do cabeçalho (16 px): antes o texto ficava a 6 px da borda.
+        <div className="@container px-4 py-1.5 [&_.line-clamp-3]:line-clamp-2">
           <CorpoDoWidget w={{ tipo: "insights", titulo: g.nome, dados: { itens, rotulos: false } }} cx={{ moeda, somenteLeitura: false, compacto: true }} />
           {escondidos > 0 && (
-            <Button type="button" variant="ghost" size="xs" onClick={() => setTodos(true)} className="mt-0.5 ml-1 text-link hover:text-link">
+            <Button type="button" variant="ghost" size="xs" onClick={() => setTodos(true)} className="mt-0.5 mb-1 -ml-2 text-link hover:text-link">
               Ver mais {escondidos}
             </Button>
           )}

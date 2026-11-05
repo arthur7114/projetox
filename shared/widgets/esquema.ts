@@ -130,8 +130,8 @@ const DADOS = {
   /** Funil: etapas em sequência, com a taxa de passagem entre elas. */
   funil: z.object({ etapas: z.array(z.object({ rotulo: Texto(60), valor: z.number().finite().min(0) })).min(2).max(7) }),
   /**
-   * Cascata da meta (o desenho do William): Atual → Meta (subtotal) → MTD (o que falta hoje para estar no ritmo) →
-   * Tendência (onde o mês fecha no ritmo atual) → Previsão (sobra ou falta no fim). Os passos saem de `cascataDaMeta`.
+   * Meta do mês em barras: Até hoje → Esperado hoje (o ritmo da meta) → Meta do mês → Projeção (onde o mês fecha no
+   * ritmo atual), com a diferença de hoje e a do fim do mês na frase. As barras saem de `cascataDaMeta`.
    */
   cascata_meta: z.object({
     atual: z.number().finite(),

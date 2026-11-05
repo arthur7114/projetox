@@ -52,7 +52,7 @@ export function resumoDoWidget(w: Widget): string {
         .join(" → ")}.`
     case "cascata_meta": {
       const c = cascataDaMeta(w.dados)
-      return `${w.titulo}: atual ${f(w.unidade, w.dados.atual)}, meta ${f(w.unidade, w.dados.meta)}, ${c.mtd >= 0 ? "à frente do ritmo em" : "faltam hoje"} ${f(w.unidade, Math.abs(c.mtd))}, tendência ${f(w.unidade, c.tendencia)}, previsão ${c.previsao >= 0 ? "+" : "−"}${f(w.unidade, Math.abs(c.previsao))} no fim do mês.`
+      return `${w.titulo}: até hoje ${f(w.unidade, w.dados.atual)}, esperado hoje ${f(w.unidade, c.esperadoHoje)} (${c.mtd >= 0 ? "à frente em" : "faltam"} ${f(w.unidade, Math.abs(c.mtd))}), meta do mês ${f(w.unidade, w.dados.meta)}, projeção ${f(w.unidade, c.tendencia)} (${c.previsao >= 0 ? "+" : "−"}${f(w.unidade, Math.abs(c.previsao))} da meta).`
     }
     case "cascata":
       return `${w.titulo}: ${w.dados.passos.map((p) => `${p.rotulo} ${f(w.unidade, p.valor)}`).join(", ")}.`

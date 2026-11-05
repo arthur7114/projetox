@@ -3414,7 +3414,7 @@ renderizador   src/components/widgets (WidgetCartao · CorpoDoWidget · GradeDeW
                (Recharts); o que não é eixo (números, criativos, insights, funil, mapa de calor) em HTML com os tokens
 galeria        /dev/widgets, só em desenvolvimento
 ```
-- **Cascata da meta** (notas/c-v4-00-11.md): Atual → Meta (subtotal) → MTD (de onde o mês deveria estar hoje até onde está) → Tendência (onde o mês fecha no ritmo atual) → Previsão (a diferença da tendência para a meta). Só para metas de volume (resultado, orçamento).
+- **Cascata da meta** (Arthur, 05/11, no lugar da ordem de notas/c-v4-00-11.md): quatro barras do zero, na ordem em que se lê: Até hoje → Esperado hoje (o ritmo da meta, mais claro) → Meta do mês → Projeção (onde o mês fecha no ritmo atual). A diferença de hoje e a do fim do mês vão para a frase embaixo. Saem a sigla MTD e a dupla Tendência e Previsão, que confundia. Só para metas de volume (resultado, orçamento).
 - Número que falta é `null` (nunca zero inventado); miniatura só `https` ou nula; link só caminho interno (no link público a tela não leva para dentro).
 - Os dashboards (lista, prévia da conversa e link público) desenham as peças pela biblioteca (`widgetDaPeca`): números → números grandes, série → linha, barras por dia → barras, por entidade → barras horizontais, tabela → tabela.
 - Gráfico e cartão visual novo só pela biblioteca (regra 8 do plano de 20/10).
@@ -4641,7 +4641,7 @@ Reunião de 19/10: o "widgetzinho" do Início é a cascata da meta (README › I
 Decision:
 ```
 onde          embaixo dos números grandes; com Em acompanhamento ao lado (7/12 · 5/12), senão a largura toda
-o quê         widget cascata_meta (PD-104) do resultado: Atual → Meta → o que falta hoje → Tendência → Previsão
+o quê         widget cascata_meta (PD-104) do resultado: Até hoje → Esperado hoje → Meta do mês → Projeção (05/11)
 tendência     a mesma projeção da frase do topo ("No ritmo atual, 218 no fim do mês"), para os dois números baterem
 sem meta      o que a cascata mostra e "Definir meta" (Metas com a métrica)
 fora do mês   "A cascata acompanha o mês corrente." e "Ver este mês" (troca o Período do topo)

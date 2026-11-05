@@ -35,7 +35,7 @@ export const PedidoDeWidget = z.object({
       "grade_criativos: os anúncios com a miniatura do criativo e as métricas",
       "funil: impressões, cliques, cliques no link e resultados",
       "dispersao: investimento × custo por resultado de cada entidade",
-      "cascata_meta: a meta do mês de uma métrica (atual, meta, o que falta hoje, tendência, previsão)",
+      "cascata_meta: a meta do mês de uma métrica (até hoje, esperado hoje, meta do mês e projeção)",
       "progresso_meta: todas as metas do mês com o ritmo",
       "antes_depois: métricas no período atual e no de comparação",
     ].join(" · "),

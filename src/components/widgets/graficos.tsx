@@ -458,9 +458,17 @@ export function CascataMeta({ w, cx }: Props<"cascata_meta">) {
   const u = w.unidade
   return (
     <div className="flex flex-col gap-3">
-      <Cascata titulo={w.titulo} passos={c.passos} unidade={u} cx={cx} desc={resumoDoWidget(w)} corDoTotal={(p) => (p.rotulo === "Meta" ? COR_DA_META : p.rotulo === "Tendência" ? "var(--chart-3)" : "var(--chart-5)")} />
+      {/* Até hoje e o esperado hoje lado a lado (o esperado mais claro: é a régua, não um resultado); a meta e onde o mês fecha. */}
+      <Cascata
+        titulo={w.titulo}
+        passos={c.passos}
+        unidade={u}
+        cx={cx}
+        desc={resumoDoWidget(w)}
+        corDoTotal={(_, i) => [`var(--chart-5)`, `color-mix(in oklab, var(--chart-5) 35%, transparent)`, COR_DA_META, `var(--chart-3)`][i] ?? "var(--chart-5)"}
+      />
       <p className="text-xs text-ink-2">
-        {c.mtd >= 0 ? `À frente do ritmo da meta em ${formatar(u, c.mtd, cx.moeda)}. ` : `Faltam ${formatar(u, Math.abs(c.mtd), cx.moeda)} hoje para estar no ritmo. `}
+        {c.mtd >= 0 ? `Hoje, ${formatar(u, c.mtd, cx.moeda)} à frente do esperado. ` : `Faltam ${formatar(u, Math.abs(c.mtd), cx.moeda)} para chegar ao esperado de hoje. `}
         No ritmo atual, o mês fecha em {formatar(u, c.tendencia, cx.moeda)}:{" "}
         <span className={cn("font-medium", TOM_TEXTO[c.tom])}>
           {c.previsao >= 0 ? `${formatar(u, c.previsao, cx.moeda)} acima` : `${formatar(u, Math.abs(c.previsao), cx.moeda)} abaixo`} da meta
