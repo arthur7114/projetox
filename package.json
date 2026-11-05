@@ -15,7 +15,10 @@
     "e2e": "scripts/e2e/rodar.sh",
     "mcp:test": "node --import tsx scripts/mcp-teste.ts",
     "mercado:test": "node --import tsx scripts/mercado-paginas-teste.ts",
-    "geo:test": "node --import tsx scripts/geo-teste.ts"
+    "geo:test": "node --import tsx scripts/geo-teste.ts",
+    "demo:criar": "node --env-file-if-exists=.env.local --import tsx scripts/demo/demo.ts criar",
+    "demo:atualizar": "node --env-file-if-exists=.env.local --import tsx scripts/demo/demo.ts atualizar",
+    "demo:apagar": "node --env-file-if-exists=.env.local --import tsx scripts/demo/demo.ts apagar"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.84",
