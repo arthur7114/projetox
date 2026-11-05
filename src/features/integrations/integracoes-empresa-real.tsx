@@ -78,6 +78,9 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
   const admin = empresa.perfil === "administrador"
   const conexaoDe = (id: IdDaFonte | undefined) => (id ? dados?.conexoes.find((c) => c.fonte === id) : undefined)
   const disponivel = (id: IdDaFonte | undefined) => !!id && (dados?.disponiveis.includes(id) ?? false)
+  // Sem conector, ou com o conector sem o app neste deploy: "Em breve" (PD-095). Na demonstração, some (PD-231).
+  const real = (f: FonteDoCatalogo) => !!f.id && (disponivel(f.id) || !!conexaoDe(f.id))
+  const aparece = (f: FonteDoCatalogo) => !empresa.demonstracao || real(f)
   const meta = conexaoDe("meta_ads")
 
   // Só o que existe conta: as fontes conectadas, pelo nome (nada de "de N fontes" fixo · PD-095).
@@ -260,14 +263,12 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
   const grupos = GRUPOS.filter((g) => mostra(g.id))
     .map((g) => ({
       ...g,
-      fontes: CATALOGO.filter((f) => f.categoria === g.id && acha(f) && !noTopo.includes(f)).sort((x, y) => Number(ehConectada(y)) - Number(ehConectada(x))),
+      fontes: CATALOGO.filter((f) => f.categoria === g.id && acha(f) && aparece(f) && !noTopo.includes(f)).sort((x, y) => Number(ehConectada(y)) - Number(ehConectada(x))),
     }))
     .filter((g) => g.fontes.length > 0)
   const mostraIa = mostra("ia") && iaAcha
   const nada = !!dados && noTopo.length === 0 && grupos.length === 0 && !mostraIa
 
-  // Sem conector, ou com o conector sem o app neste deploy: "Em breve" (PD-095).
-  const real = (f: FonteDoCatalogo) => !!f.id && (disponivel(f.id) || !!conexaoDe(f.id))
   const cartao = (f: FonteDoCatalogo, largo = false) => {
     if (!real(f)) return <CartaoDeFonte fonte={f} emBreve />
     const ff = f as FonteDoCatalogo & { id: IdDaFonte }

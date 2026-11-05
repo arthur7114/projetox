@@ -10,6 +10,8 @@ export type EmpresaDaPessoa = {
   segmento: string | null
   vocabulario: Vocabulario
   perfil: Perfil
+  /** A conta de demonstração (PD-231): esconde o que não tem conector, como os cartões "Em breve". */
+  demonstracao?: boolean
 }
 
 export type EspacoDaPessoa = {
