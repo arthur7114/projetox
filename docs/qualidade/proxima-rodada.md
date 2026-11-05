@@ -55,6 +55,11 @@ Cada fase: brainstorming curto do que falta, o contrato da tela em ASCII, implem
 
 ## Depois disso
 
+O e2e de 05/11 tem 3 falhas que já estavam no `d1db9e5`, antes da conta de demonstração. Provavelmente vêm de ser
+começo de mês:
+- as minilinhas da média de 7 dias no Início;
+- os achados G4 e G5 de meta por recorte.
+
 Rodada de lacunas de 24/10: L-003, L-004, L-017 a L-022 fechadas (PD-229; e2e com a agenda, duas empresas e a gestão
 de acesso). Abertas: L-008 (o "ainda chegando" no gráfico do Início), L-013 e L-014 (esperam o Arthur), L-015 (o roteiro de
 operação), L-032 (Tendências, para a passada da frente de Tendências) e a coleta do GEO e do Mercado ignorar empresa
