@@ -21,6 +21,15 @@ Escrito em 2026-10-22, depois da F0 do plano de 22/10; atualizado em 2026-10-23,
 
 ## Esperando o Arthur
 
+- **Conta de demonstração (PD-231, 05/11):** o código está no branch `claude/conta-demo`, conferido no banco local. Falta:
+  1. o OK para publicar;
+  2. o `DEMO_EMAIL`, a `DEMO_SENHA` e a `DEMO_DB_URL` no `.env.local`;
+  3. depois disso, `npm run demo:criar` em produção;
+  4. o Arthur entra, conecta a IA e confirma as páginas dos concorrentes;
+  5. `npm run demo:atualizar` na manhã da gravação.
+
+  Passo a passo em `scripts/demo/README.md`.
+
 - **Grand Design no GEO:** a marca dela está como "Fronte" com o site escale.biz, e as perguntas são de IA para empresas
   (a empresa diz "Serviços de manutenção", sem site). Perguntar ao Arthur qual é o cadastro certo antes de mexer.
 - Texto dos termos e da política (L-013) e preço do "Solicitar adicional" (L-014).

@@ -6060,6 +6060,45 @@ screen-contracts.md (no change: os contratos citam o nome só como histórico) �
 
 ---
 
+## PD-231 — Conta de demonstração
+
+Status: Accepted
+Date: 2026-11-05
+
+Decision:
+```
+quem vê     só quem entra com o login da demonstração (DEMO_EMAIL): uma empresa de e-commerce inventada, a Brisa Home,
+            no banco de produção, com empresas.demonstracao = true; nenhum cliente vê nada dela
+exceção     à PD-087: dado inventado só nessa empresa, nunca em conta real; a marca nunca aparece na tela
+o dado      scripts/demo/semente.sql: 13 meses até hoje de Meta Ads, Google Ads, GA4, Shopify, Search Console e HubSpot;
+            achados da detecção de verdade sobre esse dado, com a leitura escrita; metas, insights, conversas, dashboards,
+            relatórios, avisos, Mercado e GEO. Rodar de novo (npm run demo:atualizar) desloca tudo para o novo hoje
+os jobs     a sincronização, a agenda dos relatórios e a coleta do GEO ignoram a demonstração; "Tentar agora" não faz nada
+as fontes   google_ads e shopify entram no CHECK das conexões e no catálogo, sem conector: "Em breve" para todos, menos
+            quem tem a conexão no banco. Google Ads ganha a família de métricas anuncios_google (dashboards, cartão de
+            Integrações e o predefinido Meta Ads vs Google Ads); a Shopify entra na família loja
+Integrações na demonstração, os cartões sem conexão nem conector ("Em breve") somem
+Mercado     concorrentes reais do setor, com o que é público; os anúncios e os acompanhamentos vêm da coleta de verdade e
+            sobrevivem ao atualizar
+```
+
+Why:
+Pedido do Arthur em 05/11 ("mockar dados e não ter nada como beta... vou gravar um vídeo pra investidores"), com
+"A" em tudo: conta separada no app publicado, e-commerce, e Google Ads, GA4 e Shopify conectados com número ("pode
+mockar"). Decidida por Claude a forma: a marca na empresa em vez de um modo no navegador, porque assim a IA responde de
+verdade sobre o dado e as telas não mudam; os achados vêm da detecção de verdade para não sumirem quando alguém edita
+uma meta na gravação.
+
+Impacts:
+`supabase/migrations/20261105120000_conta_demo.sql` · `scripts/db-test/sincronizacao_conta_demo.test.sql` ·
+`scripts/demo/*` · `package.json` (demo:criar · demo:atualizar · demo:apagar) · `src/features/integrations/fontes.ts` ·
+`integracoes-empresa-real.tsx` · `conectar-fonte-dialog.tsx` · `src/lib/conta/tipos.ts` · `src/lib/conta/dashboards.ts` ·
+`server/dashboards/fontes.ts` · `predefinidos.ts` · `server/fontes/catalogo.ts` · `conector.ts` · `server/rotas/fontes-novas.ts` ·
+`server/rotas/dashboards.ts` · `server/ia/ferramentas.ts` · screen-contracts.md (14 e 16) · ADR-002 › Notas · CLAUDE.md ·
+information-architecture.md (no change: menu e telas iguais)
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

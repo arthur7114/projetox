@@ -442,6 +442,17 @@ Resend     domínio do produto verificado
 
 LGPD: a nota de Região vale também para o OpenRouter, que fica entre a API e o fornecedor do modelo (ADR-003).
 
+### 2026-11-05 · Conta de demonstração (PD-231)
+
+Uma exceção controlada à saída dos exemplos, para o vídeo dos investidores: `empresas.demonstracao` (só a chave secreta
+escreve) marca a empresa da semente (`scripts/demo/semente.sql`, aplicada por `npm run demo:criar` com `DEMO_DB_URL`, ou
+`demo.ts sql` no `execute_sql`). `fontes_a_sincronizar`, `relatorios_a_rodar` e `geo_rodadas_para_enviar` ignoram a empresa
+marcada e `pedir_sincronizacao` não faz nada nela: sem token, uma rodada viraria "pediu nova autorização"; o relatório
+mandaria e-mail; o GEO pagaria uma coleta da marca inventada. O CHECK de `conexoes.fonte` aceita `google_ads` e `shopify`
+(sem conector: só a semente cria essas conexões). `fonte_dias` guarda o Google Ads na família `anuncios_google`
+(`investimento`, `impressoes`, `cliques`, `conversoes`, `receita`; recortes `total` e `campanha`) e a Shopify com as
+chaves da Nuvemshop. Como rodar e o que não clicar na gravação: `scripts/demo/README.md`.
+
 ## Fontes consultadas em 2026-09-24
 
 - Meta: [Marketing API Access Tier (antes Ads Management Standard Access)](https://developers.meta.com/blog/updates-to-ads-management-standard-access-feature/), 4 mai 2026.
