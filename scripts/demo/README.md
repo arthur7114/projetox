@@ -1,9 +1,9 @@
 # Conta de demonstração (PD-231)
 
 Uma empresa de e-commerce inventada, a **Brisa Home** (casa e decoração), com 13 meses de dado que terminam hoje, para
-gravar o produto. Em produção ela fica no espaço The Growth OS da conta  (desde 05/11, para usar a IA
+gravar o produto. Em produção ela fica no espaço The Growth OS da conta `contato@revstack.com.br` (desde 05/11, para usar a IA
 que já está conectada lá), ao lado das empresas de verdade, e só quem é membro dela a vê: o dono e as 3 pessoas inventadas
-da equipe (,  e  ). A empresa tem `empresas.demonstracao = true`:
+da equipe (`brisa.demo+ana`, `+lucas` e `+marina`, `@thegrowthco.com.br`). A empresa tem `empresas.demonstracao = true`:
 - a sincronização, a agenda dos relatórios e a coleta do GEO não mexem nela;
 - o "Tentar agora" não faz nada;
 - Integrações não mostra os cartões "Em breve".
