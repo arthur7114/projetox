@@ -1,7 +1,9 @@
 # Conta de demonstração (PD-231)
 
 Uma empresa de e-commerce inventada, a **Brisa Home** (casa e decoração), com 13 meses de dado que terminam hoje, para
-gravar o produto. Só quem entra com o login da demonstração a vê. A empresa tem `empresas.demonstracao = true`:
+gravar o produto. Em produção ela fica no espaço The Growth OS da conta  (desde 05/11, para usar a IA
+que já está conectada lá), ao lado das empresas de verdade, e só quem é membro dela a vê: o dono e as 3 pessoas inventadas
+da equipe (,  e  ). A empresa tem `empresas.demonstracao = true`:
 - a sincronização, a agenda dos relatórios e a coleta do GEO não mexem nela;
 - o "Tentar agora" não faz nada;
 - Integrações não mostra os cartões "Em breve".
@@ -24,8 +26,10 @@ Nada do Mercado é coletado de verdade: as contas e os acompanhamentos ficam com
 Variáveis no `.env.local`:
 
 ```
-DEMO_EMAIL=...        o login (as 3 pessoas da equipe são o mesmo e-mail com +ana, +lucas e +marina; nenhum e-mail sai)
-DEMO_SENHA=...        a senha do login
+DEMO_EMAIL=...        o dono da empresa (em produção, contato@revstack.com.br)
+DEMO_DONO=existente   o dono é uma conta de verdade: o login dele nunca é criado, trocado nem apagado
+DEMO_EQUIPE_EMAIL=... a base da equipe (+ana, +lucas, +marina; nenhum e-mail sai)
+DEMO_SENHA=...        só quando o dono é uma conta da demonstração
 DEMO_DB_URL=...       a conexão do Postgres (Supabase › Connect › Session pooler); sem ela, use o execute_sql
 SUPABASE_URL, SUPABASE_SECRET_KEY   já estão lá (o Auth)
 ```
@@ -63,7 +67,7 @@ Postgres `postgresql://postgres@127.0.0.1:54329/postgres`) e rode `node --import
 ## Antes de gravar
 
 1. `npm run demo:atualizar` de manhã.
-2. Entrar com o login da demonstração e conectar a IA em Integrações › Inteligência artificial (a chave do OpenRouter, da
+2. Abrir a Brisa Home na conta contato@revstack (a IA do espaço já está conectada). Numa conta sem IA: conectar em Integrações › Inteligência artificial (a chave do OpenRouter, da
    Anthropic ou da OpenAI). Sem ela, a reserva da plataforma cobre US$ 3 no mês.
 
 ## O que não clicar na gravação

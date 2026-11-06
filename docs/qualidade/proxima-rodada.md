@@ -21,8 +21,8 @@ Escrito em 2026-10-22, depois da F0 do plano de 22/10; atualizado em 2026-10-23,
 
 ## Esperando o Arthur
 
-- **Conta de demonstração (PD-231, 05/11):** publicada e criada em produção (login `brisa.demo@thegrowthco.com.br`, senha em `DEMO_SENHA` no `.env.local`; atualizar com `select demo_carga.rodar();`). Falta:
-  1. o Arthur entra, conecta a IA e confirma as páginas dos concorrentes;
+- **Conta de demonstração (PD-231, 05/11):** a Brisa Home está no espaço The Growth OS da conta `contato@revstack.com.br` (a IA de lá já responde); atualizar com `select demo_carga.rodar();`. A conta `brisa.demo@thegrowthco.com.br` ficou sem empresa e pode sair. Falta:
+  1. publicar o código do Mercado inventado e do gráfico da meta (commits do branch `claude/conta-demo` depois de `ae18b0b`);
   2. rodar `select demo_carga.rodar();` na manhã da gravação.
 
   Passo a passo em `scripts/demo/README.md`.
