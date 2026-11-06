@@ -5,9 +5,11 @@
 -- recria, com o mesmo id, então rodar de novo na manhã da gravação desloca tudo para o novo hoje. O dado sai de
 -- generate_series com ruído determinístico (hashtext): a mesma data dá os mesmos números.
 --
--- Parâmetro: o e-mail da pessoa da demonstração, já criada no Auth pelo scripts/demo/demo.ts:
---   select set_config('demo.email', 'quem@exemplo.com', false);
--- (o demo.ts põe essa linha no topo). As 3 pessoas da equipe são o mesmo e-mail com +ana, +lucas e +marina.
+-- Parâmetros (o demo.ts põe as linhas logo depois do begin):
+--   demo.email   quem é dono da empresa (já no Auth)
+--   demo.equipe  a base dos e-mails da equipe (+ana, +lucas, +marina); sem ela, o próprio demo.email
+--   demo.dono    'existente' quando o dono é uma conta de verdade (a empresa entra no espaço dele, ao lado das outras);
+--                sem ele, o dono tem que ser uma conta só da demonstração
 
 \set ON_ERROR_STOP 1
 set client_min_messages = warning;
@@ -51,7 +53,8 @@ $$;
 
 create or replace function pg_temp.pessoa(p_nome text default null) returns uuid language sql stable as $$
   select id from public.pessoas
-  where lower(email) = lower(case when p_nome is null then current_setting('demo.email') else pg_temp.mais(current_setting('demo.email'), p_nome) end)
+  where lower(email) = lower(case when p_nome is null then current_setting('demo.email')
+    else pg_temp.mais(coalesce(nullif(current_setting('demo.equipe', true), ''), current_setting('demo.email')), p_nome) end)
 $$;
 
 -- Quanto a sazonalidade puxa o dia (Black Friday, Natal, janeiro fraco, Dia das Mães).
@@ -93,15 +96,16 @@ begin
   if exists (select 1 from public.empresas where id = v_empresa and not demonstracao) then
     raise exception 'o id da demonstração está numa empresa comum: nada foi mudado';
   end if;
-  -- DEMO_EMAIL tem que ser uma conta só da demonstração: nunca de quem está numa empresa de verdade.
-  if exists (select 1 from public.membros m join public.empresas e on e.id = m.empresa_id
+  -- DEMO_EMAIL tem que ser uma conta só da demonstração, a não ser que o dono seja dito existente (demo.dono): aí a
+  -- empresa entra no espaço dele e nada além dela é tocado.
+  if coalesce(current_setting('demo.dono', true), '') <> 'existente' and (exists (select 1 from public.membros m join public.empresas e on e.id = m.empresa_id
              where m.pessoa_id = v_pessoa and not e.demonstracao)
      or exists (select 1 from public.espacos s join public.empresas e on e.espaco_id = s.id
-                where s.criado_por = v_pessoa and not e.demonstracao) then
+                where s.criado_por = v_pessoa and not e.demonstracao)) then
     raise exception 'DEMO_EMAIL (%) é de uma pessoa com empresa de verdade: use um e-mail só para a demonstração', current_setting('demo.email');
   end if;
 
-  -- O espaço da pessoa da demonstração (o mesmo de antes, se houver).
+  -- O espaço do dono (o primeiro que ele criou; o mesmo de antes, se houver).
   select id into v_espaco from public.espacos where criado_por = v_pessoa order by criado_em limit 1;
   if v_espaco is null then
     insert into public.espacos (nome, criado_por) values ('Brisa Home', v_pessoa) returning id into v_espaco;
