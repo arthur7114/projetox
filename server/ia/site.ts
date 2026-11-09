@@ -116,7 +116,7 @@ export async function lerPagina(endereco: URL): Promise<PaginaLida | null> {
       r = await fetch(url, {
         redirect: "manual",
         signal: AbortSignal.timeout(TEMPO),
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; TheGrowthOS/1.0; +https://os.thegrowthco.com.br)", Accept: "text/html,application/xhtml+xml" },
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; TheGrowthOS/1.0; +https://os.reven.one)", Accept: "text/html,application/xhtml+xml" },
       })
     } catch {
       return null

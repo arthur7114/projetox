@@ -7,7 +7,7 @@ Escrito em 2026-10-22, depois da F0 do plano de 22/10; atualizado em 2026-10-23,
 
 ## Onde está o código
 
-- `claude/practical-keller-6xg9vy`: o branch de produção. Push nele publica na Vercel (os.thegrowthco.com.br).
+- `claude/practical-keller-6xg9vy`: o branch de produção. Push nele publica na Vercel (os.reven.one).
 - O plano da rodada, aprovado pelo Arthur com "A em tudo" em 22/10: `docs/planos/2026-10-22-plano-da-rodada.md`.
   As decisões estão na `decisions.md` (PD-208 a PD-214).
 - O branch `claude/proxima-rodada` (trabalho de 19/10) foi trazido para o código atual na F0 e não precisa mais ser

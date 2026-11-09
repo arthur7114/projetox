@@ -3518,7 +3518,7 @@ Ajusta ADR-002 › Q74 A (endereço dos links). Corrige o defeito 3 da reunião 
 
 Decision:
 ```
-API            APP_URL; sem ele, em produção, https://os.thegrowthco.com.br (nunca o endereço do deploy, que era o
+API            APP_URL; sem ele, em produção, https://os.reven.one (nunca o endereço do deploy, que era o
                projetox-phi.vercel.app); no preview, o da branch; localmente, a origem de quem chama
 tela           o link público, o de confirmação do cadastro e o da senha nova saem com o endereço oficial (APP_URL no
                build, ou o domínio oficial no build de produção); só em desenvolvimento e no e2e, a origem da página
@@ -3529,6 +3529,9 @@ O link público saiu com o domínio velho porque a tela e o servidor usavam a or
 
 Impacts:
 ADR-002 · .env.example (APP_URL) · server/ambiente.ts · src/lib/endereco-do-app.ts
+
+Atualização 2026-11-09: o endereço oficial passa a ser https://os.reven.one (o domínio ligado ao projeto na Vercel);
+os.thegrowthco.com.br saiu do projeto e não resolve mais. APP_URL de Production e o padrão do código trocados juntos.
 
 ---
 
@@ -6043,7 +6046,7 @@ navy         #023759 sai do app (--brand-navy removido)
 nome         Reven, no feminino ("a Reven", "na Reven"; "The Growth OS" vira "Reven"): telas, título da aba,
              e-mails, assuntos do Supabase Auth, instruções da IA, conector MCP (nome "reven") e o rótulo no OpenRouter
 fica         "The Growth" só para o grupo que vende os Serviços (agência e consultoria) e o time que opera; o domínio
-             os.thegrowthco.com.br, os documentos de Conhecimento já gerados e as migrations antigas não mudam
+             os documentos de Conhecimento já gerados e as migrations antigas não mudam
 e-mails      cabeçalho em preto, botão no azul primário #2563EB (o navy saiu)
 ```
 

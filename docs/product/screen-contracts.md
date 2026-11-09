@@ -4264,7 +4264,7 @@ Decision log
 - 2026-10-20 — **Link com o endereço oficial (PD-108)**
   Status: Implementado
   Date: 2026-10-20
-  Decision: o link criado sai sempre com o endereço oficial do app (https://os.thegrowthco.com.br em produção, ou o APP_URL), nunca com a origem de onde a pessoa estava; o título da aba diz "· The Growth OS".
+  Decision: o link criado sai sempre com o endereço oficial do app (https://os.reven.one em produção, ou o APP_URL), nunca com a origem de onde a pessoa estava; o título da aba diz "· The Growth OS".
   Why: defeito 3 da reunião de 19/10 (o link saiu com projetox-phi.vercel.app).
   Impacts: `compartilhar-dialog.tsx` · `server/ambiente.ts` · `shared-dashboard-screen.tsx`.
 
@@ -4518,7 +4518,7 @@ States: sem servidor OAuth ligado no projeto (a lista de apps conectados não ap
 Conecte a The Growth à sua IA
 Pergunte sobre a mídia, as metas e os achados… com a sua assinatura.
 ┌ Endereço do conector ─────────────────────────────┐
-│ https://os.thegrowthco.com.br/api/mcp    [Copiar] │
+│ https://os.reven.one/api/mcp    [Copiar] │
 └───────────────────────────────────────────────────┘
 [Claude] [ChatGPT] [Codex] [Claude Code]
 1. Configurações › Conectores › Adicionar conector personalizado

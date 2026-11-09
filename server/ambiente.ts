@@ -73,7 +73,7 @@ export type ConfigDaSearchApi = { chave: string; url: string }
 export type LeituraDoAmbiente = { ambiente?: Ambiente; faltam: string[] }
 
 /** O endereço oficial da Reven (PD-103): o link público, os e-mails e os retornos saem com ele em produção. */
-export const ENDERECO_OFICIAL = "https://os.thegrowthco.com.br"
+export const ENDERECO_OFICIAL = "https://os.reven.one"
 
 /**
  * APP_URL ou, na Vercel, o endereço oficial em produção e o da branch no preview. Nunca o `Host` da requisição fora de

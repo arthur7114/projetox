@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => {
       "import.meta.env.VITE_URL_PRIVACIDADE": publica(env.URL_PRIVACIDADE),
       // O endereço oficial dos links que a tela monta (PD-103): APP_URL ou, no build de produção da Vercel, o domínio
       // oficial. Vazio (local, e2e), a tela usa a própria origem.
-      "import.meta.env.VITE_APP_URL": publica(env.APP_URL?.trim() || (env.VERCEL_ENV === "production" ? "https://os.thegrowthco.com.br" : "")),
+      "import.meta.env.VITE_APP_URL": publica(env.APP_URL?.trim() || (env.VERCEL_ENV === "production" ? "https://os.reven.one" : "")),
     },
     // API local (`npm run dev:api`, ADR-002): mesma origem que na Vercel, sem CORS. A porta segue a PORTA_API, para
     // várias cópias do projeto rodarem lado a lado.

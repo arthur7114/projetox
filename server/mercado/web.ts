@@ -6,7 +6,7 @@ import { isIP } from "node:net"
 // O endereço vem da pessoa, então a leitura se protege: só http(s), nada de rede interna (o nome é resolvido e
 // conferido a cada salto), até 3 redirecionamentos conferidos, 10 s e 1,5 MB.
 
-const AGENTE = "Mozilla/5.0 (compatible; TheGrowthBot/1.0; +https://os.thegrowthco.com.br)"
+const AGENTE = "Mozilla/5.0 (compatible; TheGrowthBot/1.0; +https://os.reven.one)"
 
 function ipInterno(ip: string): boolean {
   if (isIP(ip) === 6) {
